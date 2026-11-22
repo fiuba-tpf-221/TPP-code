@@ -6,17 +6,31 @@
   "loginTheme": "tpp",
   "displayName": "fiuba-tpf-221",
   "internationalizationEnabled": true,
-  "supportedLocales": ["es"],
+  "supportedLocales": [
+    "es"
+  ],
   "defaultLocale": "es",
-  "registrationAllowed": true,
+  "registrationAllowed": false,
   "resetPasswordAllowed": true,
   "rememberMe": true,
   "roles": {
     "realm": [
-      { "name": "administrador", "description": "Acceso total: administración, modelos y predicción" },
-      { "name": "analista", "description": "Gestión de modelos y uso de predicción" },
-      { "name": "operador", "description": "Uso de predicción" },
-      { "name": "consulta", "description": "Sin permisos adicionales" }
+      {
+        "name": "administrador",
+        "description": "Acceso total: administración, modelos y predicción"
+      },
+      {
+        "name": "analista",
+        "description": "Gestión de modelos y uso de predicción"
+      },
+      {
+        "name": "operador",
+        "description": "Uso de predicción"
+      },
+      {
+        "name": "consulta",
+        "description": "Sin permisos adicionales"
+      }
     ]
   },
   "clients": [
@@ -29,8 +43,12 @@
       "standardFlowEnabled": true,
       "rootUrl": "http://localhost",
       "baseUrl": "/",
-      "redirectUris": ["*"],
-      "webOrigins": ["*"]
+      "redirectUris": [
+        "http://localhost/*"
+      ],
+      "webOrigins": [
+        "http://localhost"
+      ]
     }
   ],
   "users": [
@@ -45,7 +63,39 @@
           "temporary": false
         }
       ],
-      "realmRoles": ["administrador"]
+      "realmRoles": [
+        "administrador"
+      ],
+      "requiredActions": [
+        "UPDATE_PASSWORD"
+      ]
+    }
+  ],
+  "bruteForceProtected": true,
+  "failureFactor": 5,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "maxDeltaTimeSeconds": 43200,
+  "passwordPolicy": "length(12) and upperCase(1) and lowerCase(1) and digits(1) and specialChars(1) and notUsername(undefined) and notEmail(undefined) and passwordHistory(5) and forceExpiredPasswordChange(90)",
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 43200,
+  "accessTokenLifespan": 300,
+  "eventsEnabled": true,
+  "eventsExpiration": 7776000,
+  "eventsListeners": [
+    "jboss-logging"
+  ],
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": true,
+  "requiredActions": [
+    {
+      "alias": "UPDATE_PASSWORD",
+      "name": "Update Password",
+      "providerId": "UPDATE_PASSWORD",
+      "enabled": true,
+      "defaultAction": true,
+      "priority": 10,
+      "config": {}
     }
   ]
 }
