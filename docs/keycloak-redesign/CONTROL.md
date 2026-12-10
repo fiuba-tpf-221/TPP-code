@@ -35,3 +35,7 @@ Alcance inicial EDH-26/27/28/29 y pruebas EDH-45/44/46/47. Revisar EDH-2/3/4/5/9
 ## I17 — Limpieza documental pendiente
 
 Conservar adjuntos históricos durante el rediseño, marcarlos explícitamente como obsoletos. Al cierre transversal inventariar adjuntos reemplazados, respaldar versiones históricas en GitHub previa revisión de secretos y datos sensibles, verificar integridad de bytes y referencias, y eliminar de Jira únicamente adjuntos totalmente reemplazados, con autorización aplicable. No eliminar adjuntos en I03.
+
+### I03 — Aprobación funcional y técnica
+
+2026-12-10: responsable confirma I03-D01 a I03-D12 y ratifica que la eliminación de gestión de dominios, la eliminación del estado activo/inactivo de roles y la adopción del comportamiento nativo de sesiones Keycloak ya habían sido acordadas. No requieren nueva aprobación. Ocho endpoints objetivo, PUT modificación, Idempotency-Key UUID v4 en cinco escrituras, límite inicial configurable de 1000 candidatos sin truncamiento silencioso, no replay de secretos ni repetición de escrituras inciertas. Actualizar 18 tarjetas previstas; preservar historial y adjuntos, retirar alcance de EDH-10/31/49 sin borrar tarjetas. Implementación y certificación runtime pendientes. 
