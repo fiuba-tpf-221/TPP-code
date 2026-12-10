@@ -1,0 +1,86 @@
+openapi: 3.1.0
+info:
+  title: EDH-28 — Modificación de usuario
+  version: 2.0.0
+servers:
+- url: /
+paths:
+  /api/v1/users/{id}:
+    put:
+      operationId: updateUser
+      summary: Modificar campos editables
+      description: Conjunto final de nombre, apellido y roles funcionales. Preservar email, estado, credencial y roles técnicos. Validar todos los roles y coordinar asignaciones/eliminaciones. Retirar sobrantes y agregar faltantes sin privilegios adicionales; verificar resultado. Replay devuelve resultado confirmado sin ejecutar cambios. Si el resultado histórico no es reconstruible, devolver AdministrativeOperationReplay sin efectos.
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - users.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      parameters:
+      - $ref: ./01-users-common.openapi.yaml#/components/parameters/UserId
+      - $ref: ../I02/01-security-common.openapi.yaml#/components/parameters/IdempotencyKey
+      responses:
+        '400':
+          $ref: ./01-users-common.openapi.yaml#/components/responses/WriteInvalid
+        '401':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ./01-users-common.openapi.yaml#/components/responses/SelfForbidden
+        '429':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/RateLimitExceeded
+        '500':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InternalError
+        '503':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/ServiceUnavailable
+        '409':
+          $ref: ./01-users-common.openapi.yaml#/components/responses/WriteConflict
+        '200':
+          description: Resultado inicial confirmado o resultado histórico reconstruible; AdministrativeOperationReplay si no se puede reconstruir sin nuevos efectos.
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - $ref: ./01-users-common.openapi.yaml#/components/schemas/UserDetail
+                - $ref: ./14-administrative-operations.openapi.yaml#/components/schemas/AdministrativeOperationReplay
+        '404':
+          $ref: ./01-users-common.openapi.yaml#/components/responses/UserNotFound
+      x-idempotency: Idempotency-Key UUIDv4; unicidad issuer+sub+key; fingerprint tipo/objetivo/datos normalizados sin secretos. Reevaluar autorización, consultar registro antes de transición; 409 IDEMPOTENCY_CONFLICT/OPERATION_IN_PROGRESS/RESOURCE_BUSY; no repetir efectos inciertos. 500 parcial con operationId; 503 antes de efectos. Recuperar por operationId o clave original (14-administrative-operations.openapi.yaml); 404 no habilita nueva intención.
+      x-resource-authorization: Principal.subject != id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRequest'
+components:
+  securitySchemes:
+    bearerAuth:
+      $ref: ../I02/01-security-common.openapi.yaml#/components/securitySchemes/bearerAuth
+  schemas:
+    UpdateUserRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - firstName
+      - lastName
+      - roleIds
+      properties:
+        firstName: &id001
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: \S
+          description: Trim y colapso de espacios internos antes de validar longitud/no vacío.
+        lastName: *id001
+        roleIds:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            pattern: \S
+          minItems: 1
+          uniqueItems: true

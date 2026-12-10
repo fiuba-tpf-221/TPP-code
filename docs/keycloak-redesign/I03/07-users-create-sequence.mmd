@@ -1,0 +1,37 @@
+sequenceDiagram
+    actor U as React
+    participant B as Backend FastAPI
+    participant D as appdb / registro durable
+    participant K as Keycloak Admin API
+    U->>B: Alta + Bearer JWT + Idempotency-Key
+    B->>B: Validar JWT y users.manage
+    B->>D: Consultar operación por issuer + sub + clave
+    alt Repetición conocida
+        D-->>B: Resultado seguro sin secretos
+        B-->>U: CredentialOperationReplay (sin secreto) o conflicto según estado
+    else Nueva intención
+        B->>B: Validar entrada y autooperación si aplica
+        B->>D: Coordinar recursos; 409 RESOURCE_BUSY si espera agotada
+        B->>D: Persistir intención durable
+        B->>K: Validar precondiciones
+        alt Rechazo antes de efectos
+            B->>D: Registrar fallo sin evento funcional
+            B-->>U: Error funcional
+        else Escritura autorizada
+            B->>K: Crear usuario deshabilitado
+            K-->>B: ID confirmado
+            B->>D: Guardar targetId y paso confirmado
+            B->>K: reset-password temporal=true
+            B->>K: Asignar roles funcionales
+            B->>K: Habilitar solo si active=true
+            Note over B,D: Registrar pasos confirmados; nunca persistir secretos
+            B->>K: Verificar estado resultante
+            alt Confirmado
+                B->>D: Commit resultado + evento Outbox
+                B-->>U: Resultado inicial (secreto solo si corresponde)
+            else Parcial o incierto
+                B->>D: Registrar estado y reconciliación; evento según P07
+                B-->>U: 500 + operationId
+            end
+        end
+    end

@@ -1,0 +1,135 @@
+openapi: 3.1.0
+info:
+  title: EDH-26 — Consulta y detalle de usuarios
+  version: 2.0.0
+servers:
+- url: /
+paths:
+  /api/v1/users:
+    get:
+      operationId: listUsers
+      summary: Consultar usuarios
+      description: AND entre filtros, OR entre roles. Coincidencia parcial case-insensitive.
+        Recuperar candidatos completos (máximo configurable 1000; 400 si se supera),
+        completar estados y roles, filtrar, ordenar email ASC por defecto con id ASC
+        de desempate, paginar. Nunca truncar ni inventar estados. Sin auditoría funcional
+        por lectura.
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - users.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      parameters:
+      - $ref: ./01-users-common.openapi.yaml#/components/parameters/EmailFilter
+      - $ref: ./01-users-common.openapi.yaml#/components/parameters/FirstNameFilter
+      - $ref: ./01-users-common.openapi.yaml#/components/parameters/LastNameFilter
+      - $ref: ./01-users-common.openapi.yaml#/components/parameters/ActiveFilter
+      - $ref: ./01-users-common.openapi.yaml#/components/parameters/CredentialBlockedFilter
+      - $ref: ./01-users-common.openapi.yaml#/components/parameters/RoleIdsFilter
+      - $ref: ./01-users-common.openapi.yaml#/components/parameters/UserSortBy
+      - $ref: ./01-users-common.openapi.yaml#/components/parameters/SortDirection
+      - $ref: ../I02/01-security-common.openapi.yaml#/components/parameters/Page
+      - $ref: ../I02/01-security-common.openapi.yaml#/components/parameters/PageSize
+      responses:
+        '400':
+          $ref: ./01-users-common.openapi.yaml#/components/responses/QueryInvalid
+        '401':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Forbidden
+        '429':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/RateLimitExceeded
+        '500':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InternalError
+        '503':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/ServiceUnavailable
+        '200':
+          description: Consulta completa, incluso sin resultados
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                $ref: ./01-users-common.openapi.yaml#/components/schemas/UserPage
+  /api/v1/users/{id}:
+    get:
+      operationId: getUserById
+      summary: Consultar detalle
+      description: Permite consultar al propio usuario. Estados de Attack Detection;
+        UPDATE_PASSWORD explícito. Si falta información necesaria por fallo de dependencia,
+        503, no valores inventados.
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - users.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      parameters:
+      - $ref: ./01-users-common.openapi.yaml#/components/parameters/UserId
+      responses:
+        '400':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InvalidRequest
+        '401':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Forbidden
+        '429':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/RateLimitExceeded
+        '500':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InternalError
+        '503':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/ServiceUnavailable
+        '200':
+          description: Detalle administrativo
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                $ref: ./01-users-common.openapi.yaml#/components/schemas/UserDetail
+        '404':
+          $ref: ./01-users-common.openapi.yaml#/components/responses/UserNotFound
+  /api/v1/roles/options:
+    get:
+      operationId: getUserRoleOptions
+      summary: Consultar roles asignables
+      description: Solo Realm Roles funcionales reconocidos, sin estado active. Excluir
+        roles técnicos e incompletos; una implementación compartida con EDH-30.
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - users.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      responses:
+        '401':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Forbidden
+        '429':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/RateLimitExceeded
+        '500':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InternalError
+        '503':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/ServiceUnavailable
+        '200':
+          description: Roles funcionales
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: ./01-users-common.openapi.yaml#/components/schemas/RoleOption
+components:
+  securitySchemes:
+    bearerAuth:
+      $ref: ../I02/01-security-common.openapi.yaml#/components/securitySchemes/bearerAuth

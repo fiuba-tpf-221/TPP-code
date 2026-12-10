@@ -1,0 +1,18 @@
+sequenceDiagram
+    actor U as React
+    participant B as Backend FastAPI
+    participant D as appdb / registro durable
+    participant K as Keycloak Admin API
+    U->>B: Consulta + Bearer JWT
+    B->>B: Validar JWT y users.manage
+    alt Consulta válida
+        B->>K: Recuperar candidatos por páginas (hasta límite + 1)
+        B->>K: Consultar roles y Attack Detection
+        K-->>B: Datos requeridos
+        B->>B: Filtrar, ordenar, calcular totales y paginar
+        B-->>U: 200 DTO explícito
+    else Filtro inválido o alcance excesivo
+        B-->>U: 400
+    else Dependencia indisponible
+        B-->>U: 503 sin datos inventados
+    end

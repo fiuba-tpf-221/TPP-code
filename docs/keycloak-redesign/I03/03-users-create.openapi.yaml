@@ -1,0 +1,154 @@
+openapi: 3.1.0
+info:
+  title: EDH-27 — Alta de usuario
+  version: 2.0.0
+servers:
+- url: /
+paths:
+  /api/v1/users:
+    post:
+      operationId: createUser
+      summary: Crear usuario
+      description: Normalizar; validar email único y roles funcionales. Registrar intención; crear deshabilitado, credencial temporal, roles, habilitar solo si active=true, verificar, confirmar registro y Outbox USUARIO_ALTA. También generar temporal para alta inactiva. Replay sin secreto.
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - users.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      parameters:
+      - $ref: ../I02/01-security-common.openapi.yaml#/components/parameters/IdempotencyKey
+      responses:
+        '400':
+          $ref: ./01-users-common.openapi.yaml#/components/responses/WriteInvalid
+        '401':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Forbidden
+        '429':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/RateLimitExceeded
+        '500':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InternalError
+        '503':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/ServiceUnavailable
+        '409':
+          $ref: ./01-users-common.openapi.yaml#/components/responses/CreateConflict
+        '201':
+          description: Alta inicial confirmada
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+            Location:
+              required: true
+              schema:
+                type: string
+              description: /api/v1/users/{id}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateUserResponse'
+        '200':
+          description: Alta ya completada; no se devuelve contraseña
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: ./14-administrative-operations.openapi.yaml#/components/schemas/CredentialOperationReplay
+      x-idempotency: Idempotency-Key UUIDv4; unicidad issuer+sub+key; fingerprint tipo/objetivo/datos normalizados sin secretos. Reevaluar autorización, consultar registro antes de transición; 409 IDEMPOTENCY_CONFLICT/OPERATION_IN_PROGRESS/RESOURCE_BUSY; no repetir efectos inciertos. 500 parcial con operationId; 503 antes de efectos. Recuperar por operationId o clave original (14-administrative-operations.openapi.yaml); 404 no habilita nueva intención.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserRequest'
+components:
+  securitySchemes:
+    bearerAuth:
+      $ref: ../I02/01-security-common.openapi.yaml#/components/securitySchemes/bearerAuth
+  schemas:
+    CreateUserRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - firstName
+      - lastName
+      - roleIds
+      - email
+      - active
+      properties:
+        firstName: &id001
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: \S
+          description: Trim y colapso de espacios internos antes de validar longitud/no vacío.
+        lastName: *id001
+        roleIds:
+          type: array
+          items: &id002
+            type: string
+            minLength: 1
+            pattern: \S
+          minItems: 1
+          uniqueItems: true
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          description: Trim y lowercase antes de validar; único, sin restricción por dominio.
+        active: &id004
+          type: boolean
+    CreateUserResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - firstName
+      - lastName
+      - email
+      - active
+      - credentialBlocked
+      - roles
+      - failedLoginAttempts
+      - passwordChangeRequired
+      - temporaryPassword
+      properties:
+        id: *id002
+        firstName: &id003
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: \S
+        lastName: *id003
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        active: *id004
+        credentialBlocked:
+          const: false
+        roles:
+          type: array
+          items:
+            $ref: ./01-users-common.openapi.yaml#/components/schemas/UserRole
+          minItems: 1
+          uniqueItems: true
+        failedLoginAttempts:
+          const: 0
+        passwordChangeRequired:
+          const: true
+        temporaryPassword:
+          $ref: ./01-users-common.openapi.yaml#/components/schemas/TemporaryPassword

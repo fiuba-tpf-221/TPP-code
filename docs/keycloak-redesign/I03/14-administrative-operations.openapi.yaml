@@ -1,0 +1,181 @@
+openapi: 3.1.0
+info:
+  title: Estado de operaciones administrativas
+  version: 2.0.0
+paths:
+  /api/v1/admin/operations/{operationId}:
+    get:
+      operationId: getOperation
+      description: Actor propietario y permiso correspondiente al tipo de operación;
+        404 ajena o inexistente.
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - users.manage
+      - roles.manage
+      x-permission-mode: any
+      parameters:
+      - name: operationId
+        in: path
+        required: true
+        schema: &id001
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Resultado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdministrativeOperation'
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+        '400':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InvalidRequest
+        '401':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/NotFound
+        '429':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/RateLimitExceeded
+        '500':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InternalError
+        '503':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/ServiceUnavailable
+  /api/v1/admin/operations/by-idempotency-key/{key}:
+    get:
+      operationId: getOperationByKey
+      description: Misma identidad y permiso correspondiente; no ejecuta escrituras.
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - users.manage
+      - roles.manage
+      x-permission-mode: any
+      parameters:
+      - name: key
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+      responses:
+        '200':
+          description: Resultado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdministrativeOperation'
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+        '400':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InvalidRequest
+        '401':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/NotFound
+        '429':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/RateLimitExceeded
+        '500':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InternalError
+        '503':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/ServiceUnavailable
+components:
+  securitySchemes:
+    bearerAuth:
+      $ref: ../I02/01-security-common.openapi.yaml#/components/securitySchemes/bearerAuth
+  schemas:
+    AdministrativeOperation:
+      type: object
+      additionalProperties: false
+      properties:
+        operationId: *id001
+        operationType:
+          type: string
+          enum:
+          - USER_CREATE
+          - USER_UPDATE
+          - USER_DEACTIVATE
+          - USER_REACTIVATE
+          - USER_TEMPORARY_PASSWORD
+          - ROLE_CREATE
+          - ROLE_UPDATE
+          - ROLE_DELETE
+        targetId:
+          anyOf:
+          - &id003
+            type: string
+            minLength: 1
+          - type: 'null'
+        status:
+          type: string
+          enum:
+          - PENDING
+          - IN_PROGRESS
+          - COMPLETED
+          - FAILED
+          - PARTIAL
+          - RECONCILIATION_REQUIRED
+        createdAt: &id002
+          type: string
+          format: date-time
+        updatedAt: *id002
+        resultCode:
+          anyOf:
+          - type: string
+          - type: 'null'
+        traceId:
+          anyOf:
+          - type: string
+            pattern: ^(?!0{32}$)[0-9a-f]{32}$
+          - type: 'null'
+        requiresAttention:
+          type: boolean
+      required:
+      - operationId
+      - operationType
+      - targetId
+      - status
+      - createdAt
+      - updatedAt
+      - resultCode
+      - traceId
+      - requiresAttention
+    AdministrativeOperationReplay:
+      type: object
+      additionalProperties: false
+      properties:
+        operationId: *id001
+        targetId: *id003
+        status: &id004
+          const: COMPLETED
+        replayed: &id005
+          const: true
+      required:
+      - operationId
+      - targetId
+      - status
+      - replayed
+    CredentialOperationReplay:
+      type: object
+      additionalProperties: false
+      properties:
+        operationId: *id001
+        targetId: *id003
+        status: *id004
+        replayed: *id005
+        temporaryPasswordAvailable:
+          const: false
+      required:
+      - operationId
+      - targetId
+      - status
+      - replayed
+      - temporaryPasswordAvailable

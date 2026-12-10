@@ -1,0 +1,196 @@
+openapi: 3.1.0
+info:
+  title: EDH-29 — Ciclo de vida y contraseña temporal
+  version: 2.0.0
+servers:
+- url: /
+paths:
+  /api/v1/users/{id}/deactivate:
+    post:
+      operationId: deactivateUser
+      summary: Dar de baja
+      description: Usuario activo. Deshabilitar, cerrar todas las sesiones, verificar y registrar USUARIO_BAJA. No eliminar ni reactivar automáticamente. Sin cuerpo. El JWT previo puede seguir válido hasta exp más tolerancia. No repetir escritura de credencial incierta. Si el resultado histórico no es reconstruible, devolver AdministrativeOperationReplay sin efectos.
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - users.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      parameters:
+      - $ref: ./01-users-common.openapi.yaml#/components/parameters/UserId
+      - $ref: ../I02/01-security-common.openapi.yaml#/components/parameters/IdempotencyKey
+      responses:
+        '400':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InvalidRequest
+        '401':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ./01-users-common.openapi.yaml#/components/responses/SelfForbidden
+        '429':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/RateLimitExceeded
+        '500':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InternalError
+        '503':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/ServiceUnavailable
+        '409':
+          $ref: ./01-users-common.openapi.yaml#/components/responses/DeactivateConflict
+        '404':
+          $ref: ./01-users-common.openapi.yaml#/components/responses/UserNotFound
+        '200':
+          description: Resultado inicial confirmado o resultado histórico reconstruible; AdministrativeOperationReplay si no se puede reconstruir sin nuevos efectos.
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - $ref: '#/components/schemas/UserStatusResponse'
+                - $ref: ./14-administrative-operations.openapi.yaml#/components/schemas/AdministrativeOperationReplay
+      x-idempotency: Idempotency-Key UUIDv4; unicidad issuer+sub+key; fingerprint tipo/objetivo/datos normalizados sin secretos. Reevaluar autorización, consultar registro antes de transición; 409 IDEMPOTENCY_CONFLICT/OPERATION_IN_PROGRESS/RESOURCE_BUSY; no repetir efectos inciertos. 500 parcial con operationId; 503 antes de efectos. Recuperar por operationId o clave original (14-administrative-operations.openapi.yaml); 404 no habilita nueva intención.
+      x-resource-authorization: Principal.subject != id
+  /api/v1/users/{id}/reactivate:
+    post:
+      operationId: reactivateUser
+      summary: Reactivar usuario
+      description: Usuario inactivo. Temporal, limpiar bloqueo, cerrar sesiones, habilitar al final, verificar; solo USUARIO_REACTIVACION. Sin cuerpo. El JWT previo puede seguir válido hasta exp más tolerancia. No repetir escritura de credencial incierta.
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - users.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      parameters:
+      - $ref: ./01-users-common.openapi.yaml#/components/parameters/UserId
+      - $ref: ../I02/01-security-common.openapi.yaml#/components/parameters/IdempotencyKey
+      responses:
+        '400':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InvalidRequest
+        '401':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ./01-users-common.openapi.yaml#/components/responses/SelfForbidden
+        '429':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/RateLimitExceeded
+        '500':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InternalError
+        '503':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/ServiceUnavailable
+        '409':
+          $ref: ./01-users-common.openapi.yaml#/components/responses/ReactivateConflict
+        '404':
+          $ref: ./01-users-common.openapi.yaml#/components/responses/UserNotFound
+        '200':
+          description: Operación confirmada o repetición sin efectos ni secretos
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - allOf:
+                  - $ref: '#/components/schemas/TemporaryPasswordResponse'
+                  - properties:
+                      active:
+                        const: true
+                - $ref: ./14-administrative-operations.openapi.yaml#/components/schemas/CredentialOperationReplay
+      x-idempotency: Idempotency-Key UUIDv4; unicidad issuer+sub+key; fingerprint tipo/objetivo/datos normalizados sin secretos. Reevaluar autorización, consultar registro antes de transición; 409 IDEMPOTENCY_CONFLICT/OPERATION_IN_PROGRESS/RESOURCE_BUSY; no repetir efectos inciertos. 500 parcial con operationId; 503 antes de efectos. Recuperar por operationId o clave original (14-administrative-operations.openapi.yaml); 404 no habilita nueva intención.
+      x-resource-authorization: Principal.subject != id
+  /api/v1/users/{id}/temporary-password:
+    post:
+      operationId: generateTemporaryPassword
+      summary: Generar contraseña temporal
+      description: Activo o inactivo. Mantener enabled, cambiar credencial temporal, limpiar bloqueo, cerrar sesiones, verificar; USUARIO_PASSWORD_TEMPORAL. Sin cuerpo. El JWT previo puede seguir válido hasta exp más tolerancia. No repetir escritura de credencial incierta.
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - users.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      parameters:
+      - $ref: ./01-users-common.openapi.yaml#/components/parameters/UserId
+      - $ref: ../I02/01-security-common.openapi.yaml#/components/parameters/IdempotencyKey
+      responses:
+        '400':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InvalidRequest
+        '401':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ./01-users-common.openapi.yaml#/components/responses/SelfForbidden
+        '429':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/RateLimitExceeded
+        '500':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InternalError
+        '503':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/ServiceUnavailable
+        '409':
+          $ref: ./01-users-common.openapi.yaml#/components/responses/WriteConflict
+        '404':
+          $ref: ./01-users-common.openapi.yaml#/components/responses/UserNotFound
+        '200':
+          description: Operación confirmada o repetición sin efectos ni secretos
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - $ref: '#/components/schemas/TemporaryPasswordResponse'
+                - $ref: ./14-administrative-operations.openapi.yaml#/components/schemas/CredentialOperationReplay
+      x-idempotency: Idempotency-Key UUIDv4; unicidad issuer+sub+key; fingerprint tipo/objetivo/datos normalizados sin secretos. Reevaluar autorización, consultar registro antes de transición; 409 IDEMPOTENCY_CONFLICT/OPERATION_IN_PROGRESS/RESOURCE_BUSY; no repetir efectos inciertos. 500 parcial con operationId; 503 antes de efectos. Recuperar por operationId o clave original (14-administrative-operations.openapi.yaml); 404 no habilita nueva intención.
+      x-resource-authorization: Principal.subject != id
+components:
+  securitySchemes:
+    bearerAuth:
+      $ref: ../I02/01-security-common.openapi.yaml#/components/securitySchemes/bearerAuth
+  schemas:
+    UserStatusResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - active
+      properties:
+        id: &id001
+          type: string
+          minLength: 1
+          pattern: \S
+        active:
+          const: false
+    TemporaryPasswordResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - active
+      - credentialBlocked
+      - failedLoginAttempts
+      - passwordChangeRequired
+      - temporaryPassword
+      properties:
+        id: *id001
+        active:
+          type: boolean
+        credentialBlocked:
+          const: false
+        failedLoginAttempts:
+          const: 0
+        passwordChangeRequired:
+          const: true
+        temporaryPassword:
+          $ref: ./01-users-common.openapi.yaml#/components/schemas/TemporaryPassword

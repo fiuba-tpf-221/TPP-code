@@ -1,0 +1,393 @@
+openapi: 3.1.0
+info:
+  title: EDH-26 — DTOs comunes de usuarios
+  version: 2.0.0
+  description: Componentes compartidos. Resolver I02 en directorio hermano, sin copiar definiciones. Identificadores opacos. Los DTO de replay se definen en 14-administrative-operations.openapi.yaml (dependencia P07 anticipada).
+paths: {}
+components:
+  schemas:
+    UserRole:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - name
+      properties:
+        id: &id001
+          type: string
+          minLength: 1
+          pattern: \S
+        name: &id002
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: \S
+    RoleOption:
+      $ref: '#/components/schemas/UserRole'
+    UserListItem:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - firstName
+      - lastName
+      - email
+      - active
+      - credentialBlocked
+      - roles
+      properties:
+        id: *id001
+        firstName: *id002
+        lastName: *id002
+        email: &id004
+          type: string
+          format: email
+          maxLength: 254
+        active: &id003
+          type: boolean
+        credentialBlocked: *id003
+        roles: &id005
+          type: array
+          items:
+            $ref: '#/components/schemas/UserRole'
+          uniqueItems: true
+    UserDetail:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - firstName
+      - lastName
+      - email
+      - active
+      - credentialBlocked
+      - roles
+      - failedLoginAttempts
+      - passwordChangeRequired
+      properties:
+        id: *id001
+        firstName: *id002
+        lastName: *id002
+        email: *id004
+        active: *id003
+        credentialBlocked: *id003
+        roles: *id005
+        failedLoginAttempts:
+          type: integer
+          minimum: 0
+        passwordChangeRequired: *id003
+    UserPage:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - pagination
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserListItem'
+        pagination:
+          $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/Pagination
+    UserSortField:
+      type: string
+      enum:
+      - email
+      - firstName
+      - lastName
+      - active
+      - credentialBlocked
+    TemporaryPassword:
+      type: string
+      minLength: 16
+      description: Secreto de 16 caracteres, EDH-53. Solo entrega inicial confirmada; jamás persistir, registrar ni devolver en replay.
+      maxLength: 16
+      pattern: ^[A-Za-z0-9#"!$%&/()=?|+*{}\[\]\-_<>,]+$
+      readOnly: true
+      allOf:
+      - pattern: '[A-Z]'
+      - pattern: '[a-z]'
+      - pattern: '[0-9]'
+      - pattern: '[#"!$%&/()=?|+*{}\[\]\-_<>,]'
+  parameters:
+    UserId:
+      name: id
+      in: path
+      required: true
+      schema: *id001
+      description: Identificador nativo opaco, no inferir formato UUID.
+    EmailFilter:
+      name: email
+      in: query
+      required: false
+      description: Coincidencia parcial case-insensitive sobre email.
+      schema:
+        type: string
+        maxLength: 254
+    FirstNameFilter:
+      name: firstName
+      in: query
+      required: false
+      description: Coincidencia parcial case-insensitive sobre nombre.
+      schema:
+        type: string
+        maxLength: 100
+    LastNameFilter:
+      name: lastName
+      in: query
+      required: false
+      description: Coincidencia parcial case-insensitive sobre apellido.
+      schema:
+        type: string
+        maxLength: 100
+    ActiveFilter:
+      name: active
+      in: query
+      required: false
+      description: Filtra por estado activo/inactivo.
+      schema:
+        type: boolean
+    CredentialBlockedFilter:
+      name: credentialBlocked
+      in: query
+      required: false
+      description: Filtra por credencial bloqueada/no bloqueada.
+      schema:
+        type: boolean
+    RoleIdsFilter:
+      name: roleIds
+      in: query
+      required: false
+      description: IDs repetidos en query (form/explode); OR entre roles funcionales; ausencia = sin filtro.
+      style: form
+      explode: true
+      schema:
+        type: array
+        items: *id001
+        uniqueItems: true
+        minItems: 1
+    UserSortBy:
+      name: sortBy
+      in: query
+      required: false
+      description: 'Campo de ordenamiento. Roles queda excluido explícitamente por EDH-5.
+
+        '
+      schema:
+        $ref: '#/components/schemas/UserSortField'
+        default: email
+    SortDirection:
+      name: sortDirection
+      in: query
+      required: false
+      schema:
+        type: string
+        enum:
+        - ASC
+        - DESC
+        default: ASC
+  responses:
+    QueryInvalid:
+      description: INVALID_REQUEST; QUERY_SCOPE_TOO_BROAD; INVALID_ROLE_SELECTION
+      headers:
+        X-Trace-Id:
+          $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+      content:
+        application/json:
+          schema:
+            $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          examples:
+            INVALID_REQUEST:
+              value:
+                code: INVALID_REQUEST
+                message: La solicitud no cumple el contrato esperado.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+            QUERY_SCOPE_TOO_BROAD:
+              value:
+                code: QUERY_SCOPE_TOO_BROAD
+                message: Aplicá filtros más específicos.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+            INVALID_ROLE_SELECTION:
+              value:
+                code: INVALID_ROLE_SELECTION
+                message: La selección de roles no es válida.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    WriteInvalid:
+      description: INVALID_REQUEST; INVALID_ROLE_SELECTION
+      headers:
+        X-Trace-Id:
+          $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+      content:
+        application/json:
+          schema:
+            $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          examples:
+            INVALID_REQUEST:
+              value:
+                code: INVALID_REQUEST
+                message: La solicitud no cumple el contrato esperado.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+            INVALID_ROLE_SELECTION:
+              value:
+                code: INVALID_ROLE_SELECTION
+                message: La selección de roles no es válida.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    SelfForbidden:
+      description: INSUFFICIENT_PERMISSIONS; ACCESS_DENIED; SELF_MODIFICATION_NOT_ALLOWED
+      headers:
+        X-Trace-Id:
+          $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+      content:
+        application/json:
+          schema:
+            $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          examples:
+            INSUFFICIENT_PERMISSIONS:
+              value:
+                code: INSUFFICIENT_PERMISSIONS
+                message: No tenés permiso para realizar esta operación.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+            ACCESS_DENIED:
+              value:
+                code: ACCESS_DENIED
+                message: No tenés acceso al recurso.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+            SELF_MODIFICATION_NOT_ALLOWED:
+              value:
+                code: SELF_MODIFICATION_NOT_ALLOWED
+                message: No se permite esta operación sobre el propio usuario.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    UserNotFound:
+      description: USER_NOT_FOUND
+      headers:
+        X-Trace-Id:
+          $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+      content:
+        application/json:
+          schema:
+            $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          examples:
+            USER_NOT_FOUND:
+              value:
+                code: USER_NOT_FOUND
+                message: No se encontró el usuario.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    CreateConflict:
+      description: IDEMPOTENCY_CONFLICT; OPERATION_IN_PROGRESS; EMAIL_ALREADY_EXISTS; RESOURCE_BUSY
+      headers:
+        X-Trace-Id:
+          $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+      content:
+        application/json:
+          schema:
+            $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          examples:
+            IDEMPOTENCY_CONFLICT:
+              value:
+                code: IDEMPOTENCY_CONFLICT
+                message: La clave corresponde a otra solicitud.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+            OPERATION_IN_PROGRESS:
+              value:
+                code: OPERATION_IN_PROGRESS
+                message: La operación sigue en curso.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                operationId: 550e8400-e29b-41d4-a716-446655440000
+            EMAIL_ALREADY_EXISTS:
+              value:
+                code: EMAIL_ALREADY_EXISTS
+                message: Ya existe un usuario con el email informado.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+            RESOURCE_BUSY:
+              value:
+                code: RESOURCE_BUSY
+                message: El recurso está ocupado. Consultá el estado de la operación antes de reintentar.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    DeactivateConflict:
+      description: IDEMPOTENCY_CONFLICT; OPERATION_IN_PROGRESS; USER_ALREADY_INACTIVE; RESOURCE_BUSY
+      headers:
+        X-Trace-Id:
+          $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+      content:
+        application/json:
+          schema:
+            $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          examples:
+            IDEMPOTENCY_CONFLICT:
+              value:
+                code: IDEMPOTENCY_CONFLICT
+                message: La clave corresponde a otra solicitud.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+            OPERATION_IN_PROGRESS:
+              value:
+                code: OPERATION_IN_PROGRESS
+                message: La operación sigue en curso.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                operationId: 550e8400-e29b-41d4-a716-446655440000
+            USER_ALREADY_INACTIVE:
+              value:
+                code: USER_ALREADY_INACTIVE
+                message: El usuario ya está inactivo.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+            RESOURCE_BUSY:
+              value:
+                code: RESOURCE_BUSY
+                message: El recurso está ocupado. Consultá el estado de la operación antes de reintentar.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    ReactivateConflict:
+      description: IDEMPOTENCY_CONFLICT; OPERATION_IN_PROGRESS; USER_ALREADY_ACTIVE; RESOURCE_BUSY
+      headers:
+        X-Trace-Id:
+          $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+      content:
+        application/json:
+          schema:
+            $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          examples:
+            IDEMPOTENCY_CONFLICT:
+              value:
+                code: IDEMPOTENCY_CONFLICT
+                message: La clave corresponde a otra solicitud.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+            OPERATION_IN_PROGRESS:
+              value:
+                code: OPERATION_IN_PROGRESS
+                message: La operación sigue en curso.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                operationId: 550e8400-e29b-41d4-a716-446655440000
+            USER_ALREADY_ACTIVE:
+              value:
+                code: USER_ALREADY_ACTIVE
+                message: El usuario ya está activo.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+            RESOURCE_BUSY:
+              value:
+                code: RESOURCE_BUSY
+                message: El recurso está ocupado. Consultá el estado de la operación antes de reintentar.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    WriteConflict:
+      description: IDEMPOTENCY_CONFLICT; OPERATION_IN_PROGRESS; RESOURCE_BUSY
+      headers:
+        X-Trace-Id:
+          $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+      content:
+        application/json:
+          schema:
+            $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          examples:
+            IDEMPOTENCY_CONFLICT:
+              value:
+                code: IDEMPOTENCY_CONFLICT
+                message: La clave corresponde a otra solicitud.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+            OPERATION_IN_PROGRESS:
+              value:
+                code: OPERATION_IN_PROGRESS
+                message: La operación sigue en curso.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                operationId: 550e8400-e29b-41d4-a716-446655440000
+            RESOURCE_BUSY:
+              value:
+                code: RESOURCE_BUSY
+                message: El recurso está ocupado. Consultá el estado de la operación antes de reintentar.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
