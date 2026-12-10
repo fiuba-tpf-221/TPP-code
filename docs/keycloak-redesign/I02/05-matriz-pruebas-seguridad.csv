@@ -1,0 +1,39 @@
+id,escenario,resultado esperado,estado
+S01,Token válido y permiso suficiente,Continuar al dominio,PENDIENTE
+S02,Sin Authorization,401 AUTHENTICATION_REQUIRED y WWW-Authenticate,PENDIENTE
+S03,Authorization duplicado o malformado,401 INVALID_ACCESS_TOKEN,PENDIENTE
+S04,Token supera 16384 bytes,401 INVALID_ACCESS_TOKEN,PENDIENTE
+S05,Algoritmo distinto de RS256 o firma inválida,401 INVALID_ACCESS_TOKEN,PENDIENTE
+S06,Issuer incorrecto,401 INVALID_ACCESS_TOKEN,PENDIENTE
+S07,Audiencia incorrecta o ausente,401 INVALID_ACCESS_TOKEN,PENDIENTE
+S08,azp no permitido incluido tpp-admin,401 INVALID_ACCESS_TOKEN,PENDIENTE
+S09,ID token o typ incorrecto,401 INVALID_ACCESS_TOKEN,PENDIENTE
+S10,Claims obligatorios ausentes o malformados,401 INVALID_ACCESS_TOKEN,PENDIENTE
+S11,exp vencido o nbf futuro fuera de tolerancia,401 INVALID_ACCESS_TOKEN,PENDIENTE
+S12,iat futuro o vida superior a 300 s o exp no posterior a iat,401 INVALID_ACCESS_TOKEN,PENDIENTE
+S13,Permisos ausentes,Actor válido sin permisos,PENDIENTE
+S14,Permisos malformados,401 INVALID_ACCESS_TOKEN,PENDIENTE
+S15,Rol realm administrador sin permiso,403 INSUFFICIENT_PERMISSIONS,PENDIENTE
+S16,Permiso conocido y desconocido,Conceder solo por permiso conocido,PENDIENTE
+S17,Modo all y any y configuración vacía,Aplicar declaración y denegar por defecto,PENDIENTE
+S18,Restricción de recurso incumplida,403 ACCESS_DENIED o 404 según contrato,PENDIENTE
+S19,Monitoring con system.view y sin rol administrador,Acceso autorizado,PENDIENTE
+S20,Monitoring sin system.view,403 INSUFFICIENT_PERMISSIONS,PENDIENTE
+S21,Cache vigente con clave conocida,Validar sin HTTP extra,PENDIENTE
+S22,Rotación a nuevo kid,Refresco y validación si clave confiable,PENDIENTE
+S23,kid ausente en JWKS válido,401 INVALID_ACCESS_TOKEN,PENDIENTE
+S24,JWKS inaccesible sin clave vigente,503 AUTH_SERVICE_UNAVAILABLE,PENDIENTE
+S25,Cache vencida con fallo JWKS,No usar cache vencida y 503,PENDIENTE
+S26,Refrescos concurrentes y repetidos,Single-flight y mínimo 10 s forzado,PENDIENTE
+S27,JWKS ambiguo o no confiable,Rechazar sin autorizar,PENDIENTE
+S28,URL aportada por token,Ignorar y usar configuración fija,PENDIENTE
+S29,Errores y logs,DTO seguro sin tokens secretos ni stack,PENDIENTE
+S30,Tracing activo,ID W3C compartido en header y error,PENDIENTE
+S31,Exportación deshabilitada,Contexto W3C válido sin duplicar ID,PENDIENTE
+S32,Contexto externo no confiable,Crear contexto confiable propio,PENDIENTE
+S33,Contexto interno confiable y concurrencia,Propagar sin contaminación,PENDIENTE
+S34,Validación DTO paginación y orden,400 INVALID_REQUEST para entrada inválida,PENDIENTE
+S35,Idempotency-Key inválida o reutilizada con otra solicitud,400 o 409 según contrato,PENDIENTE
+S36,Operación administrativa parcial,500 OPERATION_PARTIALLY_COMPLETED con operationId,PENDIENTE
+S37,Fallo de telemetría después de éxito,Conservar resultado confirmado,PENDIENTE
+S38,OpenAPI y schema con referencias relativas,Validación de contrato completa,PENDIENTE

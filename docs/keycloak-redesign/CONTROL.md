@@ -15,3 +15,6 @@ Monitoring actualmente omite issuer/audience y usa realm role: corregir coordina
 
 ## Próximo paso
 I01: cierre documental registrado, sin activar configuración. I02 (F5-P03, seguridad común), recuperando contratos existentes, sin repetir decisiones aprobadas. Después I03 usuarios, I04 roles, I05 frontend, I06 auditoría, I07 infraestructura, I08 categorías, I09 modelos/versiones, I10 publicador, I11 catálogo, I12 favoritos, I13 rating, I14 integración catálogo, I15 inferencias, I16 métricas, I17 conciliación final. No realizar merge sin autorización.
+
+## I02 — Seguridad común (en aplicación documental)
+I02-D01 a D07 aprobadas: biblioteca tpp_security, JWT/JWKS estricto, eliminar cookie/contexto BFF, permisos tpp-api, W3C con tpp_observability, actores técnicos separados, actualizar EDH-43. Contratos originales conservados por hash Git; anexos complementarios en I02. Pendientes: edición y verificación de Jira EDH-25/38/43 y carga de adjuntos; 38 escenarios propuestos sin ejecución; certificación OpenAPI completa, integración y activación coordinada. I01 permanece cerrado documentalmente. No modificar runtime ni fusionar ramas.

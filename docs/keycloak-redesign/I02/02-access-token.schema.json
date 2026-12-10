@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AccessTokenClaims",
+  "description": "Solo payload ya decodificado; no certifica firma, issuer configurado, tiempos relativos ni identidad técnica. typ Bearer candidato a validar en Keycloak.",
+  "type": "object",
+  "required": [
+    "iss",
+    "sub",
+    "aud",
+    "azp",
+    "iat",
+    "exp",
+    "typ"
+  ],
+  "properties": {
+    "iss": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "sub": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "aud": {
+      "oneOf": [
+        {
+          "const": "tpp-api"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "contains": {
+            "const": "tpp-api"
+          }
+        }
+      ]
+    },
+    "azp": {
+      "const": "frontend-client"
+    },
+    "iat": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "exp": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "nbf": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "typ": {
+      "const": "Bearer"
+    },
+    "resource_access": {
+      "type": "object",
+      "properties": {
+        "tpp-api": {
+          "type": "object",
+          "properties": {
+            "roles": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              }
+            }
+          }
+        }
+      }
+    },
+    "realm_access": {
+      "type": "object",
+      "properties": {
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
+    "email": {
+      "type": "string"
+    },
+    "given_name": {
+      "type": "string"
+    },
+    "family_name": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": true
+}

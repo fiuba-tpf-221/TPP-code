@@ -1,0 +1,29 @@
+sequenceDiagram
+ participant C as Cliente
+ participant A as API + tpp_security
+ participant J as Cache JWKS por proceso
+ participant K as Keycloak JWKS configurado
+ participant D as Dominio
+ C->>A: Authorization Bearer + solicitud
+ A->>A: Validar header único, tamaño, estructura, alg y kid
+ A->>J: Consultar clave vigente
+ alt Cache vencida, vacía o kid desconocido
+ J->>J: Single-flight y límite de refresco forzado
+ J->>K: GET JWKS con timeout
+ K-->>J: Claves o fallo
+ end
+ alt No es posible validar por indisponibilidad
+ A-->>C: 503 AUTH_SERVICE_UNAVAILABLE
+ else Token inválido o kid ausente en JWKS vigente
+ A-->>C: 401 INVALID_ACCESS_TOKEN
+ else Firma y claims válidos
+ A->>A: Evaluar cliente y permisos declarados
+ alt Permiso insuficiente
+ A-->>C: 403 INSUFFICIENT_PERMISSIONS
+ else Permiso suficiente
+ A->>D: Actor validado y contexto de traza
+ D->>D: Verificar acceso al recurso
+ D-->>A: Resultado funcional
+ A-->>C: DTO o error seguro + X-Trace-Id
+ end
+ end
