@@ -1,0 +1,25 @@
+﻿Origen,Destino,Protocolo,Seguridad y condiciones
+Navegador,Nginx,HTTP/HTTPS,TLS remoto
+React,Keycloak via Nginx,OIDC,Code + PKCE S256
+React,Backend via Nginx,REST,Bearer JWT
+React,Monitoring via Nginx,REST,Bearer JWT; system.view
+Backend,Keycloak,Admin REST,tpp-admin Client Credentials
+Backend,ML independiente,REST,JWT usuario o identidad técnica según contrato
+Backend,appdb,SQL,Cuenta restringida
+Keycloak,keycloakdb,JDBC,Cuenta exclusiva
+Backend y workers ML,MinIO,S3,Cuenta restringida
+Publisher,appdb,SQL,Reserva y actualización Outbox
+Publisher,RabbitMQ,AMQP,Cuenta y vhost autorizados; confirms y mandatory
+Audit Consumer,RabbitMQ,AMQP,Cuenta restringida; ACK posterior al commit
+Audit Consumer,auditdb,SQL,Inserción y lectura mínima de duplicados
+AuditService,Keycloak,Admin REST,Lectura eventos
+AuditService,auditdb,SQL,Solo lectura
+Reconciliador,appdb,SQL,Seguimiento y Outbox
+Reconciliador,Keycloak,Admin REST,Identidad técnica autorizada
+Worker ML,RabbitMQ,AMQP,Vhost ML; sin JWT usuario
+Worker ML,appdb,SQL,Cuenta restringida
+Servicios instrumentados,OTel Collector,OTLP,Red autorizada
+OTel Collector,Jaeger,OTLP,Red interna
+Prometheus,Exportadores,HTTP,Red interna
+Grafana,Prometheus,HTTP,Red interna
+Monitoring API,Servicios monitoreados,HTTP/TCP/SQL,Sondas restringidas

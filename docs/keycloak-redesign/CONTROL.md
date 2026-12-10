@@ -1,0 +1,17 @@
+# Rediseño Keycloak — control de continuidad
+
+Fecha: 2026-12-10. Incremento I01 (F5-P01/P02), EDH-21 y EDH-22.
+Rama exclusiva: redisenio-keycloak. Base original: fca5e002736dfa2e3768f58808d90348f182748d (integracion-frontend-monitoring).
+Decisiones I01-D01–D10 aprobadas: EDH-21 referencia arquitectónica global; EDH-22 configuración Keycloak; preservar claves e historial; ocho permisos tpp-api; administrador protegido, otros roles modificables; Keycloak 22.0.1 referencia local; anexos objetivo no activos; privilegios técnicos y 35 pruebas pendientes; seguridad común I02; continuidad en este directorio.
+
+## Estado
+Los once anexos son copias byte a byte de F5-P01 y F5-P02. JSON y sintaxis Bash verificados; no se ha ejecutado Keycloak ni los scripts contra una instancia. No se modifica realm operativo, Compose, Nginx, frontend ni backend. Los anexos son diseño objetivo, no documentación del estado ejecutable.
+Jira: [EDH-21](https://fiuba-tpf-221.atlassian.net/browse/EDH-21), [EDH-22](https://fiuba-tpf-221.atlassian.net/browse/EDH-22). Actualización de descripciones y carga manual de anexos a verificar antes del cierre documental.
+Adjuntos históricos: diagrama anterior de EDH-21 y EDH-22-openapi-authentication.yaml no normativos para el rediseño; conservar historial.
+
+## Gates de implementación
+No aplicar ni importar en realm existente. El configurador requiere clientes ya creados, no es migrador; puede modificar settings antes de detectar clientes ausentes. Preparar migración segura y respaldo antes de aplicar. Certificar rutas internas /auth frente a proxy real, issuer, regex, direct grants, tema, roles, privilegios de tpp-admin (sin realm-admin ni manage-realm automáticos), versión reproducible del inicializador y funcionamiento sin dependencia Redis. 35 pruebas KC pendientes.
+Monitoring actualmente omite issuer/audience y usa realm role: corregir coordinadamente en I02 con tpp_security y audiencia tpp-api. Verificar backend efectivo, contratos y errores, y dependencias de tarjetas EDH-23/24/25/38/40 y pruebas vinculadas; no cancelar tareas ni modificar otras tarjetas en I01.
+
+## Próximo paso
+Cerrar carga y verificación de Jira I01. Luego I02 (F5-P03, seguridad común), recuperando contratos existentes, sin repetir decisiones aprobadas. Después I03 usuarios, I04 roles, I05 frontend, I06 auditoría, I07 infraestructura, I08 categorías, I09 modelos/versiones, I10 publicador, I11 catálogo, I12 favoritos, I13 rating, I14 integración catálogo, I15 inferencias, I16 métricas, I17 conciliación final. No realizar merge sin autorización.

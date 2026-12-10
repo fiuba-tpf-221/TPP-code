@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "status": "CANDIDATE_RUNTIME_VALIDATION_REQUIRED",
+  "referenceVersion": "22.0.1",
+  "localOnly": true,
+  "issuer": "http://localhost/auth/realms/tpp-realm",
+  "audience": "tpp-api",
+  "authorizedParty": "frontend-client",
+  "algorithm": "RS256",
+  "accessTokenSeconds": 300,
+  "endpoints": {
+    "discovery": "http://localhost/auth/realms/tpp-realm/.well-known/openid-configuration",
+    "authorization": "http://localhost/auth/realms/tpp-realm/protocol/openid-connect/auth",
+    "token": "http://localhost/auth/realms/tpp-realm/protocol/openid-connect/token",
+    "logout": "http://localhost/auth/realms/tpp-realm/protocol/openid-connect/logout",
+    "account": "http://localhost/auth/realms/tpp-realm/account",
+    "jwksInternal": "http://keycloak:8080/auth/realms/tpp-realm/protocol/openid-connect/certs",
+    "adminInternal": "http://keycloak:8080/auth/admin/realms/tpp-realm"
+  },
+  "claims": {
+    "required": [
+      "iss",
+      "sub",
+      "aud",
+      "azp",
+      "iat",
+      "exp",
+      "typ"
+    ],
+    "candidatePayloadType": "Bearer",
+    "permissionsPath": "resource_access.tpp-api.roles",
+    "missingPermissions": "empty",
+    "malformedPermissions": "reject",
+    "realmRoles": "optional; not authoritative",
+    "profile": [
+      "email",
+      "given_name",
+      "family_name"
+    ]
+  },
+  "serviceAccount": {
+    "clientId": "tpp-admin",
+    "grant": "client_credentials",
+    "candidateRealmManagementRoles": [
+      "query-users",
+      "view-users",
+      "manage-users",
+      "view-realm",
+      "view-clients",
+      "view-events"
+    ],
+    "roleAdministration": "BLOCKED_PENDING_MINIMUM_PRIVILEGE_CERTIFICATION",
+    "forbiddenAutomaticGrants": [
+      "realm-admin",
+      "manage-realm"
+    ]
+  },
+  "deploymentGates": [
+    "Confirmar ausencia de dependencias direct grants antes de importar",
+    "Validar política regex en instancia real",
+    "Validar tokens sin permisos y roles dinámicos",
+    "Certificar privilegios administrativos incluyendo roles",
+    "Verificar tema, consola de cuenta, issuer y proxy",
+    "No exponer públicamente versión 22.0.1 sin revisión de seguridad"
+  ],
+  "references": [
+    "https://www.keycloak.org/docs/22.0.5/server_admin/",
+    "https://www.keycloak.org/docs-api/22.0.5/rest-api/index.html"
+  ]
+}

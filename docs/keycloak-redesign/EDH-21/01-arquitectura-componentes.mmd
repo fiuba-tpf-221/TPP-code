@@ -1,0 +1,36 @@
+flowchart TB
+ U[Usuario / navegador] --> N[Nginx: entrada unificada]
+ N --> F[React]
+ N -->|OIDC y consola de cuenta| K[Keycloak]
+ N -->|REST Bearer JWT| B[FastAPI / BFF modular]
+ N -->|REST Bearer JWT| M[Monitoring API]
+ subgraph Backend[Backend modular]
+ B --> S[Seguridad compartida: tpp_security]
+ S --> A[Administración de usuarios y roles]
+ S --> Q[Consulta federada de auditoría]
+ S --> ML[Dominios ML]
+ A --> C[KeycloakAdminClient]
+ Q --> C
+ end
+ C -->|Admin REST: Client Credentials| K
+ K -->|JDBC exclusivo| KD[(keycloakdb)]
+ A -->|Intención y resultado durable + Outbox| DB[(appdb)]
+ ML -->|Negocio + Outbox local| DB
+ Q -->|Solo lectura| AD[(auditdb)]
+ ML --> O[(MinIO)]
+ DB --> P[Outbox Publisher]
+ P -->|Eventos de auditoría| R[RabbitMQ /tpp-audit]
+ R --> AC[Audit Consumer]
+ AC -->|Inserción idempotente| AD
+ DB --> RE[Reconciliador administrativo]
+ RE -->|Admin REST técnico| K
+ RE -->|Resultado y Outbox| DB
+ P -->|Mensajes ML según contrato| RM[RabbitMQ /tpp-ml]
+ RM --> W[Workers ML]
+ W --> DB
+ W --> O
+ M -.->|Biblioteca incorporada| S
+ M --> OBS[Observabilidad: métricas y trazas]
+ B -.-> OBS
+ W -.-> OBS
+ X[(Redis: disponible sin dependencia funcional obligatoria)]

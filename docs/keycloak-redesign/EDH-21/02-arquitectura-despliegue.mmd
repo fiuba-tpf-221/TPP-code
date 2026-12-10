@@ -1,0 +1,65 @@
+flowchart TB
+ U[Navegador] -->|HTTP local / HTTPS remoto| N
+ subgraph Docker[Docker Compose - despliegue objetivo]
+ subgraph Edge[tpp-edge]
+ N[Nginx]
+ F[Frontend]
+ B[Backend FastAPI]
+ K[Keycloak]
+ N --> F
+ N --> B
+ N --> K
+ end
+ subgraph Data[tpp-data]
+ PG[(PostgreSQL / PostGIS)]
+ R[RabbitMQ: audit y ML]
+ O[MinIO]
+ X[Redis]
+ P[Outbox Publisher]
+ A[Audit Consumer]
+ RE[Admin Reconciler]
+ W[Workers ML según diseño]
+ end
+ subgraph Obs[tpp-observability]
+ M[Monitoring API]
+ T[OTel Collector]
+ J[Jaeger]
+ PR[Prometheus]
+ G[Grafana]
+ CA[cAdvisor]
+ end
+ N -->|tpp-monitoring-access| M
+ K -->|keycloakdb| PG
+ B -->|appdb y lectura auditdb| PG
+ B -->|Admin API interna| K
+ B --> O
+ P --> PG
+ P --> R
+ A --> R
+ A -->|auditdb| PG
+ RE --> PG
+ RE --> K
+ W --> R
+ W --> PG
+ W --> O
+ B -.-> T
+ P -.-> T
+ A -.-> T
+ RE -.-> T
+ W -.-> T
+ T --> J
+ PR --> T
+ PR --> CA
+ PR --> M
+ G --> PR
+ M --> PR
+ M --> J
+ M -->|sondas restringidas| PG
+ M --> K
+ M --> R
+ M --> X
+ M --> O
+ M --> B
+ M --> F
+ end
+ D[SonarQube: perfil desarrollo opcional]

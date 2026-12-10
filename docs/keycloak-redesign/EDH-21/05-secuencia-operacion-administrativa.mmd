@@ -1,0 +1,30 @@
+sequenceDiagram
+ actor U as Administrador funcional
+ participant B as Backend (vía Nginx)
+ participant D as appdb
+ participant K as Keycloak Admin API
+ participant P as Outbox Publisher
+ participant R as RabbitMQ /tpp-audit
+ participant A as Audit Consumer
+ participant H as auditdb
+ U->>B: Bearer JWT + Idempotency-Key + solicitud
+ B->>B: Validar permiso y restricciones
+ B->>D: Registrar intención durable y exclusión
+ B->>K: Ejecutar pasos con token técnico tpp-admin
+ B->>D: Registrar pasos confirmados
+ B->>K: Verificar estado observable
+ alt Resultado confirmado
+ B->>D: Commit resultado + evento Outbox
+ B-->>U: Respuesta funcional
+ else Efecto parcial o incierto
+ B->>D: Registrar estado parcial y evento si corresponde
+ B-->>U: Error con operationId
+ Note over D,K: Reconciliador verifica y completa solo pasos seguros autorizados
+ end
+ P->>D: Reservar evento pendiente
+ P->>R: Publicar persistente y mandatory
+ R-->>P: Confirmación y verificación de enrutamiento
+ P->>D: Marcar publicado solo si confirmado y enrutado
+ R->>A: Entregar evento
+ A->>H: Insertar idempotentemente y commit
+ A-->>R: ACK posterior al commit

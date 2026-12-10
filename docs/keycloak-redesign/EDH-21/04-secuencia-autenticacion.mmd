@@ -1,0 +1,32 @@
+sequenceDiagram
+ actor U as Usuario
+ participant F as React / navegador
+ participant N as Nginx
+ participant K as Keycloak
+ participant B as Backend FastAPI
+ U->>F: Iniciar sesión
+ F->>N: Authorization Code + PKCE S256
+ N->>K: Solicitud OIDC
+ K-->>U: Login nativo y acciones requeridas
+ U->>K: Credenciales en interfaz Keycloak vía Nginx
+ K-->>F: Redirección con código
+ F->>N: Intercambio código + verificador PKCE
+ N->>K: Token endpoint
+ K-->>F: Access y refresh tokens vía Nginx
+ F->>F: Mantener tokens en memoria y derivar permisos
+ F->>K: Renovar si corresponde vía Nginx
+ K-->>F: Token renovado
+ F->>F: Actualizar contexto si renovó
+ F->>N: /api/v1/... con Bearer access token
+ N->>B: Solicitud protegida
+ B->>B: Validar firma, issuer, audiencia, tipo y vigencia
+ alt Clave no disponible
+ B-->>F: 503 por Nginx
+ else Token inválido
+ B-->>F: 401 por Nginx
+ else Permiso o acceso insuficiente
+ B-->>F: 403 por Nginx
+ else Autorizado
+ B->>B: Ejecutar reglas de negocio
+ B-->>F: Respuesta por Nginx
+ end

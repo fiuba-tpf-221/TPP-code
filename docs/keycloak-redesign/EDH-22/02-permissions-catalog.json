@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "clientId": "tpp-api",
+  "modules": [
+    {
+      "code": "ADMINISTRACION",
+      "name": "Administración",
+      "displayOrder": 1
+    },
+    {
+      "code": "MODELOS",
+      "name": "Modelos",
+      "displayOrder": 2
+    },
+    {
+      "code": "PREDICCION",
+      "name": "Predicción",
+      "displayOrder": 3
+    }
+  ],
+  "permissions": [
+    {
+      "code": "users.manage",
+      "description": "Gestión de usuarios",
+      "module": "ADMINISTRACION"
+    },
+    {
+      "code": "roles.manage",
+      "description": "Gestión de roles",
+      "module": "ADMINISTRACION"
+    },
+    {
+      "code": "audit.view",
+      "description": "Consulta de auditoría",
+      "module": "ADMINISTRACION"
+    },
+    {
+      "code": "system.view",
+      "description": "Consulta del sistema",
+      "module": "ADMINISTRACION"
+    },
+    {
+      "code": "categories.manage",
+      "description": "Gestión de categorías",
+      "module": "MODELOS"
+    },
+    {
+      "code": "models.manage",
+      "description": "Gestión de modelos",
+      "module": "MODELOS"
+    },
+    {
+      "code": "models.moderate",
+      "description": "Moderación de modelos",
+      "module": "MODELOS"
+    },
+    {
+      "code": "predictions.use",
+      "description": "Uso de modelos",
+      "module": "PREDICCION"
+    }
+  ],
+  "initialComposites": {
+    "administrador": [
+      "users.manage",
+      "roles.manage",
+      "audit.view",
+      "system.view",
+      "categories.manage",
+      "models.manage",
+      "models.moderate",
+      "predictions.use"
+    ],
+    "analista": [
+      "models.manage",
+      "predictions.use"
+    ],
+    "operador": [
+      "predictions.use"
+    ],
+    "consulta": []
+  },
+  "protectedRole": "administrador",
+  "policy": "initialComposites solo inicialización; administrador siempre completo; demás roles nunca restaurados automáticamente"
+}
