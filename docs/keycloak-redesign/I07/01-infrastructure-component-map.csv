@@ -1,0 +1,25 @@
+componente,estado,intervencion,responsable
+nginx,EXISTENTE,"Hosts permitidos, rutas explícitas y recarga certificada",INF-T03
+frontend,EXISTENTE,Sólo edge; build sin secretos,INF-T02
+backend,EXISTENTE,Seguridad I02 y credenciales diferenciadas,INF-T02
+keycloak,EXISTENTE,Arranque sin importación recurrente,INF-T03
+postgres,EXISTENTE,"Tres bases, ACL efectivas y dos cadenas Alembic",INF-T01
+rabbitmq,EXISTENTE,"Dos exchanges audit, siete quorum candidatas; preservar /",INF-T04
+redis,EXISTENTE,Opcional; volumen y alias históricos,INF-T04
+minio,EXISTENTE,Bucket y objetos preservados; runtime no root,INF-T04
+outbox-publisher,NUEVO,"Ciclo independiente, heartbeat, credenciales mínimas y recuperación durable",INF-T04
+audit-consumer,NUEVO,"Ciclo independiente, heartbeat, credenciales mínimas y recuperación durable",INF-T04
+admin-reconciler,NUEVO,"Ciclo independiente, heartbeat, credenciales mínimas y recuperación durable",INF-T04
+otel-collector,EXISTENTE,W3C y métricas agregadas,INF-T05
+prometheus,EXISTENTE,Scrape por DNS interno,INF-T05
+jaeger,EXISTENTE,Inventariar almacenamiento y retención,INF-T05
+grafana,EXISTENTE,Inventariar persistencia y preservar dashboards,INF-T05
+cadvisor,EXISTENTE,Acceso privilegiado host pendiente certificación,INF-T05
+monitoring,EXISTENTE,Sin montaje PostgreSQL; métricas SQL acotadas y system.view,INF-T05
+sonarqube,EXISTENTE,Perfil quality opcional,INF-T05
+db-bootstrap,NUEVO,Preflight global antes de cambios,INF-T01
+migrate-app,NUEVO,DDL I06/07–08,INF-T01
+migrate-audit,NUEVO,DDL I06/05,INF-T01
+keycloak-setup,EXISTENTE,Imagen compatible Bash/Python; token por archivo,INF-T03
+minio-setup,EXISTENTE,Idempotencia y salida no cero,INF-T04
+rabbitmq-setup,NUEVO,Preflight y ACL por exchange,INF-T04

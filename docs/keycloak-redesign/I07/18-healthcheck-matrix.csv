@@ -1,0 +1,25 @@
+servicio,liveness,readiness,estado
+postgres,pg_isready,consulta autorizada a cada base,PENDIENTE_RUNTIME
+keycloak,proceso,discovery y token real,PENDIENTE_RUNTIME
+backend,/health/live,/health/ready; dependencias por capacidad,PENDIENTE_RUNTIME
+rabbitmq,rabbitmq-diagnostics ping,publicar/consumir prueba,PENDIENTE_RUNTIME
+redis,PING,opcional; no bloquea backend,PENDIENTE_RUNTIME
+minio,/minio/health/live,bucket y operación permitida,PENDIENTE_RUNTIME
+outbox-publisher,heartbeat,ciclo y backlog,PENDIENTE_RUNTIME
+audit-consumer,heartbeat,consume y persiste,PENDIENTE_RUNTIME
+admin-reconciler,heartbeat,ciclo y estado,PENDIENTE_RUNTIME
+monitoring,/healthz,sondas y métricas,PENDIENTE_RUNTIME
+sonarqube,proceso,DISABLED si perfil ausente,PENDIENTE_RUNTIME
+otel-collector,proceso,métricas y exportación,PENDIENTE_RUNTIME
+prometheus,/-/healthy,/-/ready,PENDIENTE_RUNTIME
+grafana,/api/health,datasource,PENDIENTE_RUNTIME
+jaeger,proceso,traza de prueba,PENDIENTE_RUNTIME
+nginx,proceso,rutas y DNS upstream,PENDIENTE_RUNTIME
+frontend,proceso,ruta pública Nginx,PENDIENTE_RUNTIME
+cadvisor,proceso,métricas host autorizadas,PENDIENTE_RUNTIME
+db-bootstrap,No aplica: one-shot,Código 0 y postcondiciones verificadas,PENDIENTE_RUNTIME
+migrate-app,No aplica: one-shot,Código 0 y postcondiciones verificadas,PENDIENTE_RUNTIME
+migrate-audit,No aplica: one-shot,Código 0 y postcondiciones verificadas,PENDIENTE_RUNTIME
+keycloak-setup,No aplica: one-shot,Código 0 y postcondiciones verificadas,PENDIENTE_RUNTIME
+rabbitmq-setup,No aplica: one-shot,Código 0 y postcondiciones verificadas,PENDIENTE_RUNTIME
+minio-setup,No aplica: one-shot,Código 0 y postcondiciones verificadas,PENDIENTE_RUNTIME

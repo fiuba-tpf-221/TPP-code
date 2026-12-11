@@ -1,0 +1,44 @@
+flowchart TD
+ U[Navegador] --> N[Nginx]
+ N --> F[React]
+ N --> B[FastAPI]
+ N --> K[Keycloak]
+ N --> M[Monitoring API]
+ K --> KD[(keycloakdb)]
+ B --> AD[(appdb)]
+ B --> AU[(auditdb)]
+ B --> K
+ B --> S[MinIO]
+ B --> Q[RabbitMQ ML]
+ AD --> P[Outbox Publisher]
+ P --> R[RabbitMQ audit]
+ R --> C[Audit Consumer]
+ C --> AU
+ X[Admin Reconciler] --> AD
+ X --> K
+ B --> O[OTel]
+ P --> O
+ C --> O
+ X --> O
+ O --> J[Jaeger]
+ O --> PR[Prometheus]
+ M --> PR
+ M --> J
+ PR --> G[Grafana]
+ D[Redis disponible sin dependencia funcional]
+ subgraph PG[PostgreSQL instancia única]
+ KD
+ AD
+ AU
+ end
+
+ M --> KD
+ M --> AD
+ M --> AU
+ M --> N
+ C --> T[audit.transfer]
+ T --> RT[Cinco retry queues]
+ RT -->|TTL y DLX| R
+ T --> L[DLQ sanitizada]
+ PR --> CA[cAdvisor]
+ %% M solo métricas agregadas, no acceso a tablas ni volumen. T representa retries y DLQ, no binding directo a principal.

@@ -1,0 +1,16 @@
+identidad,base,objeto,privilegios
+tpp_keycloak,keycloakdb,propio,DDL/DML propietario
+tpp_migrator,appdb,"administration, integration, ML aprobado",DDL propietario
+tpp_migrator,auditdb,audit,DDL propietario
+tpp_backend,appdb,administration.administrative_operation,SELECT INSERT UPDATE sólo columnas mutables (07)
+tpp_backend,appdb,integration.outbox_event,INSERT SELECT
+tpp_reconciler,appdb,administration.administrative_operation,SELECT UPDATE sólo columnas mutables (07)
+tpp_reconciler,appdb,integration.outbox_event,INSERT SELECT
+tpp_outbox,appdb,integration.outbox_event,SELECT; UPDATE sólo siete columnas (07)
+tpp_audit_writer,auditdb,audit.auditoria_evento,"INSERT; SELECT(id_evento,content_hash)"
+tpp_audit_reader,auditdb,audit.auditoria_evento,SELECT
+tpp_monitor,appdb,métricas restringidas,"CONNECT; tamaño y numbackends base actual; sin SELECT funcional, TEMP ni CREATE"
+tpp_backend,appdb,ML,Pendiente P09; no grant global
+tpp_db_admin,cluster,bootstrap,Administración fuera del runtime
+tpp_monitor,auditdb,métricas restringidas,"CONNECT; tamaño y numbackends base actual; sin SELECT funcional, TEMP ni CREATE"
+tpp_monitor,keycloakdb,métricas restringidas,"CONNECT; tamaño y numbackends base actual; sin SELECT funcional, TEMP ni CREATE"

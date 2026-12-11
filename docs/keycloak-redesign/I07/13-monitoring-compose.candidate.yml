@@ -1,0 +1,28 @@
+# CANDIDATO DOCUMENTAL; no ejecutar. Gates en anexo 19.
+services:
+  monitoring:
+    build:
+      context: ..
+      dockerfile: monitoring/Dockerfile
+    env_file:
+    - ${TPP_SECRETS_DIR:?set secret directory}/monitoring.env
+    environment:
+      OIDC_ISSUER: ${TPP_PUBLIC_ORIGIN:?}/auth/realms/tpp-realm
+      OIDC_JWKS_URL: http://keycloak:8080/auth/realms/tpp-realm/protocol/openid-connect/certs
+      MONITOR_PROMETHEUS_URL: http://prometheus:9090
+      MONITOR_JAEGER_URL: http://jaeger:16686
+      MONITOR_KEYCLOAK_URL: http://keycloak:8080/auth
+      OIDC_AUDIENCE: tpp-api
+    networks:
+    - monitoring
+    read_only: true
+    tmpfs:
+    - /tmp:size=32m,mode=1777
+    mem_limit: 512m
+    cpus: 1
+    volumes:
+    - ../grafana/provisioning/dashboards:/app/dashboards:ro
+networks:
+  monitoring:
+    external: true
+    name: ${TPP_NETWORK_PREFIX:?}_monitoring

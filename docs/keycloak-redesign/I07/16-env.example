@@ -1,0 +1,28 @@
+# No secrets. Fill all values after local inventory; blank required values intentionally block compose.
+TPP_PUBLIC_ORIGIN=http://localhost
+TPP_NETWORK_PREFIX=
+TPP_SECRETS_DIR=
+POSTGRES_DATA_NAME=
+RABBITMQ_DATA_NAME=
+REDIS_KEYCLOAK_DATA_NAME=
+MINIO_DATA_NAME=
+TPP_TEST_HTTP_PORT=
+NGINX_IMAGE=
+POSTGRES_IMAGE=
+RABBITMQ_IMAGE=
+REDIS_IMAGE=
+MINIO_IMAGE=
+KEYCLOAK_IMAGE=
+JAEGER_IMAGE=
+OTEL_COLLECTOR_IMAGE=
+PROMETHEUS_IMAGE=
+CADVISOR_IMAGE=
+GRAFANA_IMAGE=
+SONARQUBE_IMAGE=
+TPP_ENVIRONMENT=
+TPP_MAIN_PROJECT_NAME=
+TPP_MONITORING_PROJECT_NAME=
+KEYCLOAK_SETUP_IMAGE=
+TPP_BOOTSTRAP_PGPASS_FILE=
+TPP_KC_ADMIN_TOKEN_FILE=
+# One isolated env file per environment. Use distinct explicit project names via -p; same physical monitoring network and public origin. Do not export COMPOSE_PROJECT_NAME as a common value.

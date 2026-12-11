@@ -1,0 +1,19 @@
+servicio,puerto_interno,host_anterior,objetivo,dev_loopback,test,remoto
+nginx,80,80,Entrada HTTP local; remoto TLS pendiente,127.0.0.1:80,127.0.0.1:${TPP_TEST_HTTP_PORT} -> 80,HTTPS certificado; gate
+frontend,80,3000,Interno,No,No,No
+backend,8000,8000,Interno,No,No,No
+keycloak,8080,8080,Interno,127.0.0.1:8080,No,No
+postgres,5432,5432,Interno,127.0.0.1:5432,No,No
+rabbitmq,15672,15673,Interno,127.0.0.1:15673,No,No
+redis,6379,6380,Interno,No,No,No
+minio,9001,9001,Interno,127.0.0.1:9001,No,No
+jaeger,16686,16686,Interno,127.0.0.1:16686,No,No
+grafana,3000,3001,Interno,127.0.0.1:3001,No,No
+prometheus,9090,9090,Interno,127.0.0.1:9090,No,No
+cadvisor,8080,8081,Interno,No,No,No
+monitoring,8080,3002,Interno,No,No,No
+sonarqube,9000,9000,Interno,127.0.0.1:9000,No,No
+rabbitmq,5672,5673,Interno,No,No,No
+minio,9000,9002,Interno,No,No,No
+otel-collector,4317,,Interno,No,No,No
+otel-collector,4318,,Interno,No,No,No

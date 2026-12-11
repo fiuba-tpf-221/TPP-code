@@ -1,0 +1,356 @@
+# CANDIDATO DOCUMENTAL; no ejecutar. Gates en anexo 19.
+services:
+  postgres:
+    networks:
+    - data
+    - monitoring
+    image: ${POSTGRES_IMAGE:?pin validated image}
+    env_file:
+    - ${TPP_SECRETS_DIR:?set secret directory}/postgres.env
+    volumes:
+    - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -U "$${POSTGRES_USER}" -d postgres
+      interval: 10s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+  rabbitmq:
+    networks:
+    - data
+    - monitoring
+    image: ${RABBITMQ_IMAGE:?pin validated image}
+    env_file:
+    - ${TPP_SECRETS_DIR:?set secret directory}/rabbitmq.env
+    volumes:
+    - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test:
+      - CMD
+      - rabbitmq-diagnostics
+      - -q
+      - ping
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+  redis:
+    networks:
+      data:
+        aliases:
+        - redis_keycloak
+      monitoring:
+        aliases:
+        - redis_keycloak
+    image: ${REDIS_IMAGE:?pin validated image}
+    command:
+    - redis-server
+    - /usr/local/etc/redis/redis.conf
+    volumes:
+    - redis_keycloak_data:/data
+    - ./keycloak/redis-cache.conf:/usr/local/etc/redis/redis.conf:ro
+    healthcheck:
+      test:
+      - CMD
+      - redis-cli
+      - ping
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+  minio:
+    networks:
+    - data
+    - monitoring
+    image: ${MINIO_IMAGE:?pin validated image}
+    env_file:
+    - ${TPP_SECRETS_DIR:?set secret directory}/minio.env
+    command:
+    - server
+    - /data
+    - --console-address
+    - :9001
+    volumes:
+    - minio_data:/data
+    restart: unless-stopped
+  keycloak:
+    networks:
+    - edge
+    - data
+    - monitoring
+    image: ${KEYCLOAK_IMAGE:?pin validated image}
+    env_file:
+    - ${TPP_SECRETS_DIR:?set secret directory}/keycloak.env
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloakdb
+      KC_DB_USERNAME: tpp_keycloak
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_HOSTNAME_URL: ${TPP_PUBLIC_ORIGIN:?}/auth
+      KC_PROXY: edge
+    command:
+    - start
+    volumes:
+    - ./keycloak/themes/tpp:/opt/keycloak/themes/tpp:ro
+    restart: unless-stopped
+  backend:
+    networks:
+    - edge
+    - data
+    - obs
+    - monitoring
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file:
+    - ${TPP_SECRETS_DIR:?set secret directory}/backend.env
+    environment:
+      OIDC_ISSUER: ${TPP_PUBLIC_ORIGIN:?}/auth/realms/tpp-realm
+      OIDC_JWKS_URL: http://keycloak:8080/auth/realms/tpp-realm/protocol/openid-connect/certs
+      OIDC_AUDIENCE: tpp-api
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+      OTEL_SERVICE_NAME: backend-api
+    restart: unless-stopped
+  outbox-publisher:
+    networks:
+    - data
+    - obs
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file:
+    - ${TPP_SECRETS_DIR:?set secret directory}/outbox-publisher.env
+    command:
+    - python
+    - -m
+    - app.workers.outbox_publisher
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+      OTEL_SERVICE_NAME: outbox-publisher
+    restart: unless-stopped
+  audit-consumer:
+    networks:
+    - data
+    - obs
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file:
+    - ${TPP_SECRETS_DIR:?set secret directory}/audit-consumer.env
+    command:
+    - python
+    - -m
+    - app.workers.audit_consumer
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+      OTEL_SERVICE_NAME: audit-consumer
+    restart: unless-stopped
+  admin-reconciler:
+    networks:
+    - data
+    - obs
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file:
+    - ${TPP_SECRETS_DIR:?set secret directory}/admin-reconciler.env
+    command:
+    - python
+    - -m
+    - app.workers.admin_reconciler
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+      OTEL_SERVICE_NAME: admin-reconciler
+    restart: unless-stopped
+  frontend:
+    networks:
+    - edge
+    build:
+      context: ./frontend
+    restart: unless-stopped
+  nginx:
+    networks:
+    - edge
+    - monitoring
+    image: ${NGINX_IMAGE:?pin validated image}
+    volumes:
+    - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: unless-stopped
+  jaeger:
+    networks:
+    - obs
+    - monitoring
+    image: ${JAEGER_IMAGE:?pin validated image}
+    environment:
+      COLLECTOR_OTLP_ENABLED: 'true'
+      SAMPLING_STRATEGIES_FILE: /etc/jaeger/sampling.json
+    volumes:
+    - ./jaeger/sampling.json:/etc/jaeger/sampling.json:ro
+    restart: unless-stopped
+  otel-collector:
+    networks:
+    - obs
+    - monitoring
+    image: ${OTEL_COLLECTOR_IMAGE:?pin validated image}
+    command:
+    - --config=/etc/otel-collector.yaml
+    volumes:
+    - ./otel/otel-collector.yaml:/etc/otel-collector.yaml:ro
+    restart: unless-stopped
+  prometheus:
+    networks:
+    - obs
+    - monitoring
+    image: ${PROMETHEUS_IMAGE:?pin validated image}
+    volumes:
+    - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    restart: unless-stopped
+  grafana:
+    networks:
+    - obs
+    - monitoring
+    image: ${GRAFANA_IMAGE:?pin validated image}
+    volumes:
+    - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    env_file:
+    - ${TPP_SECRETS_DIR:?set secret directory}/grafana.env
+    restart: unless-stopped
+  cadvisor:
+    networks:
+    - obs
+    image: ${CADVISOR_IMAGE:?pin validated image}
+    command:
+    - --docker=unix:///var/run/docker.sock
+    - --containerd=${CADVISOR_CONTAINERD_SOCKET:-/rootfs/run/containerd/containerd.sock}
+    - --docker_only=true
+    - --store_container_labels=false
+    - --whitelisted_container_labels=com.docker.compose.service,com.docker.compose.project
+    volumes:
+    - /:/rootfs:ro
+    - /var/run/docker.sock:/var/run/docker.sock:ro
+    - /sys:/sys:ro
+    - /var/lib/docker/:/var/lib/docker:ro
+    restart: unless-stopped
+  sonarqube:
+    networks:
+    - monitoring
+    image: ${SONARQUBE_IMAGE:?pin validated image}
+    profiles:
+    - quality
+    environment:
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: 'true'
+  db-bootstrap:
+    networks:
+    - data
+    image: ${POSTGRES_IMAGE:?pin validated image}
+    profiles:
+    - tools
+    env_file:
+    - ${TPP_SECRETS_DIR:?set secret directory}/db-bootstrap.env
+    entrypoint:
+    - bash
+    - /bootstrap/06-database-bootstrap.sh
+    volumes:
+    - ./postgres/bootstrap:/bootstrap:ro
+    - ${TPP_BOOTSTRAP_PGPASS_FILE:?individual file}:/run/secrets/bootstrap.pgpass:ro
+    environment:
+      PGPASSFILE: /run/secrets/bootstrap.pgpass
+  migrate-app:
+    networks:
+    - data
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    profiles:
+    - tools
+    env_file:
+    - ${TPP_SECRETS_DIR:?set secret directory}/migrate-app.env
+    command:
+    - alembic
+    - -c
+    - /app/migrations/app/alembic.ini
+    - upgrade
+    - head
+  migrate-audit:
+    networks:
+    - data
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    profiles:
+    - tools
+    env_file:
+    - ${TPP_SECRETS_DIR:?set secret directory}/migrate-audit.env
+    command:
+    - alembic
+    - -c
+    - /app/migrations/audit/alembic.ini
+    - upgrade
+    - head
+  keycloak-setup:
+    networks:
+    - data
+    image: ${KEYCLOAK_SETUP_IMAGE:?certified Bash Python setup image}
+    profiles:
+    - tools
+    env_file:
+    - ${TPP_SECRETS_DIR:?set secret directory}/keycloak-setup.env
+    entrypoint:
+    - /bin/bash
+    - /config/03-configure-realm.sh
+    volumes:
+    - ./keycloak/config:/config:ro
+    - ${TPP_KC_ADMIN_TOKEN_FILE:?short-lived token file}:/run/secrets/kc-admin-token:ro
+    environment:
+      KC_ADMIN_TOKEN_FILE: /run/secrets/kc-admin-token
+      KC_ADMIN_URL: http://keycloak:8080/auth
+      KC_LOCAL_ONLY: 'YES'
+    command:
+    - --verify
+  minio-setup:
+    networks:
+    - data
+    build:
+      context: .
+      dockerfile: minio/setup.Dockerfile
+    profiles:
+    - tools
+    env_file:
+    - ${TPP_SECRETS_DIR:?set secret directory}/minio-setup.env
+  rabbitmq-setup:
+    networks:
+    - data
+    image: ${RABBITMQ_IMAGE:?pin validated image}
+    profiles:
+    - tools
+    env_file:
+    - ${TPP_SECRETS_DIR:?set secret directory}/rabbitmq-setup.env
+    entrypoint:
+    - /bin/sh
+    - /config/provision.sh
+    volumes:
+    - ./rabbitmq:/config:ro
+networks:
+  edge:
+    name: ${TPP_NETWORK_PREFIX:?}_edge
+  data:
+    name: ${TPP_NETWORK_PREFIX:?}_data
+  obs:
+    name: ${TPP_NETWORK_PREFIX:?}_obs
+  monitoring:
+    name: ${TPP_NETWORK_PREFIX:?}_monitoring
+volumes:
+  postgres_data:
+    external: true
+    name: ${POSTGRES_DATA_NAME:?verify physical volume}
+  rabbitmq_data:
+    external: true
+    name: ${RABBITMQ_DATA_NAME:?verify physical volume}
+  redis_keycloak_data:
+    external: true
+    name: ${REDIS_KEYCLOAK_DATA_NAME:?verify physical volume}
+  minio_data:
+    external: true
+    name: ${MINIO_DATA_NAME:?verify physical volume}

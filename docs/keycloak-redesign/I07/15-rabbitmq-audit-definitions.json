@@ -1,0 +1,193 @@
+{
+  "vhosts": [
+    {
+      "name": "/tpp-audit"
+    },
+    {
+      "name": "/tpp-ml"
+    }
+  ],
+  "exchanges": [
+    {
+      "name": "audit.events",
+      "vhost": "/tpp-audit",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "audit.transfer",
+      "vhost": "/tpp-audit",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+  "queues": [
+    {
+      "name": "audit.events.queue",
+      "vhost": "/tpp-audit",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-delivery-limit": -1
+      }
+    },
+    {
+      "name": "audit.events.dlq",
+      "vhost": "/tpp-audit",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-delivery-limit": -1
+      }
+    },
+    {
+      "name": "audit.events.retry.5s",
+      "vhost": "/tpp-audit",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-message-ttl": 5000,
+        "x-dead-letter-exchange": "audit.events",
+        "x-dead-letter-routing-key": "audit.event.v1",
+        "x-overflow": "reject-publish",
+        "x-delivery-limit": -1
+      }
+    },
+    {
+      "name": "audit.events.retry.30s",
+      "vhost": "/tpp-audit",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-message-ttl": 30000,
+        "x-dead-letter-exchange": "audit.events",
+        "x-dead-letter-routing-key": "audit.event.v1",
+        "x-overflow": "reject-publish",
+        "x-delivery-limit": -1
+      }
+    },
+    {
+      "name": "audit.events.retry.2m",
+      "vhost": "/tpp-audit",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-message-ttl": 120000,
+        "x-dead-letter-exchange": "audit.events",
+        "x-dead-letter-routing-key": "audit.event.v1",
+        "x-overflow": "reject-publish",
+        "x-delivery-limit": -1
+      }
+    },
+    {
+      "name": "audit.events.retry.10m",
+      "vhost": "/tpp-audit",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-message-ttl": 600000,
+        "x-dead-letter-exchange": "audit.events",
+        "x-dead-letter-routing-key": "audit.event.v1",
+        "x-overflow": "reject-publish",
+        "x-delivery-limit": -1
+      }
+    },
+    {
+      "name": "audit.events.retry.30m",
+      "vhost": "/tpp-audit",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-message-ttl": 1800000,
+        "x-dead-letter-exchange": "audit.events",
+        "x-dead-letter-routing-key": "audit.event.v1",
+        "x-overflow": "reject-publish",
+        "x-delivery-limit": -1
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "source": "audit.events",
+      "vhost": "/tpp-audit",
+      "destination": "audit.events.queue",
+      "destination_type": "queue",
+      "routing_key": "audit.event.v1",
+      "arguments": {}
+    },
+    {
+      "source": "audit.transfer",
+      "vhost": "/tpp-audit",
+      "destination": "audit.events.dlq",
+      "destination_type": "queue",
+      "routing_key": "audit.events.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "audit.transfer",
+      "vhost": "/tpp-audit",
+      "destination": "audit.events.retry.5s",
+      "destination_type": "queue",
+      "routing_key": "audit.events.retry.5s",
+      "arguments": {}
+    },
+    {
+      "source": "audit.transfer",
+      "vhost": "/tpp-audit",
+      "destination": "audit.events.retry.30s",
+      "destination_type": "queue",
+      "routing_key": "audit.events.retry.30s",
+      "arguments": {}
+    },
+    {
+      "source": "audit.transfer",
+      "vhost": "/tpp-audit",
+      "destination": "audit.events.retry.2m",
+      "destination_type": "queue",
+      "routing_key": "audit.events.retry.2m",
+      "arguments": {}
+    },
+    {
+      "source": "audit.transfer",
+      "vhost": "/tpp-audit",
+      "destination": "audit.events.retry.10m",
+      "destination_type": "queue",
+      "routing_key": "audit.events.retry.10m",
+      "arguments": {}
+    },
+    {
+      "source": "audit.transfer",
+      "vhost": "/tpp-audit",
+      "destination": "audit.events.retry.30m",
+      "destination_type": "queue",
+      "routing_key": "audit.events.retry.30m",
+      "arguments": {}
+    }
+  ],
+  "policies": [
+    {
+      "vhost": "/tpp-audit",
+      "name": "audit-retry-at-least-once",
+      "pattern": "^audit\\.events\\.retry\\.(5s|30s|2m|10m|30m)$",
+      "apply-to": "quorum_queues",
+      "definition": {
+        "dead-letter-strategy": "at-least-once",
+        "overflow": "reject-publish"
+      },
+      "priority": 10
+    }
+  ]
+}

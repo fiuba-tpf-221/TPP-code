@@ -1,0 +1,25 @@
+servicio,edge,data,obs,monitoring,observacion
+nginx,1,0,0,1,Red compartida no equivale a firewall direccional
+frontend,1,0,0,0,Red compartida no equivale a firewall direccional
+backend,1,1,1,1,Red compartida no equivale a firewall direccional
+keycloak,1,1,0,1,Red compartida no equivale a firewall direccional
+postgres,0,1,0,1,Red compartida no equivale a firewall direccional
+rabbitmq,0,1,0,1,Red compartida no equivale a firewall direccional
+redis,0,1,0,1,Red compartida no equivale a firewall direccional
+minio,0,1,0,1,Red compartida no equivale a firewall direccional
+outbox-publisher,0,1,1,0,Red compartida no equivale a firewall direccional
+audit-consumer,0,1,1,0,Red compartida no equivale a firewall direccional
+admin-reconciler,0,1,1,0,Red compartida no equivale a firewall direccional
+otel-collector,0,0,1,1,Red compartida no equivale a firewall direccional
+prometheus,0,0,1,1,Red compartida no equivale a firewall direccional
+jaeger,0,0,1,1,Red compartida no equivale a firewall direccional
+grafana,0,0,1,1,Red compartida no equivale a firewall direccional
+cadvisor,0,0,1,0,Red compartida no equivale a firewall direccional
+monitoring,0,0,0,1,Red compartida no equivale a firewall direccional
+sonarqube,0,0,0,1,Red compartida no equivale a firewall direccional
+db-bootstrap,0,1,0,0,Red compartida no equivale a firewall direccional
+migrate-app,0,1,0,0,Red compartida no equivale a firewall direccional
+migrate-audit,0,1,0,0,Red compartida no equivale a firewall direccional
+keycloak-setup,0,1,0,0,Red compartida no equivale a firewall direccional
+minio-setup,0,1,0,0,Red compartida no equivale a firewall direccional
+rabbitmq-setup,0,1,0,0,Red compartida no equivale a firewall direccional
