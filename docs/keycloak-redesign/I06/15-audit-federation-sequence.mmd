@@ -1,0 +1,16 @@
+sequenceDiagram
+ participant U as React
+ participant A as AuditService
+ participant K as Keycloak
+ participant D as auditdb
+ U->>A: GET events + JWT
+ A->>A: Validar audit.view y filtros
+ par Fuente nativa
+ A->>K: Recuperar candidatos completos acotados
+ and Fuente propia
+ A->>D: Recuperar candidatos completos acotados
+ end
+ A->>A: Normalizar, filtrar, ordenar, contar, paginar (máx. 10000 candidatos)
+ A-->>U: Resultado y cobertura o 400/503
+
+ Note over A,U: Totales solo fuentes disponibles; cobertura EVENTS/DIRECTORY y retención.

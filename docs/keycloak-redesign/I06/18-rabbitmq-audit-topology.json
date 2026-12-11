@@ -1,0 +1,71 @@
+{
+  "status": "LOGICAL_I06_PENDING_I07",
+  "vhost": "/tpp-audit",
+  "exchange": {
+    "name": "audit.events",
+    "type": "direct",
+    "durable": true
+  },
+  "routingKey": "audit.event.v1",
+  "queue": {
+    "name": "audit.events.queue",
+    "durable": true,
+    "typeCandidate": "quorum"
+  },
+  "retryQueues": [
+    {
+      "name": "audit.events.retry.5s",
+      "ttlMs": 5000,
+      "returnExchange": "audit.events",
+      "returnRoutingKey": "audit.event.v1"
+    },
+    {
+      "name": "audit.events.retry.30s",
+      "ttlMs": 30000,
+      "returnExchange": "audit.events",
+      "returnRoutingKey": "audit.event.v1"
+    },
+    {
+      "name": "audit.events.retry.2m",
+      "ttlMs": 120000,
+      "returnExchange": "audit.events",
+      "returnRoutingKey": "audit.event.v1"
+    },
+    {
+      "name": "audit.events.retry.10m",
+      "ttlMs": 600000,
+      "returnExchange": "audit.events",
+      "returnRoutingKey": "audit.event.v1"
+    },
+    {
+      "name": "audit.events.retry.30m",
+      "ttlMs": 1800000,
+      "returnExchange": "audit.events",
+      "returnRoutingKey": "audit.event.v1"
+    }
+  ],
+  "dlq": {
+    "name": "audit.events.dlq",
+    "durable": true,
+    "automaticPurge": false
+  },
+  "delivery": "at-least-once",
+  "mandatory": true,
+  "publisherConfirms": true,
+  "verify": [
+    "quorum dead-letter at-least-once",
+    "retry transfer confirms",
+    "broker version",
+    "bindings and permissions",
+    "durable retry return path",
+    "preserve retry counter across redelivery",
+    "DLQ sanitization"
+  ],
+  "publisherDefaults": {
+    "batchSize": 50,
+    "pollMs": 1000,
+    "leaseMs": 60000,
+    "confirmTimeoutMs": 10000,
+    "maxBackoffMs": 300000
+  }
+}

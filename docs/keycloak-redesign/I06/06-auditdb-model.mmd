@@ -1,0 +1,29 @@
+erDiagram
+ AUDITORIA_EVENTO {
+ uuid id_evento PK
+ string tipo_evento
+ int schema_version
+ datetime fecha_evento
+ datetime fecha_registro
+ string actor_tipo
+ string actor_id
+ string actor_display
+ string actor_display_origin
+ string usuario_afectado_id
+ string usuario_afectado_display
+ string usuario_afectado_display_origin
+ string entidad_tipo
+ string entidad_id
+ string entidad_display
+ string entidad_display_origin
+ string accion
+ string resultado
+ string motivo
+ string producer
+ jsonb valor_anterior
+ jsonb valor_nuevo
+ jsonb referencias
+ uuid operation_id
+ string trace_id
+ string content_hash
+ }

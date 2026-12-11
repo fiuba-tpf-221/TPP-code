@@ -1,0 +1,19 @@
+sequenceDiagram
+ participant Q as RabbitMQ
+ participant C as Consumer
+ participant D as auditdb
+ Q->>C: Entrega
+ C->>C: Validar envelope y variante; sanitizar antes de persistir
+ alt Válido y persistido o duplicado equivalente
+ C->>D: INSERT tolerante a conflicto; comparar hash y commit
+ C->>Q: ACK
+ else Fallo transitorio o inválido o duplicado incompatible
+ C->>Q: Transferir a retry o DLQ sanitizada
+ alt Transferencia confirmada y enrutada
+ C->>Q: ACK original
+ else Transferencia incierta
+ C->>Q: No ACK definitivo; recuperar entrega
+ end
+ end
+
+ Note over C,Q: Retry 5s/30s/2m/10m/30m; inválido directo a DLQ sanitizada.

@@ -1,0 +1,69 @@
+id,area,escenario,procedimiento,resultado_esperado,estado,evidencia,origen,relacionados
+AUD-01,AUD,Fuentes separadas,Login nativo y alta administrativa,Un evento por fuente propietaria,PENDIENTE,,Reconstruido DT-07,
+AUD-02,AUD,Login exitoso,Login real,Actor USER y referencia disponible,PENDIENTE,,Reconstruido DT-07,
+AUD-03,AUD,Login fallido,Credencial incorrecta,Actor UNIDENTIFIED,PENDIENTE,,Reconstruido DT-07,
+AUD-04,AUD,Logout,Cerrar sesión,Evento nativo si disponible,PENDIENTE,,Reconstruido DT-07,
+AUD-05,AUD,Perfil,Cambiar nombre propio,Evento nativo sin inventar valores,PENDIENTE,,Reconstruido DT-07,
+AUD-06,AUD,Email,Cambiar email propio,sub estable; evento si disponible,PENDIENTE,,Reconstruido DT-07,
+AUD-07,AUD,Contraseña propia,Cambiar credencial,Sin valores secretos,PENDIENTE,,Reconstruido DT-07,
+AUD-08,AUD,Timeout,Expirar sesión,No fabricar evento durable,PENDIENTE,,Reconstruido DT-07,
+AUD-09,AUD,Alta de usuario,Alta confirmada,USUARIO_ALTA autocontenido,PENDIENTE,,Reconstruido DT-07,
+AUD-10,AUD,Modificación usuario,Modificar nombre/roles,Antes/después permitidos,PENDIENTE,,Reconstruido DT-07,
+AUD-11,AUD,Baja,Deshabilitar usuario,USUARIO_BAJA,PENDIENTE,,Reconstruido DT-07,
+AUD-12,AUD,Reactivación,Reactivar,"Un evento, no duplicar temporal",PENDIENTE,,Reconstruido DT-07,
+AUD-13,AUD,Temporal,Reset administrativo,Evento sin contraseña,PENDIENTE,,Reconstruido DT-07,
+AUD-14,AUD,Alta rol,Crear rol,ROL_ALTA,PENDIENTE,,Reconstruido DT-07,
+AUD-15,AUD,Modificar rol,Cambiar composición,ROL_MODIFICACION,PENDIENTE,,Reconstruido DT-07,
+AUD-16,AUD,Eliminar rol,Eliminar sin dependencias,Referencia histórica preservada,PENDIENTE,,Reconstruido DT-07,
+AUD-26,AUD,Publisher,Publicar persistente,Confirm y routing antes de marcar,PENDIENTE,,Reconstruido DT-07,
+AUD-27,AUD,Broker caído,Interrumpir conexión,Pendiente preservado,PENDIENTE,,Reconstruido DT-07,
+AUD-28,AUD,Caída tras confirm,Detener antes de UPDATE,Republicación tolerada,PENDIENTE,,Reconstruido DT-07,
+AUD-29,AUD,Dos publishers,Reclamar simultáneamente,Reservas disjuntas vigentes,PENDIENTE,,Reconstruido DT-07,
+AUD-30,AUD,Commit y ACK,Procesar mensaje,Commit precede ACK,PENDIENTE,,Reconstruido DT-07,
+AUD-31,AUD,Redelivery,Repetir evento igual,Una fila,PENDIENTE,,Reconstruido DT-07,
+AUD-32,AUD,Retry,Simular DB caída,5s/30s/2m/10m/30m,PENDIENTE,,Reconstruido DT-07,
+AUD-33,AUD,DLQ,Agotar retries,Transferencia durable,PENDIENTE,,Reconstruido DT-07,
+AUD-34,AUD,Reproceso,Operador reenvía evento válido,Conservar ID y trace,PENDIENTE,,Reconstruido DT-07,
+AUD-35,AUD,Retención Outbox,Purgar publicado antiguo,Pendientes intactos,PENDIENTE,,Reconstruido DT-07,
+AUD-36,AUD,Inmutabilidad,Intentar UPDATE/DELETE como runtime,Permiso denegado,PENDIENTE,,Reconstruido DT-07,
+AUD-37,AUD,Filtros,Combinar período y actor,AND e identidad histórica,PENDIENTE,,Reconstruido DT-07,
+AUD-38,AUD,Orden global,Intercalar fuentes,Ordenar antes de paginar,PENDIENTE,,Reconstruido DT-07,
+AUD-39,AUD,Paginación,Pedir página fuera de rango,200 vacío y totales correctos,PENDIENTE,,Reconstruido DT-07,
+AUD-40,AUD,Límite,Superar 10000 candidatos,400 sin truncar,PENDIENTE,,Reconstruido DT-07,
+AUD-41,AUD,Fuente parcial,Caída de Keycloak,200 coverage incompleta,PENDIENTE,,Reconstruido DT-07,
+AUD-42,AUD,Fuente única,Seleccionar fuente caída,503,PENDIENTE,,Reconstruido DT-07,
+AUD-43,AUD,Detalle,Consultar UUID propio,Evento íntegro,PENDIENTE,,Reconstruido DT-07,
+AUD-44,AUD,Referencias históricas,Eliminar y recrear rol,Identidades distintas,PENDIENTE,,Reconstruido DT-07,
+AUD-45,AUD,Seguridad consulta,JWT sin audit.view,403 sin datos,PENDIENTE,,Reconstruido DT-07,
+AUD-53,AUD,Confirm con return,Publicar mandatory sin binding,No marcar publicado,PENDIENTE,,P07.26 aprobado,
+AUD-54,AUD,Duplicado incompatible,Mismo eventId distinto payload,DLQ e inconsistencia,PENDIENTE,,P07.26 aprobado,
+AUD-55,AUD,Payload sensible,Enviar campo secreto no permitido,DLQ sanitizada sin secreto,PENDIENTE,,P07.26 aprobado,
+AUD-56,AUD,Transferencia fallida,Fallar confirm retry/DLQ,No ACK definitivo original,PENDIENTE,,P07.26 aprobado,
+AUD-57,AUD,Nativo sin ID,Consultar evento sin identificador,"Modal desde fila, sin falsa identidad",PENDIENTE,,P07.26 aprobado,
+AUD-58,AUD,Retención,Consultar >90 días,Advertencia de cobertura temporal,PENDIENTE,,P07.26 aprobado,
+AUD-59,AUD,Ambas fuentes caídas,Consultar ambas,503,PENDIENTE,,P07.26 aprobado,
+AUD-60,AUD,Filtros sin permisos admin,JWT solo audit.view,Opciones actuales/históricas autorizadas,PENDIENTE,,P07.26 aprobado,
+I06-AUD-61,AUD,Admin Events duplicados,Generar alta vía plataforma con Admin Events habilitados,Un evento funcional; no exponer Admin Event,PENDIENTE,,R02-R05 aprobado; detalle R06,AUD-01
+I06-AUD-62,AUD,Login fallido con cuenta conocida,Intentar login incorrecto contra cuenta existente,"Actor UNIDENTIFIED, afectado separado",PENDIENTE,,R02-R05 aprobado; detalle R06,AUD-03
+I06-AUD-63,AUD,Representación ausente,Validar evento con UNAVAILABLE y display no nulo,Rechazo; null aceptado,PENDIENTE,,R02-R05 aprobado; detalle R06,
+I06-AUD-64,AUD,Representación actual,Resolver nombre actual distinto del histórico,Marcar CURRENT solo en consulta,PENDIENTE,,R02-R05 aprobado; detalle R06,AUD-44
+I06-AUD-65,AUD,Acción y entidad inconsistentes,Cambiar action o tipo entidad de evento válido,Rechazo variante,PENDIENTE,,R02-R05 aprobado; detalle R06,
+I06-AUD-66,AUD,Secreto en texto permitido,Inyectar secreto sintético conocido en reason/description,No persistir ni exponer; diagnóstico sanitizado,PENDIENTE,,R02-R05 aprobado; detalle R06,AUD-55
+I06-AUD-67,AUD,Envelope válido variante inválida,Validar envelope genérico con variante incorrecta,Rechazo antes de procesar,PENDIENTE,,R02-R05 aprobado; detalle R06,
+I06-AUD-68,AUD,Resolución parcial,Emitir parcial y resolución con mismo operationId,"Dos eventId, original inmutable",PENDIENTE,,R02-R05 aprobado; detalle R06,AUD-20
+I06-AUD-77,AUD,Envelope y columnas inconsistentes,INSERT con IDs o correlación divergentes,Rechazo,PENDIENTE,,R02-R05 aprobado; detalle R06,
+I06-AUD-78,AUD,Fallo transición y Outbox,Fallar inserción después de actualizar emitted_transitions,Rollback local completo,PENDIENTE,,R02-R05 aprobado; detalle R06,AUD-25
+I06-AUD-79,AUD,Reserva insuficiente,Lote excede lease restante,Renovar o reducir lote,PENDIENTE,,R02-R05 aprobado; detalle R06,AUD-29
+I06-AUD-80,AUD,Publisher obsoleto,Confirm positivo después de perder claim,No actualizar publicación,PENDIENTE,,R02-R05 aprobado; detalle R06,AUD-29
+I06-AUD-81,AUD,Consumidores concurrentes,Entregar mismo evento simultáneamente,"Una fila, hash comparado",PENDIENTE,,R02-R05 aprobado; detalle R06,AUD-31
+I06-AUD-82,AUD,Metadatos redelivery,Cambiar delivery tag y retry,Mismo hash,PENDIENTE,,R02-R05 aprobado; detalle R06,AUD-31
+I06-AUD-83,AUD,DLQ y reproceso,Reprocesar válido y enviar inseguro,"Identidad preservada, inseguro ausente",PENDIENTE,,R02-R05 aprobado; detalle R06,AUD-34;AUD-55
+I06-AUD-84,AUD,Privilegios TRUNCATE,Intentar UPDATE/DELETE/TRUNCATE con runtime e inherited roles,Denegado,PENDIENTE,,R02-R05 aprobado; detalle R06,AUD-36
+I06-AUD-85,AUD,Extremo temporal único,Probar solo dateFrom y solo dateTo,Defaults deterministas,PENDIENTE,,R02-R05 aprobado; detalle R06,AUD-37
+I06-AUD-86,AUD,Actor incompatible,actorId con SYSTEM/UNIDENTIFIED,400,PENDIENTE,,R02-R05 aprobado; detalle R06,AUD-37
+I06-AUD-87,AUD,Orden y empates,Orden ASC/DESC con desconocidos y empates,"Desconocidos al final, desempate disponible",PENDIENTE,,R02-R05 aprobado; detalle R06,AUD-38
+I06-AUD-88,AUD,Directorio caído,"Mantener eventos disponibles, caer directorio",Cobertura diferenciada,PENDIENTE,,R02-R05 aprobado; detalle R06,AUD-41
+I06-AUD-89,AUD,Límite opciones,10001 candidatos de identidades/referencias,400 sin truncar,PENDIENTE,,R02-R05 aprobado; detalle R06,
+I06-AUD-90,AUD,Identidad no verificable,Directorio inaccesible con referencia histórica,historicalOnly null; active null,PENDIENTE,,R02-R05 aprobado; detalle R06,AUD-44
+I06-AUD-91,AUD,Respuesta obsoleta,Invertir orden de respuesta a consultas frontend,Descartar obsoleta,PENDIENTE,,R02-R05 aprobado; detalle R06,
+I06-AUD-92,AUD,Trazas restringidas,JWT audit.view sin system.view,"Auditoría sí, trazas no",PENDIENTE,,R02-R05 aprobado; detalle R06,AUD-60

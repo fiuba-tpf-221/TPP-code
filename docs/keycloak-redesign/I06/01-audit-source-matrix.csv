@@ -1,0 +1,17 @@
+evento,fuente,origen,restriccion
+USUARIO_ALTA,PLATFORM,administration,Sin secretos; actor funcional; sin duplicar Admin Events
+USUARIO_MODIFICACION,PLATFORM,administration,Sin secretos; actor funcional; sin duplicar Admin Events
+USUARIO_BAJA,PLATFORM,administration,Sin secretos; actor funcional; sin duplicar Admin Events
+USUARIO_REACTIVACION,PLATFORM,administration,Sin secretos; actor funcional; sin duplicar Admin Events
+USUARIO_PASSWORD_TEMPORAL,PLATFORM,administration,Sin secretos; actor funcional; sin duplicar Admin Events
+ROL_ALTA,PLATFORM,administration,Sin secretos; actor funcional; sin duplicar Admin Events
+ROL_MODIFICACION,PLATFORM,administration,Sin secretos; actor funcional; sin duplicar Admin Events
+ROL_ELIMINACION,PLATFORM,administration,Sin secretos; actor funcional; sin duplicar Admin Events
+LOGIN_EXITOSO,KEYCLOAK,LOGIN,Mapeo candidato sujeto a certificación; no inferir datos ausentes
+LOGIN_FALLIDO,KEYCLOAK,LOGIN_ERROR,Mapeo candidato sujeto a certificación; no inferir datos ausentes
+SESION_LOGOUT,KEYCLOAK,LOGOUT,Mapeo candidato sujeto a certificación; no inferir datos ausentes
+PERFIL_MODIFICACION,KEYCLOAK,UPDATE_PROFILE,Mapeo candidato sujeto a certificación; no inferir datos ausentes
+PERFIL_EMAIL_MODIFICACION,KEYCLOAK,UPDATE_EMAIL,Mapeo candidato sujeto a certificación; no inferir datos ausentes
+PASSWORD_MODIFICACION,KEYCLOAK,UPDATE_PASSWORD,Mapeo candidato sujeto a certificación; no inferir datos ausentes
+ML,PLATFORM,dominio ML,Conciliar P09
+SESION_TIMEOUT,NINGUNA,No garantizado,No fabricar evento

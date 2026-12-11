@@ -1,0 +1,957 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "eventType": {
+      "type": "string",
+      "enum": [
+        "USUARIO_ALTA",
+        "USUARIO_MODIFICACION",
+        "USUARIO_BAJA",
+        "USUARIO_REACTIVACION",
+        "USUARIO_PASSWORD_TEMPORAL",
+        "ROL_ALTA",
+        "ROL_MODIFICACION",
+        "ROL_ELIMINACION"
+      ]
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "producer": {
+      "const": "administration"
+    },
+    "operationId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "traceId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^(?!0{32}$)[0-9a-f]{32}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "actor": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "USER"
+            },
+            "id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "display": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "displayOrigin": {
+              "type": "string",
+              "enum": [
+                "HISTORICAL",
+                "UNAVAILABLE"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "display",
+            "displayOrigin"
+          ],
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "displayOrigin": {
+                    "const": "UNAVAILABLE",
+                    "enum": [
+                      "HISTORICAL",
+                      "UNAVAILABLE"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "display": {
+                    "type": "null"
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "display": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "type": {
+                    "const": "USER"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "id": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "affectedUser": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "display": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "displayOrigin": {
+                  "type": "string",
+                  "enum": [
+                    "HISTORICAL",
+                    "UNAVAILABLE"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "display",
+                "displayOrigin"
+              ],
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "displayOrigin": {
+                        "const": "UNAVAILABLE",
+                        "enum": [
+                          "HISTORICAL",
+                          "UNAVAILABLE"
+                        ]
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "display": {
+                        "type": "null"
+                      }
+                    }
+                  },
+                  "else": {
+                    "properties": {
+                      "display": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "entity": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "type": "string",
+              "minLength": 1
+            },
+            "id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "display": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "displayOrigin": {
+              "type": "string",
+              "enum": [
+                "HISTORICAL",
+                "UNAVAILABLE"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "display",
+            "displayOrigin"
+          ],
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "displayOrigin": {
+                    "const": "UNAVAILABLE",
+                    "enum": [
+                      "HISTORICAL",
+                      "UNAVAILABLE"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "display": {
+                    "type": "null"
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "display": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1
+        },
+        "result": {
+          "type": "string",
+          "enum": [
+            "SUCCESS",
+            "FAILURE",
+            "PARTIAL",
+            "UNKNOWN"
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 200
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "before": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "firstName": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "lastName": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "email": {
+                  "type": "string",
+                  "maxLength": 254
+                },
+                "active": {
+                  "type": "boolean"
+                },
+                "credentialBlocked": {
+                  "type": "boolean"
+                },
+                "failedLoginAttempts": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "passwordChangeRequired": {
+                  "type": "boolean"
+                },
+                "roleIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "uniqueItems": true
+                }
+              },
+              "required": [],
+              "minProperties": 1
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "description": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "permissionIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "uniqueItems": true
+                },
+                "permissionCodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "uniqueItems": true
+                }
+              },
+              "required": [],
+              "minProperties": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "after": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "firstName": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "lastName": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "email": {
+                  "type": "string",
+                  "maxLength": 254
+                },
+                "active": {
+                  "type": "boolean"
+                },
+                "credentialBlocked": {
+                  "type": "boolean"
+                },
+                "failedLoginAttempts": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "passwordChangeRequired": {
+                  "type": "boolean"
+                },
+                "roleIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "uniqueItems": true
+                }
+              },
+              "required": [],
+              "minProperties": 1
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "description": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "permissionIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "uniqueItems": true
+                },
+                "permissionCodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "uniqueItems": true
+                }
+              },
+              "required": [],
+              "minProperties": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "references": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "roles": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "display": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "displayOrigin": {
+                    "type": "string",
+                    "enum": [
+                      "HISTORICAL",
+                      "UNAVAILABLE"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "display",
+                  "displayOrigin"
+                ],
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "displayOrigin": {
+                          "const": "UNAVAILABLE",
+                          "enum": [
+                            "HISTORICAL",
+                            "UNAVAILABLE"
+                          ]
+                        }
+                      }
+                    },
+                    "then": {
+                      "properties": {
+                        "display": {
+                          "type": "null"
+                        }
+                      }
+                    },
+                    "else": {
+                      "properties": {
+                        "display": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "description": "Conjunto histórico de roles directamente afectados o asociados antes/después según evidencia; ID opaco obligatorio, sin duplicar IDs. No reconstruir desde el directorio actual."
+            }
+          },
+          "description": "Clave roles aprobable en R06; no deducir referencias ausentes."
+        }
+      },
+      "required": [
+        "actor",
+        "affectedUser",
+        "entity",
+        "action",
+        "result",
+        "reason",
+        "before",
+        "after",
+        "references"
+      ]
+    }
+  },
+  "required": [
+    "eventId",
+    "eventType",
+    "schemaVersion",
+    "occurredAt",
+    "producer",
+    "operationId",
+    "traceId",
+    "payload"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "type": "string",
+            "enum": [
+              "USUARIO_ALTA",
+              "USUARIO_MODIFICACION",
+              "USUARIO_BAJA",
+              "USUARIO_REACTIVACION",
+              "USUARIO_PASSWORD_TEMPORAL"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "before": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "firstName": {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "lastName": {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "email": {
+                        "type": "string",
+                        "maxLength": 254
+                      },
+                      "active": {
+                        "type": "boolean"
+                      },
+                      "credentialBlocked": {
+                        "type": "boolean"
+                      },
+                      "failedLoginAttempts": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "passwordChangeRequired": {
+                        "type": "boolean"
+                      },
+                      "roleIds": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    },
+                    "required": [],
+                    "minProperties": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "after": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "firstName": {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "lastName": {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "email": {
+                        "type": "string",
+                        "maxLength": 254
+                      },
+                      "active": {
+                        "type": "boolean"
+                      },
+                      "credentialBlocked": {
+                        "type": "boolean"
+                      },
+                      "failedLoginAttempts": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "passwordChangeRequired": {
+                        "type": "boolean"
+                      },
+                      "roleIds": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    },
+                    "required": [],
+                    "minProperties": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "entity": {
+                "properties": {
+                  "type": {
+                    "const": "USUARIO"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "before": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "description": {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "permissionIds": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "permissionCodes": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    },
+                    "required": [],
+                    "minProperties": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "after": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "description": {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "permissionIds": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "permissionCodes": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    },
+                    "required": [],
+                    "minProperties": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "entity": {
+                "properties": {
+                  "type": {
+                    "const": "ROL"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "USUARIO_ALTA"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "action": {
+                "const": "USUARIO_ALTA"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "USUARIO_MODIFICACION"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "action": {
+                "const": "USUARIO_MODIFICACION"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "USUARIO_BAJA"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "action": {
+                "const": "USUARIO_BAJA"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "USUARIO_REACTIVACION"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "action": {
+                "const": "USUARIO_REACTIVACION"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "USUARIO_PASSWORD_TEMPORAL"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "action": {
+                "const": "USUARIO_PASSWORD_TEMPORAL"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "ROL_ALTA"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "action": {
+                "const": "ROL_ALTA"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "ROL_MODIFICACION"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "action": {
+                "const": "ROL_MODIFICACION"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "ROL_ELIMINACION"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "action": {
+                "const": "ROL_ELIMINACION"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "description": "Validar además envelope 03. action=eventType para administración (convención candidata R06). reason y strings solo con datos de negocio permitidos, sin secretos; validación semántica obligatoria. Convenciones de integración: 21-convenciones-integracion.md (candidato R06)."
+}

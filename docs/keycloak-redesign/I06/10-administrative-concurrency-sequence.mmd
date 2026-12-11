@@ -1,0 +1,18 @@
+sequenceDiagram
+ participant U as UserService
+ participant D as PostgreSQL
+ participant R as RoleService
+ participant K as Keycloak
+ U->>D: Intención durable y locks ordenados en conexión dedicada
+ R->>D: Solicitar mismo rol (espera total configurable 5s)
+ U->>D: Verificar barreras ajenas y confirmar claves protegidas (propuesta R06)
+ U->>K: Revalidar y asignar
+ U->>D: Confirmar estado y Outbox con claim_version, liberar barrera si terminal y locks
+ D-->>R: Lock concedido
+ R->>K: Revalidar usuarios y dependencias
+ K-->>R: Usuario asignado
+ R->>D: Liberar lock
+ Note over R: 409 ROLE_HAS_ASSIGNED_USERS
+
+ Note over U,R: Si cambia conjunto, liberar y readquirir. Si vence espera, RESOURCE_BUSY.
+ Note over U,K: Pérdida de conexión: detener nuevas escrituras y reconciliar.

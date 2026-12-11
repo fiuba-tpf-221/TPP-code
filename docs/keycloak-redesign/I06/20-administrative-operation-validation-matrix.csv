@@ -1,0 +1,26 @@
+id,area,escenario,procedimiento,resultado_esperado,estado,evidencia,origen,relacionados
+AUD-17,ADM,Rechazo previo,Entrada inválida,Sin evento funcional de modificación,PENDIENTE,,Reconstruido DT-07,
+AUD-18,ADM,Resultado parcial,Fallo tras efecto,PARTIAL y evento local,PENDIENTE,,Reconstruido DT-07,
+AUD-19,ADM,Resultado incierto,Timeout tras escritura,RECONCILIATION_REQUIRED,PENDIENTE,,Reconstruido DT-07,
+AUD-20,ADM,Reconciliación,Verificar estado,Resolución inmutable con mismo operationId,PENDIENTE,,Reconstruido DT-07,
+AUD-21,ADM,Idempotencia,Repetir solicitud equivalente,Sin segunda ejecución,PENDIENTE,,Reconstruido DT-07,
+AUD-22,ADM,Actor ajeno,Consultar operación ajena,Sin acceso a datos,PENDIENTE,,Reconstruido DT-07,
+AUD-23,ADM,Permiso revocado,Repetir con token sin permiso,403,PENDIENTE,,Reconstruido DT-07,
+AUD-24,ADM,Concurrencia,Asignar y eliminar mismo rol,Revalidar bajo lock,PENDIENTE,,Reconstruido DT-07,
+AUD-25,ADM,Atomicidad local,Fallar inserción Outbox,Rollback local; reconciliar efecto externo,PENDIENTE,,Reconstruido DT-07,
+AUD-46,ADM,Replay tras cambio posterior,Modificar recurso tras completar operación; repetir clave,No presentar estado actual como histórico,PENDIENTE,,P07.26 aprobado,
+AUD-47,ADM,Consulta por clave,Perder respuesta inicial; GET por clave,Recuperar estado sin escritura,PENDIENTE,,P07.26 aprobado,
+AUD-48,ADM,Conflicto clave,Reusar clave con otra operación,409 IDEMPOTENCY_CONFLICT,PENDIENTE,,P07.26 aprobado,
+AUD-49,ADM,Orden de permisos,Invertir lista de IDs,Fingerprint igual,PENDIENTE,,P07.26 aprobado,
+AUD-50,ADM,Pérdida lock,Cortar conexión dedicada,Detener nuevas escrituras y reconciliar,PENDIENTE,,P07.26 aprobado,
+AUD-51,ADM,Ejecutor obsoleto,Confirmar con claim_version anterior,Actualización local rechazada,PENDIENTE,,P07.26 aprobado,
+AUD-52,ADM,Credencial incierta,Timeout reset,No regenerar automáticamente,PENDIENTE,,P07.26 aprobado,
+I06-ADM-69,ADM,Misma clave dos actores,Dos actores autorizados usan UUIDv4 igual,Intenciones independientes,PENDIENTE,,R02-R05 aprobado; detalle R06,AUD-21
+I06-ADM-70,ADM,Canonicalización entre servicios,Ejecutar vectores compartidos con distinto orden propiedades y conjuntos,Fingerprint idéntico,PENDIENTE,,R02-R05 aprobado; detalle R06,AUD-49
+I06-ADM-71,ADM,Cambio conjunto de locks,Modificar referencias durante revalidación,"Liberar, readquirir orden global y revalidar",PENDIENTE,,R02-R05 aprobado; detalle R06,AUD-24
+I06-ADM-72,ADM,Timeout locks,Mantener lock más de 5s configurados,"409 RESOURCE_BUSY, sin escritura",PENDIENTE,,R02-R05 aprobado; detalle R06,AUD-24
+I06-ADM-73,ADM,Claim expirado,Interrumpir ejecutor después de escritura enviada,Reconciliar sin repetir,PENDIENTE,,R02-R05 aprobado; detalle R06,AUD-19;AUD-51
+I06-ADM-74,ADM,Coincidencia sin causalidad,Estado coincide por intervención externa,Mantener incertidumbre,PENDIENTE,,R02-R05 aprobado; detalle R06,AUD-20
+I06-ADM-75,ADM,Reconciliación tras purga Outbox,"Purgar publicado, volver a reconciliar",No duplicar transición,PENDIENTE,,R02-R05 aprobado; detalle R06,AUD-20;AUD-35
+I06-ADM-76,ADM,Retención administrativa,Purgar terminal antiguo y no terminal antiguo,No terminal preservado,PENDIENTE,,R02-R05 aprobado; detalle R06,
+I06-ADM-93,ADM,Barrera durable tras pérdida de sesión PostgreSQL,"Enviar efecto a Keycloak, interrumpir conexión de locks antes de confirmar, intentar escritura incompatible desde otro servicio, reconciliar",RESOURCE_BUSY para intención incompatible hasta cierre seguro; sin repetir efecto ni borrar barrera por expiración de claim,PENDIENTE,,Propuesta R06; requiere aprobación,I06-ADM-73;I06-ADM-74;I06-ADM-72

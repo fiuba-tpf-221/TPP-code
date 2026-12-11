@@ -1,0 +1,13 @@
+sequenceDiagram
+ participant R as Reconciler
+ participant D as appdb
+ participant K as Keycloak
+ R->>D: Reservar operación y coordinar recursos
+ R->>K: Consultar estado verificable y evidencia causal
+ alt Resultado comprobado
+ R->>D: Estado, emitted_transitions y Outbox en transacción local; liberar barrera si terminal
+ else No comprobable
+ R->>D: Mantener incertidumbre y barrera, sin regenerar credencial
+ end
+
+ Note over R,K: Solo lectura en Keycloak; claim_version no es fencing externo.

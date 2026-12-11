@@ -1,0 +1,14 @@
+sequenceDiagram
+ participant P as Publisher
+ participant D as appdb
+ participant Q as RabbitMQ
+ P->>D: Reclamar lote SKIP LOCKED y commit
+ P->>D: Verificar y renovar reserva o reducir lote
+ P->>Q: Publicar persistente mandatory
+ alt Confirm positivo sin return
+ P->>D: Marcar publicado con owner, lease y claim_version vigentes
+ else Fallo o incertidumbre
+ P->>D: Mantener pendiente y programar backoff
+ end
+
+ Note over P,D: Lote 50, polling 1s, lease 60s, confirm 10s, backoff máximo 5min; configurables.

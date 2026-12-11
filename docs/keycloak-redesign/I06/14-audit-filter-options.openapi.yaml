@@ -1,0 +1,174 @@
+openapi: 3.1.0
+info:
+  title: Opciones de auditoría
+  version: 2.1.0
+paths:
+  /api/v1/audit/filter-options:
+    get:
+      operationId: getAuditFilterOptions
+      description: Combinar directorio actual y referencias históricas por identidad;
+        historicalOnly null si no verificable; cobertura separada de eventos y directorio.
+        Autorización audit.view; no permisos administrativos. Máximo 10000 candidatos
+        de identidades/referencias antes de deduplicar; sin truncar. historicalOnly
+        null si directorio no verificable. Sin paginación de opciones. Ver convenciones
+        de integración 21-convenciones-integracion.md. Si las opciones no son recuperables,
+        la consulta principal conserva filtros disponibles y sus propios resultados;
+        no sustituir las opciones históricas por el listado administrativo.
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - audit.view
+      x-permission-mode: all
+      parameters: []
+      responses:
+        '200':
+          description: Resultado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditFilterOptions'
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+        '400':
+          description: Solicitud inválida o alcance excesivo
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                QUERY_SCOPE_TOO_BROAD:
+                  value:
+                    code: QUERY_SCOPE_TOO_BROAD
+                    message: El alcance supera el límite de candidatos.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                INVALID_REQUEST:
+                  value:
+                    code: INVALID_REQUEST
+                    message: Solicitud inválida.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '401':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/NotFound
+        '429':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/RateLimitExceeded
+        '500':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InternalError
+        '503':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/ServiceUnavailable
+components:
+  securitySchemes:
+    bearerAuth:
+      $ref: ../I02/01-security-common.openapi.yaml#/components/securitySchemes/bearerAuth
+  schemas:
+    AuditFilterOptions:
+      type: object
+      additionalProperties: false
+      properties:
+        actorTypeOptions:
+          type: array
+          items: &id003
+            type: object
+            additionalProperties: false
+            properties:
+              code: &id001
+                type: string
+                minLength: 1
+              label: *id001
+            required:
+            - code
+            - label
+        userOptions:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              id: *id001
+              historicalOnly: &id002
+                anyOf:
+                - type: boolean
+                - type: 'null'
+              display: *id001
+              active:
+                anyOf:
+                - type: boolean
+                - type: 'null'
+            required:
+            - id
+            - historicalOnly
+            - display
+            - active
+        roleOptions:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              id: *id001
+              historicalOnly: *id002
+              name: *id001
+            required:
+            - id
+            - historicalOnly
+            - name
+        entityTypeOptions:
+          type: array
+          items: *id003
+        actionOptions:
+          type: array
+          items: *id003
+        sourceOptions:
+          type: array
+          items: *id003
+        coverage:
+          type: object
+          additionalProperties: false
+          properties:
+            complete:
+              type: boolean
+            sources:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                properties:
+                  source:
+                    type: string
+                    enum:
+                    - KEYCLOAK
+                    - PLATFORM
+                  status:
+                    type: string
+                    enum:
+                    - AVAILABLE
+                    - UNAVAILABLE
+                  retentionLimited:
+                    type: boolean
+                  component:
+                    type: string
+                    enum:
+                    - EVENTS
+                    - DIRECTORY
+                required:
+                - source
+                - status
+                - retentionLimited
+                - component
+          required:
+          - complete
+          - sources
+      required:
+      - actorTypeOptions
+      - userOptions
+      - roleOptions
+      - entityTypeOptions
+      - actionOptions
+      - sourceOptions
+      - coverage

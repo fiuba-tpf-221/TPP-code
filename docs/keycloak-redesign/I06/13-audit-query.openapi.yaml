@@ -1,0 +1,240 @@
+openapi: 3.1.0
+info:
+  title: Consulta federada
+  version: 2.1.0
+paths:
+  /api/v1/audit/events:
+    get:
+      operationId: listAuditEvents
+      description: Rango inclusivo; default últimos 7 días; máximo 10000 candidatos;
+        filtros AND; actorId implica USER; orden default occurredAt DESC, desconocidos
+        al final; 200 parcial si una fuente falla; 503 si ninguna disponible. Autorización
+        audit.view; no permisos administrativos. Fechas con offset, extremos inclusivos;
+        solo desde hasta ahora, solo hasta desde 7 días antes; actorId incompatible
+        con SYSTEM/UNIDENTIFIED. Máximo conjunto 10000 candidatos antes de paginar,
+        no truncar; fuentes solicitadas, cobertura temporal y DIRECTORY/EVENTS; sin
+        snapshot entre páginas. Ver convenciones de integración 21-convenciones-integracion.md.
+        Una fuente con recuperación incompleta se descarta íntegramente; no incluir
+        subconjuntos en los totales. 503 si ninguna fuente EVENTS solicitada se recuperó
+        íntegramente. El directorio indisponible no elimina eventos recuperados.
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - audit.view
+      x-permission-mode: all
+      parameters:
+      - name: dateFrom
+        in: query
+        required: false
+        schema: &id001
+          type: string
+          format: date-time
+      - name: dateTo
+        in: query
+        required: false
+        schema: *id001
+      - name: actorType
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - USER
+          - SYSTEM
+          - UNIDENTIFIED
+      - name: actorId
+        in: query
+        required: false
+        schema: &id002
+          type: string
+          minLength: 1
+      - name: affectedUserId
+        in: query
+        required: false
+        schema: *id002
+      - name: roleId
+        in: query
+        required: false
+        schema: *id002
+      - name: entityType
+        in: query
+        required: false
+        schema: *id002
+      - name: action
+        in: query
+        required: false
+        schema: *id002
+      - name: source
+        in: query
+        required: false
+        schema: &id003
+          type: string
+          enum:
+          - KEYCLOAK
+          - PLATFORM
+      - name: sortBy
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - occurredAt
+          - actor
+          - entityType
+          - action
+          - result
+          default: occurredAt
+      - name: sortDirection
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - ASC
+          - DESC
+          default: DESC
+      - $ref: ../I02/01-security-common.openapi.yaml#/components/parameters/Page
+      - $ref: ../I02/01-security-common.openapi.yaml#/components/parameters/PageSize
+      responses:
+        '200':
+          description: Resultado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditPage'
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+        '400':
+          description: Solicitud inválida o alcance excesivo
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                QUERY_SCOPE_TOO_BROAD:
+                  value:
+                    code: QUERY_SCOPE_TOO_BROAD
+                    message: El alcance supera el límite de candidatos.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                INVALID_REQUEST:
+                  value:
+                    code: INVALID_REQUEST
+                    message: Solicitud inválida.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '401':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/NotFound
+        '429':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/RateLimitExceeded
+        '500':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InternalError
+        '503':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/ServiceUnavailable
+  /api/v1/audit/events/{id}:
+    get:
+      operationId: getAuditEvent
+      description: Fuente default PLATFORM; detalle nativo solamente si inequívoco.
+        Autorización audit.view; no permisos administrativos. Ver convenciones de
+        integración 21-convenciones-integracion.md.
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - audit.view
+      x-permission-mode: all
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id002
+      - name: source
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - KEYCLOAK
+          - PLATFORM
+          default: PLATFORM
+      responses:
+        '200':
+          description: Resultado
+          content:
+            application/json:
+              schema:
+                $ref: ./02-audit-event.schema.json
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+        '400':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InvalidRequest
+        '401':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/NotFound
+        '429':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/RateLimitExceeded
+        '500':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InternalError
+        '503':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/ServiceUnavailable
+components:
+  securitySchemes:
+    bearerAuth:
+      $ref: ../I02/01-security-common.openapi.yaml#/components/securitySchemes/bearerAuth
+  schemas:
+    AuditPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: ./02-audit-event.schema.json
+        pagination:
+          $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/Pagination
+        coverage:
+          type: object
+          additionalProperties: false
+          properties:
+            complete:
+              type: boolean
+            sources:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                properties:
+                  source: *id003
+                  status:
+                    type: string
+                    enum:
+                    - AVAILABLE
+                    - UNAVAILABLE
+                  retentionLimited:
+                    type: boolean
+                  component:
+                    type: string
+                    enum:
+                    - EVENTS
+                    - DIRECTORY
+                required:
+                - source
+                - status
+                - retentionLimited
+                - component
+          required:
+          - complete
+          - sources
+      required:
+      - items
+      - pagination
+      - coverage
