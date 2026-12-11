@@ -1,0 +1,37 @@
+sequenceDiagram
+    participant A as Operación Catálogo A
+    participant B as Operación Catálogo B
+    participant DB as appdb PostgreSQL
+    Note over A,DB: READ COMMITTED; categorías UUID ascendente antes de modelo; misma conexión y transacción
+    alt Publicación gana (EDH-88 futura)
+        A->>DB: BEGIN; lock categoría; lock modelo; revalidar activa y publicable
+        B->>DB: BEGIN; solicitar lock categoría (espera)
+        A->>DB: Publicar versión/modelo y Outbox; COMMIT
+        DB-->>B: Lock adquirido
+        B->>DB: Releer estado; EXISTS PUBLICADO en sentencia posterior
+        B->>DB: ROLLBACK
+        Note over B: 409 CATEGORY_IN_USE
+    else Inactivación gana
+        B->>DB: BEGIN; lock categoría; releer; EXISTS PUBLICADO falso
+        A->>DB: Solicitar lock categoría (espera)
+        B->>DB: Inactivar y Outbox; COMMIT
+        DB-->>A: Lock adquirido
+        A->>DB: Lock modelo; revalidar categoría inactiva; ROLLBACK
+        Note over A: Rechazar publicación según contrato posterior
+    else Alta BORRADOR o cambio de categoría (EDH-76 futura)
+        A->>DB: Lectura preliminar origen si existe modelo
+        A->>DB: BEGIN; lock categorías deduplicadas UUID ascendente
+        A->>DB: Lock modelo existente; releer category_id/status
+        alt Conjunto cambió
+            A->>DB: ROLLBACK completo
+            Note over A: Reiniciar con nueva lectura; mismo presupuesto máximo 3 intentos
+        else Conjunto estable
+            A->>DB: Validar destino activo y condiciones del modelo
+            A->>DB: Mutación y Outbox; COMMIT
+        end
+        Note over B,DB: Inactivación usa mismo lock; BORRADOR/RETIRADO no bloquean; no reasignar automáticamente
+    end
+    Note over A,DB: 40P01/40001/55P03 o conjunto cambiado sólo tras rollback confirmado; máximo 3 intentos totales
+    Note over A,DB: lock_timeout candidato 5s por adquisición; backoff 50/100ms con jitter acotado configurable fuera de tx
+    Note over A,DB: Agotamiento conocido 409 RESOURCE_BUSY; no retry de 4xx funcional ni commit incierto
+    Note over A,DB: Sin HTTP/RabbitMQ/MinIO bajo locks; no certificar integración futura mediante fixtures

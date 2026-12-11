@@ -1,0 +1,43 @@
+sequenceDiagram
+    participant UI as React
+    participant BFF as BFF / tpp_security
+    participant C as Model Catalog local
+    participant DB as appdb
+    participant P as Publisher común EDH-35
+    UI->>BFF: POST o PATCH público con Bearer JWT
+    BFF->>BFF: Validar I02, categories.manage y contexto W3C
+    alt Autenticación/autorización rechazada
+        BFF-->>UI: 401/403/503 seguro con X-Trace-Id
+    else Autorizado
+        BFF->>C: Principal validado y solicitud
+        C->>C: Validar JSON estricto y normalizar R03
+        alt Entrada inválida
+            C-->>BFF: 400 INVALID_REQUEST
+        else Entrada válida
+            C->>DB: BEGIN READ COMMITTED; lock fila si PATCH; releer
+            alt Recurso no existe o conflicto funcional
+                C->>DB: ROLLBACK
+                C-->>BFF: 404 o 409 específico
+            else No-op PATCH
+                C->>DB: Finalizar sin UPDATE ni Outbox
+                C-->>BFF: 200 DTO actual
+            else Cambio efectivo
+                C->>DB: INSERT/UPDATE categoría y Outbox común (envelope completo)
+                alt Error con rollback confirmado
+                    C->>DB: ROLLBACK
+                    Note over C: Retry técnico sólo R05; máximo tres intentos; agotamiento RESOURCE_BUSY
+                else Commit confirmado
+                    C->>DB: COMMIT
+                    DB-->>C: Confirmación
+                    C-->>BFF: 200/201 DTO confirmado
+                    P->>DB: Reclamar pendientes confirmados después del commit
+                    Note over P: Publicación asíncrona I06/I07; fallo no altera éxito funcional
+                else Resultado de commit incierto
+                    Note over C: No repetir escritura; no afirmar rollback
+                    C-->>BFF: Error seguro si transporte disponible
+                end
+            end
+        end
+        BFF-->>UI: Respuesta trazable; Location público obligatorio en 201
+    end
+    Note over UI: Escritura incierta: consultar estado actual, no replay ni inferir causalidad

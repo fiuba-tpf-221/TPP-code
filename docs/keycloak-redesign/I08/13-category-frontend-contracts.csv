@@ -1,0 +1,6 @@
+cliente_operacion,metodo,ruta,permiso,respuestas_http,dto_exito,idempotency_key,adaptacion,fuente,responsable
+list,GET,/api/v1/model-categories,categories.manage,"200,400,401,403,500,503",CategoryPage,No,Lectura cancelable; descartar respuesta obsoleta; reintento explicito.,A01; I05/06; I05/09,EDH-72
+postCreateCategory,POST,/api/v1/model-categories,categories.manage,"201,400,401,403,409,500,503",Category,No,Alta modal; no replay; Location publico; releer listado tras confirmar.,A01; I05/06; I05/09,EDH-72
+getDetailCategory,GET,/api/v1/model-categories/{id},categories.manage,"200,400,401,403,404,500,503",Category,No,Lectura cancelable; descartar respuesta obsoleta; reintento explicito.,A01; I05/06; I05/09,EDH-72
+patchUpdateCategory,PATCH,/api/v1/model-categories/{id},categories.manage,"200,400,401,403,404,409,500,503",Category,No,Enviar solo campos modificados o isActive; no replay; no-op 200.,A01; I05/06; I05/09,EDH-72
+patchStatusCategory,PATCH,/api/v1/model-categories/{id}/status,categories.manage,"200,400,401,403,404,409,500,503",Category,No,Enviar solo campos modificados o isActive; no replay; no-op 200.,A01; I05/06; I05/09,EDH-72

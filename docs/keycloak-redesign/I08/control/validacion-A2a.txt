@@ -1,0 +1,18 @@
+V1 — controles ejecutados
+PASS 5 operaciones por interfaz; firmas históricas preservadas
+PASS permisos y Bearer en diez operaciones
+PASS matriz por operación 404/409 y éxito
+PASS 119 referencias directas verificadas contra documentos locales o inventario exacto I02 leído de GitHub
+PASS DTO alta acepta 150 caracteres rodeados de espacios antes de trim
+PASS DTO alta rechaza actor aportado
+PASS PATCH vacío/null/estado desconocido rechazados
+PASS PATCH parcial válido
+PASS estado booleano estricto
+PASS conjunto White_Space 25 caracteres y trim de vectores Python
+PASS 03-model-categories.sql: delimitadores de transacción y bloque DO (control textual)
+PASS 04-model-categories-grants.sql: delimitadores de transacción y bloque DO (control textual)
+PASS 05-category-concurrency-sequence.mmd: balance estructural alt/end
+PASS 06-category-mutation-sequence.mmd: balance estructural alt/end
+
+V2 pendiente: validador OpenAPI 3.1 completo y resolución transitiva con checkout I02; parser Mermaid; PostgreSQL/ICU/ACL y Alembic. No disponibles psql/postgres/mmdc/openapi_spec_validator.
+V3/V4 no ejecutadas. No afirmar certificación runtime.

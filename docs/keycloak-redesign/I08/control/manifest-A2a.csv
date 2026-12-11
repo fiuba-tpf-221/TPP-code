@@ -1,0 +1,7 @@
+archivo,propietario,bytes,sha256
+01-model-categories-public.openapi.yaml,EDH-68,21401,43b0eb944ac6be534b3141e9834c513a3bd46cb734a03427b013f38b1b1f797a
+02-model-categories-internal.openapi.yaml,EDH-68,19452,48218389b20c2ca018bd4742d5a93af724645dcb382a196471065db4bfd7a8d4
+03-model-categories.sql,EDH-74,2816,3035488b8d309825a657ccce883c2886cd77b774e46ad754ea03fba280142078
+04-model-categories-grants.sql,EDH-74,1750,879c9e146b44f39def136029541f54d87df9a7c61817bb60b202583c5199f683
+05-category-concurrency-sequence.mmd,EDH-71,2176,139b6172808e257315e8d18a3e049cddf74112318d1a8730c097f4fe9371d97d
+06-category-mutation-sequence.mmd,EDH-68,2048,27fa375df7a85d713175ce19a1fd202f7618a35ac48a645b2fd0817b8bba85c3

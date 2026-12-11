@@ -1,0 +1,55 @@
+stateDiagram-v2
+ [*] --> AuthPending
+ AuthPending --> ListLoading: token valido y permiso
+ AuthPending --> AccessDenied: sin permiso
+ AuthPending --> AuthError: fallo temporal
+ AuthError --> AuthPending: reintento explicito
+ ListLoading --> ListReady: resultados vigentes
+ ListLoading --> Empty: sin categorias
+ ListLoading --> NoMatches: filtro sin coincidencias
+ ListLoading --> ReadError: error de lectura
+ ListReady --> ListLoading: filtro orden pagina o recarga
+ Empty --> ListLoading: recargar
+ NoMatches --> ListLoading: cambiar filtro
+ ReadError --> ListLoading: reintentar lectura
+ ListReady --> DetailLoading: editar por ID
+ DetailLoading --> Editing: GET vigente
+ DetailLoading --> ListReady: error detalle informado
+ ListReady --> Editing: alta modal
+ Empty --> Editing: alta modal
+ ListReady --> ConfirmStatus: activar o inactivar
+ ConfirmStatus --> ListReady: cancelar
+ ConfirmStatus --> Sending: confirmar
+ Editing --> ListReady: cancelar
+ Editing --> Sending: datos validos y cambio solicitado
+ Sending --> Rejected: rechazo confirmado
+ Rejected --> Editing: corregir formulario
+ Rejected --> ListLoading: revisar estado
+ Sending --> Confirmed: HTTP 200 o 201 valido
+ Confirmed --> Reloading: actualizar grilla
+ Reloading --> ListReady: recarga correcta
+ Reloading --> ConfirmedStale: recarga fallida
+ ConfirmedStale --> Reloading: reintentar solo lectura
+ Sending --> Uncertain: timeout red abort o respuesta no concluyente
+ Uncertain --> Checking: consulta explicita no replay
+ Checking --> Reviewing: estado actual recuperado
+ Checking --> Uncertain: consulta fallida
+ Reviewing --> Editing: nueva intencion consciente de edicion o alta
+ Reviewing --> ConfirmStatus: nueva intencion consciente de estado
+ Reviewing --> ListReady: abandonar intencion
+ ListReady --> AccessDenied: permiso perdido
+ Editing --> AccessDenied: permiso perdido
+ Sending --> AccessDenied: permiso perdido limpiar UI no asumir rollback
+ Uncertain --> AccessDenied: permiso perdido
+ AccessDenied --> AuthPending: nueva autorizacion
+ note right of ListLoading
+  Cancelar lecturas obsoletas y descartar respuestas por generacion de consulta y sesion.
+  Reset pagina 1 al cambiar filtro orden o tamano. Debounce texto 300 ms candidato.
+ end note
+ note right of Sending
+  Bloquear doble envio. Sin optimismo, sin replay automatico, sin Idempotency-Key.
+  La cancelacion no prueba rollback. Logout o perdida de permiso desde cualquier estado limpia datos y descarta respuestas anteriores.
+ end note
+ note right of Reviewing
+  Estado actual no demuestra causalidad. No consultar admin/operations.
+ end note

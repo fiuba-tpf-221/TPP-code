@@ -1,0 +1,3 @@
+Controles ejecutados: parseo CSV, IDs únicos, cobertura nominal 59 candidatos / 13 grupos / 18 CA + T-12/T-15, correspondencia 5 rutas con A01, permiso y ausencia idempotency key, estructura HTML (8 secciones, 4 columnas, 5 filas, sin JS), CRC paquetes A2a/A2b.
+Escenarios: 43; grupos: {'SEC': 5, 'DB': 8, 'API': 6, 'FUN': 3, 'CON': 6, 'FE': 7, 'AUD': 5, 'INT': 3}; niveles: {'V3': 38, 'V1': 1, 'V2': 3, 'V4': 1}. Todos PENDIENTE.
+No se ejecutó renderer Mermaid ni navegador, ni pruebas runtime, ni validación transitiva de referencias. Cobertura nominal no prueba suficiencia funcional.

@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "I08 — Envelope compatible, revisión documental 1.1",
+  "description": "Dispatch por tipo; I06 permanece congelado. Validar además variante administrativa I06/04 para productor administration. Tipos desconocidos se rechazan por registro de variantes, nunca por aceptación del envelope solamente.",
+  "oneOf": [
+    {
+      "allOf": [
+        {
+          "$ref": "../I06/03-audit-event-envelope.schema.json"
+        },
+        {
+          "not": {
+            "properties": {
+              "eventType": {
+                "enum": [
+                  "MODEL_CATEGORY_CREATED",
+                  "MODEL_CATEGORY_UPDATED",
+                  "MODEL_CATEGORY_ACTIVATED",
+                  "MODEL_CATEGORY_DEACTIVATED"
+                ]
+              }
+            },
+            "required": [
+              "eventType"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "$ref": "./08-category-events.schema.json"
+    }
+  ]
+}

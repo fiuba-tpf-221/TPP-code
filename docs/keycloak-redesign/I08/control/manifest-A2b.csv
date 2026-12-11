@@ -1,0 +1,6 @@
+archivo,bytes,sha256,owner
+07-audit-event-envelope.schema.json,1009,119e276371c12508bd8f9a19078a7c898e41420236435afa2f20c8cf08e3ea6f,EDH-68
+08-category-events.schema.json,9947,98e824377d7e42d038c423ff55249b05bd6f2e36c2e80a6a44ddfeb4621fd19b,EDH-68
+09-audit-event.schema.json,6679,e5d659066de7e6cdb262cd83741163ab32e4a95766c6980e1ac74bb9395ce891,EDH-68
+10-audit-query.openapi.yaml,6152,e968ab382108841e3bb52489115b974c0b73dc00db36acbc2280ea5caceda19d,EDH-68
+11-category-event-catalog.csv,635,f374ebf053ed2bd0eb3c7e6047e2cef3478dd8893e86648be6ff084f96284d9c,EDH-68

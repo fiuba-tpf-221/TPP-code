@@ -1,0 +1,121 @@
+openapi: 3.1.0
+info:
+  title: Consulta federada — extensión I08
+  version: 2.2.0
+  description: Revisión compatible de I06/13. Opciones de filtros I06/14 sin cambio
+    estructural. A11 registra acciones y entidad nuevas.
+paths:
+  /api/v1/audit/events:
+    get:
+      operationId: listAuditEvents
+      description: Rango inclusivo; default últimos 7 días; máximo 10000 candidatos
+        antes de paginar, no truncar; filtros AND; actorId implica USER e incompatible
+        con SYSTEM/UNIDENTIFIED; orden default occurredAt DESC, desconocidos al final;
+        200 parcial si una fuente falla, 503 si ninguna EVENTS solicitada se recupera
+        íntegramente. Fechas con offset; solo desde hasta ahora, solo hasta desde
+        7 días antes. Descartar íntegramente fuente incompleta; fallo DIRECTORY no
+        elimina EVENTS; cobertura separada; sin snapshot entre páginas. Permiso audit.view.
+        Conservar semántica I06/13 e I06/21; incorporar MODEL_CATEGORY y acciones
+        A11, sin consulta a catálogo actual para reconstruir historia.
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - audit.view
+      x-permission-mode: all
+      parameters:
+      - $ref: ../I06/13-audit-query.openapi.yaml#/paths/~1api~1v1~1audit~1events/get/parameters/0
+      - $ref: ../I06/13-audit-query.openapi.yaml#/paths/~1api~1v1~1audit~1events/get/parameters/1
+      - $ref: ../I06/13-audit-query.openapi.yaml#/paths/~1api~1v1~1audit~1events/get/parameters/2
+      - $ref: ../I06/13-audit-query.openapi.yaml#/paths/~1api~1v1~1audit~1events/get/parameters/3
+      - $ref: ../I06/13-audit-query.openapi.yaml#/paths/~1api~1v1~1audit~1events/get/parameters/4
+      - $ref: ../I06/13-audit-query.openapi.yaml#/paths/~1api~1v1~1audit~1events/get/parameters/5
+      - $ref: ../I06/13-audit-query.openapi.yaml#/paths/~1api~1v1~1audit~1events/get/parameters/6
+      - $ref: ../I06/13-audit-query.openapi.yaml#/paths/~1api~1v1~1audit~1events/get/parameters/7
+      - $ref: ../I06/13-audit-query.openapi.yaml#/paths/~1api~1v1~1audit~1events/get/parameters/8
+      - $ref: ../I06/13-audit-query.openapi.yaml#/paths/~1api~1v1~1audit~1events/get/parameters/9
+      - $ref: ../I06/13-audit-query.openapi.yaml#/paths/~1api~1v1~1audit~1events/get/parameters/10
+      - $ref: ../I06/13-audit-query.openapi.yaml#/paths/~1api~1v1~1audit~1events/get/parameters/11
+      - $ref: ../I06/13-audit-query.openapi.yaml#/paths/~1api~1v1~1audit~1events/get/parameters/12
+      responses:
+        '400':
+          $ref: ../I06/13-audit-query.openapi.yaml#/paths/~1api~1v1~1audit~1events/get/responses/400
+        '401':
+          $ref: ../I06/13-audit-query.openapi.yaml#/paths/~1api~1v1~1audit~1events/get/responses/401
+        '403':
+          $ref: ../I06/13-audit-query.openapi.yaml#/paths/~1api~1v1~1audit~1events/get/responses/403
+        '404':
+          $ref: ../I06/13-audit-query.openapi.yaml#/paths/~1api~1v1~1audit~1events/get/responses/404
+        '429':
+          $ref: ../I06/13-audit-query.openapi.yaml#/paths/~1api~1v1~1audit~1events/get/responses/429
+        '500':
+          $ref: ../I06/13-audit-query.openapi.yaml#/paths/~1api~1v1~1audit~1events/get/responses/500
+        '503':
+          $ref: ../I06/13-audit-query.openapi.yaml#/paths/~1api~1v1~1audit~1events/get/responses/503
+        '200':
+          description: Resultado conforme I06, incluye variantes I08
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditPage'
+  /api/v1/audit/events/{id}:
+    get:
+      operationId: getAuditEvent
+      description: Fuente default PLATFORM; detalle nativo solamente si inequívoco.
+        Permiso audit.view. Conservar semántica I06/13 e I06/21; incorporar MODEL_CATEGORY
+        y acciones A11, sin consulta a catálogo actual para reconstruir historia.
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - audit.view
+      x-permission-mode: all
+      parameters:
+      - $ref: ../I06/13-audit-query.openapi.yaml#/paths/~1api~1v1~1audit~1events~1{id}/get/parameters/0
+      - $ref: ../I06/13-audit-query.openapi.yaml#/paths/~1api~1v1~1audit~1events~1{id}/get/parameters/1
+      responses:
+        '400':
+          $ref: ../I06/13-audit-query.openapi.yaml#/paths/~1api~1v1~1audit~1events~1{id}/get/responses/400
+        '401':
+          $ref: ../I06/13-audit-query.openapi.yaml#/paths/~1api~1v1~1audit~1events~1{id}/get/responses/401
+        '403':
+          $ref: ../I06/13-audit-query.openapi.yaml#/paths/~1api~1v1~1audit~1events~1{id}/get/responses/403
+        '404':
+          $ref: ../I06/13-audit-query.openapi.yaml#/paths/~1api~1v1~1audit~1events~1{id}/get/responses/404
+        '429':
+          $ref: ../I06/13-audit-query.openapi.yaml#/paths/~1api~1v1~1audit~1events~1{id}/get/responses/429
+        '500':
+          $ref: ../I06/13-audit-query.openapi.yaml#/paths/~1api~1v1~1audit~1events~1{id}/get/responses/500
+        '503':
+          $ref: ../I06/13-audit-query.openapi.yaml#/paths/~1api~1v1~1audit~1events~1{id}/get/responses/503
+        '200':
+          description: Resultado conforme I06, incluye variantes I08
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                $ref: ./09-audit-event.schema.json
+components:
+  securitySchemes:
+    bearerAuth:
+      $ref: ../I02/01-security-common.openapi.yaml#/components/securitySchemes/bearerAuth
+  schemas:
+    AuditPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: ./09-audit-event.schema.json
+        pagination:
+          $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/Pagination
+        coverage:
+          $ref: ../I06/13-audit-query.openapi.yaml#/components/schemas/AuditPage/properties/coverage
+      required:
+      - items
+      - pagination
+      - coverage

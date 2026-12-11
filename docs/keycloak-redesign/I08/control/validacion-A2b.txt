@@ -1,0 +1,29 @@
+JSON Schema Draft 2020-12: 3 metaschemas OK.
+Validación estructural de rama categoría y proyección (format checker activo):
+MODEL_CATEGORY_CREATED: esperado=True, envelope=True, DTO=True
+MODEL_CATEGORY_UPDATED: esperado=True, envelope=True, DTO=True
+MODEL_CATEGORY_ACTIVATED: esperado=True, envelope=True, DTO=True
+MODEL_CATEGORY_DEACTIVATED: esperado=True, envelope=True, DTO=True
+invalid traceId: esperado=False, envelope=False, DTO=False
+invalid traceId: esperado=False, envelope=False, DTO=False
+invalid operationId: esperado=False, envelope=False, DTO=False
+invalid schemaVersion: esperado=False, envelope=False, DTO=False
+invalid eventId: esperado=False, envelope=False, DTO=False
+invalid action: esperado=False, envelope=False, DTO=False
+invalid result: esperado=False, envelope=False, DTO=False
+invalid references: esperado=False, envelope=False, DTO=False
+invalid before: esperado=False, envelope=False, DTO=False
+name xxxxxxxxxxxxxxxxxxxxxxxxx: esperado=True, envelope=True, DTO=True
+name xxxxxxxxxxxxxxxxxxxxxxxxx: esperado=False, envelope=False, DTO=False
+name  x: esperado=False, envelope=False, DTO=False
+description : esperado=False, envelope=False, DTO=False
+description  x: esperado=False, envelope=False, DTO=False
+description {'redacted': True}: esperado=True, envelope=True, DTO=True
+description {'redacted': False}: esperado=False, envelope=False, DTO=False
+description {'redacted': True, 'value: esperado=False, envelope=False, DTO=False
+redacted name with visible display: esperado=False, envelope=False, DTO=False
+redacted name safe display: esperado=True, envelope=True, DTO=True
+actor type: esperado=False, envelope=False, DTO=False
+actor id: esperado=False, envelope=False, DTO=False
+Dos vectores semánticos ilustrativos OK: no-op visible rechazado; igualdad redactada no prueba no-op.
+Referencias I06 externas: no se ejecutó validación local de instancias administrativas contra archivos originales; se preserva por referencia la rama I06. No certificación OpenAPI, PostgreSQL, broker, consumidor ni runtime.

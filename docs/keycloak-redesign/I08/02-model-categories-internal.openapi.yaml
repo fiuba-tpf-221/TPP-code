@@ -1,0 +1,489 @@
+openapi: 3.1.0
+info:
+  title: EDH-57 / EDH-68 — Model Catalog — interfaz lógica interna
+  version: 2.1.0-i08-review
+  description: Candidato I08. Llamada local con Principal validado en backend modular;
+    HTTP sólo si separación autorizada, receptor revalida JWT original y no se expone
+    vía Nginx.
+paths:
+  /internal/v1/model-categories:
+    get:
+      operationId: getListCategory
+      tags:
+      - List
+      parameters:
+      - name: name
+        in: query
+        schema:
+          type: string
+        description: Búsqueda literal; trim R03; vacío equivale a ausencia.
+      - name: isActive
+        in: query
+        schema:
+          type: boolean
+        description: Solo true/false en minúsculas; omisión incluye ambos estados.
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - name: pageSize
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      - name: sortBy
+        in: query
+        schema:
+          type: string
+          enum:
+          - name
+          - createdAt
+          - updatedAt
+          default: name
+      - name: sortDirection
+        in: query
+        schema:
+          type: string
+          enum:
+          - ASC
+          - DESC
+          default: ASC
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - categories.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: Acceso administrativo a categorías; reglas funcionales
+        en Model Catalog.
+      description: Búsqueda literal parcial case-insensitive; trim R03, vacío equivale
+        a ausencia; escapar %, _ y escape SQL, usar parámetros vinculados; AND con
+        estado. Orden por lower(name) con collation aprobada o timestamps; desempate
+        id ASC siempre.
+      responses:
+        '200':
+          description: Resultado confirmado
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryPage'
+        '400':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InvalidRequest
+        '401':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Forbidden
+        '500':
+          description: Falla no clasificada; sin afirmar rollback de escritura
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                INTERNAL_ERROR:
+                  value:
+                    code: INTERNAL_ERROR
+                    message: Error interno; no implica certeza de rollback para escrituras.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '503':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/ServiceUnavailable
+    post:
+      operationId: postCreateCategory
+      tags:
+      - Create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryCreate'
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - categories.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: Acceso administrativo a categorías; reglas funcionales
+        en Model Catalog.
+      description: Alta activa; UUID generado por aplicación; nombre global único.
+        POST no idempotente; duplicado 409, sin replay del 201.
+      x-retry-policy: Máximo 3 intentos totales por 40P01,40001,55P03 o cambio de
+        conjunto tras rollback confirmado; no reintentar commit incierto ni conflicto
+        funcional; RESOURCE_BUSY agotado con rollback confirmado.
+      responses:
+        '201':
+          description: Resultado confirmado
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Location:
+              required: true
+              schema:
+                type: string
+                format: uri-reference
+              description: 'Si existe transporte HTTP interno: /internal/v1/model-categories/{id};
+                BFF reconstruye Location público. En llamada local no existe header
+                HTTP.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        '400':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InvalidRequest
+        '401':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Forbidden
+        '409':
+          description: Conflicto funcional o contención agotada
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                CATEGORY_NAME_EXISTS:
+                  value:
+                    code: CATEGORY_NAME_EXISTS
+                    message: El nombre ya está reservado.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                RESOURCE_BUSY:
+                  value:
+                    code: RESOURCE_BUSY
+                    message: Contención temporal; transacción revertida.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '500':
+          description: Falla no clasificada; sin afirmar rollback de escritura
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                INTERNAL_ERROR:
+                  value:
+                    code: INTERNAL_ERROR
+                    message: Error interno; no implica certeza de rollback para escrituras.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '503':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/ServiceUnavailable
+  /internal/v1/model-categories/{id}:
+    get:
+      operationId: getDetailCategory
+      tags:
+      - Detail
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - categories.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: Acceso administrativo a categorías; reglas funcionales
+        en Model Catalog.
+      description: Detalle por UUID, incluyendo categoría inactiva; UUID malformado
+        400, inexistente 404.
+      responses:
+        '200':
+          description: Resultado confirmado
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        '400':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InvalidRequest
+        '401':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Forbidden
+        '404':
+          description: Categoría inexistente
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                CATEGORY_NOT_FOUND:
+                  value:
+                    code: CATEGORY_NOT_FOUND
+                    message: La categoría no existe.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '500':
+          description: Falla no clasificada; sin afirmar rollback de escritura
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                INTERNAL_ERROR:
+                  value:
+                    code: INTERNAL_ERROR
+                    message: Error interno; no implica certeza de rollback para escrituras.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '503':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/ServiceUnavailable
+    patch:
+      operationId: patchUpdateCategory
+      tags:
+      - Update
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryPatch'
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - categories.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: Acceso administrativo a categorías; reglas funcionales
+        en Model Catalog.
+      description: PATCH parcial; campos omitidos intactos; lock, relectura y comparación
+        normalizada; no-op 200. Última modificación confirmada por campo, sin ETag.
+      x-retry-policy: Máximo 3 intentos totales por 40P01,40001,55P03 o cambio de
+        conjunto tras rollback confirmado; no reintentar commit incierto ni conflicto
+        funcional; RESOURCE_BUSY agotado con rollback confirmado.
+      responses:
+        '200':
+          description: Resultado confirmado
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        '400':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InvalidRequest
+        '401':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Forbidden
+        '404':
+          description: Categoría inexistente
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                CATEGORY_NOT_FOUND:
+                  value:
+                    code: CATEGORY_NOT_FOUND
+                    message: La categoría no existe.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '409':
+          description: Conflicto funcional o contención agotada
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                CATEGORY_NAME_EXISTS:
+                  value:
+                    code: CATEGORY_NAME_EXISTS
+                    message: El nombre ya está reservado.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                RESOURCE_BUSY:
+                  value:
+                    code: RESOURCE_BUSY
+                    message: Contención temporal; transacción revertida.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '500':
+          description: Falla no clasificada; sin afirmar rollback de escritura
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                INTERNAL_ERROR:
+                  value:
+                    code: INTERNAL_ERROR
+                    message: Error interno; no implica certeza de rollback para escrituras.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '503':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/ServiceUnavailable
+  /internal/v1/model-categories/{id}/status:
+    patch:
+      operationId: patchStatusCategory
+      tags:
+      - Status
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryStatusPatch'
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - categories.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: Acceso administrativo a categorías; reglas funcionales
+        en Model Catalog.
+      description: 'Estado booleano estricto; lock y relectura. Estado igual: no-op
+        200. Inactivar sólo si no hay modelos PUBLICADO; no habilitar si falta persistencia
+        requerida.'
+      x-retry-policy: Máximo 3 intentos totales por 40P01,40001,55P03 o cambio de
+        conjunto tras rollback confirmado; no reintentar commit incierto ni conflicto
+        funcional; RESOURCE_BUSY agotado con rollback confirmado.
+      responses:
+        '200':
+          description: Resultado confirmado
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        '400':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InvalidRequest
+        '401':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Forbidden
+        '404':
+          description: Categoría inexistente
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                CATEGORY_NOT_FOUND:
+                  value:
+                    code: CATEGORY_NOT_FOUND
+                    message: La categoría no existe.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '409':
+          description: Conflicto funcional o contención agotada
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                CATEGORY_IN_USE:
+                  value:
+                    code: CATEGORY_IN_USE
+                    message: Existen modelos publicados asociados.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                RESOURCE_BUSY:
+                  value:
+                    code: RESOURCE_BUSY
+                    message: Contención temporal; transacción revertida.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '500':
+          description: Falla no clasificada; sin afirmar rollback de escritura
+          headers:
+            X-Trace-Id:
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                INTERNAL_ERROR:
+                  value:
+                    code: INTERNAL_ERROR
+                    message: Error interno; no implica certeza de rollback para escrituras.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '503':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/ServiceUnavailable
+x-contract-rules:
+  authentication: tpp_security conforme I02; Principal validado, issuer configurado,
+    sub opaco; sin identidad aportada por cliente.
+  query: Rechazar parámetros desconocidos, escalares repetidos e inválidos con 400;
+    boolean query exclusivamente true/false; valores omitidos toman defaults.
+  json: Rechazar propiedades duplicadas antes de parseo destructivo, desconocidas
+    y null. Validación estricta sin coerción.
+  trace: Contexto W3C confiable no nulo en ingreso HTTP, X-Trace-Id en respuestas,
+    cuerpo de error coincidente; traceparent interno.
+  writes: Sin Idempotency-Key obligatorio ni replay durable, sin ETag. No reintentar
+    escritura incierta. Sólo campos enviados; no-op conserva timestamps/actor y no
+    genera evento.
+  pagination: COUNT y SELECT en mismo snapshot READ ONLY REPEATABLE READ si separados;
+    no snapshot entre solicitudes; página fuera de rango 200 vacía; totalPages=0 si
+    totalItems=0; evitar overflow OFFSET sin máximo funcional nuevo.
+  transport: Sin proxy genérico, no exponer /internal/v1. Errores de infraestructura
+    externos no son exhaustivos en matriz funcional.
+components:
+  securitySchemes:
+    bearerAuth:
+      $ref: ../I02/01-security-common.openapi.yaml#/components/securitySchemes/bearerAuth
+  schemas:
+    Category:
+      $ref: ./01-model-categories-public.openapi.yaml#/components/schemas/Category
+    CategoryPage:
+      $ref: ./01-model-categories-public.openapi.yaml#/components/schemas/CategoryPage
+    CategoryCreate:
+      $ref: ./01-model-categories-public.openapi.yaml#/components/schemas/CategoryCreate
+    CategoryPatch:
+      $ref: ./01-model-categories-public.openapi.yaml#/components/schemas/CategoryPatch
+    CategoryStatusPatch:
+      $ref: ./01-model-categories-public.openapi.yaml#/components/schemas/CategoryStatusPatch

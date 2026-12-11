@@ -1,0 +1,5 @@
+eventType,action,entityType,producer,source,schemaVersion,label,owner,before,after
+MODEL_CATEGORY_CREATED,MODEL_CATEGORY_CREATED,MODEL_CATEGORY,model-catalog,PLATFORM,1,Alta de categoría,EDH-70,null,activa
+MODEL_CATEGORY_UPDATED,MODEL_CATEGORY_UPDATED,MODEL_CATEGORY,model-catalog,PLATFORM,1,Modificación de categoría,EDH-70,snapshot,snapshot
+MODEL_CATEGORY_ACTIVATED,MODEL_CATEGORY_ACTIVATED,MODEL_CATEGORY,model-catalog,PLATFORM,1,Activación de categoría,EDH-70,inactiva,activa
+MODEL_CATEGORY_DEACTIVATED,MODEL_CATEGORY_DEACTIVATED,MODEL_CATEGORY,model-catalog,PLATFORM,1,Inactivación de categoría,EDH-70,activa,inactiva

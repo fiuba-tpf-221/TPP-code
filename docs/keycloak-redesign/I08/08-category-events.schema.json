@@ -1,0 +1,454 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "I08 — Variante MODEL_CATEGORY, revisión documental 1.0",
+  "description": "Validación estructural. Comparación entre snapshots, detección de secretos, evidencia de cambio real y correspondencia display/name se validan semánticamente antes de emitir y al consumir cuando sea observable. Ver control/LEEME-A2b.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "eventType": {
+      "enum": [
+        "MODEL_CATEGORY_CREATED",
+        "MODEL_CATEGORY_UPDATED",
+        "MODEL_CATEGORY_ACTIVATED",
+        "MODEL_CATEGORY_DEACTIVATED"
+      ]
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "producer": {
+      "const": "model-catalog"
+    },
+    "operationId": {
+      "type": "null"
+    },
+    "traceId": {
+      "type": "string",
+      "pattern": "^(?!0{32}$)[0-9a-f]{32}$"
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "actor": {
+          "$ref": "#/$defs/Actor"
+        },
+        "affectedUser": {
+          "type": "null"
+        },
+        "entity": {
+          "$ref": "#/$defs/Entity"
+        },
+        "action": {
+          "enum": [
+            "MODEL_CATEGORY_CREATED",
+            "MODEL_CATEGORY_UPDATED",
+            "MODEL_CATEGORY_ACTIVATED",
+            "MODEL_CATEGORY_DEACTIVATED"
+          ]
+        },
+        "result": {
+          "const": "SUCCESS"
+        },
+        "reason": {
+          "type": "null"
+        },
+        "before": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/Snapshot"
+            }
+          ]
+        },
+        "after": {
+          "$ref": "#/$defs/Snapshot"
+        },
+        "references": {
+          "type": "object",
+          "maxProperties": 0
+        }
+      },
+      "required": [
+        "actor",
+        "affectedUser",
+        "entity",
+        "action",
+        "result",
+        "reason",
+        "before",
+        "after",
+        "references"
+      ]
+    }
+  },
+  "required": [
+    "eventId",
+    "eventType",
+    "schemaVersion",
+    "occurredAt",
+    "producer",
+    "operationId",
+    "traceId",
+    "payload"
+  ],
+  "$defs": {
+    "Redacted": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "redacted": {
+          "const": true
+        }
+      },
+      "required": [
+        "redacted"
+      ]
+    },
+    "Snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[^\t\n\u000b\f\r                  　](?:[\\s\\S]*[^\t\n\u000b\f\r                  　])?$",
+              "maxLength": 150
+            },
+            {
+              "$ref": "#/$defs/Redacted"
+            }
+          ]
+        },
+        "description": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[^\t\n\u000b\f\r                  　](?:[\\s\\S]*[^\t\n\u000b\f\r                  　])?$"
+            },
+            {
+              "$ref": "#/$defs/Redacted"
+            }
+          ]
+        },
+        "isActive": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "description",
+        "isActive"
+      ]
+    },
+    "Actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "USER"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "display": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "displayOrigin": {
+          "enum": [
+            "HISTORICAL",
+            "UNAVAILABLE"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "display",
+        "displayOrigin"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "displayOrigin": {
+                "const": "UNAVAILABLE"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "display": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "display": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Entity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "MODEL_CATEGORY"
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "display": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "displayOrigin": {
+          "enum": [
+            "HISTORICAL",
+            "UNAVAILABLE"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "display",
+        "displayOrigin"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "displayOrigin": {
+                "const": "UNAVAILABLE"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "display": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "display": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "MODEL_CATEGORY_CREATED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "action": {
+                "const": "MODEL_CATEGORY_CREATED"
+              },
+              "before": {
+                "type": "null"
+              },
+              "after": {
+                "properties": {
+                  "isActive": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "MODEL_CATEGORY_UPDATED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "action": {
+                "const": "MODEL_CATEGORY_UPDATED"
+              },
+              "before": {
+                "$ref": "#/$defs/Snapshot"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "MODEL_CATEGORY_ACTIVATED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "action": {
+                "const": "MODEL_CATEGORY_ACTIVATED"
+              },
+              "before": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Snapshot"
+                  },
+                  {
+                    "properties": {
+                      "isActive": {
+                        "const": false
+                      }
+                    }
+                  }
+                ]
+              },
+              "after": {
+                "properties": {
+                  "isActive": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "MODEL_CATEGORY_DEACTIVATED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "action": {
+                "const": "MODEL_CATEGORY_DEACTIVATED"
+              },
+              "before": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Snapshot"
+                  },
+                  {
+                    "properties": {
+                      "isActive": {
+                        "const": true
+                      }
+                    }
+                  }
+                ]
+              },
+              "after": {
+                "properties": {
+                  "isActive": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "after": {
+                "properties": {
+                  "name": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "entity": {
+                "properties": {
+                  "display": {
+                    "type": "null"
+                  },
+                  "displayOrigin": {
+                    "const": "UNAVAILABLE"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
