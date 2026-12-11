@@ -5,17 +5,20 @@
     {
       "code": "ADMINISTRACION",
       "name": "Administración",
-      "displayOrder": 1
+      "displayOrder": 1,
+      "description": "Gestión de usuarios, roles, auditoría y estado del sistema."
     },
     {
       "code": "MODELOS",
       "name": "Modelos",
-      "displayOrder": 2
+      "displayOrder": 2,
+      "description": "Gestión de categorías, modelos y moderación de modelos."
     },
     {
       "code": "PREDICCION",
       "name": "Predicción",
-      "displayOrder": 3
+      "displayOrder": 3,
+      "description": "Utilización de modelos publicados para realizar predicciones."
     }
   ],
   "permissions": [
