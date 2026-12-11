@@ -1,0 +1,66 @@
+stateDiagram-v2
+ [*] --> AuthPending
+ AuthPending --> ListLoading: token válido y models.manage
+ AuthPending --> Denied: permiso ausente
+ AuthPending --> AuthError: confianza no disponible
+ AuthError --> AuthPending: reintento explícito
+ ListLoading --> ListReady: resultados vigentes
+ ListLoading --> Empty: sin modelos propios
+ ListLoading --> NoMatches: filtros sin coincidencia
+ ListLoading --> ReadError: fallo de lectura
+ ListReady --> ListLoading: filtros página recarga
+ Empty --> Create: nuevo modelo
+ NoMatches --> ListLoading: limpiar filtros
+ ReadError --> ListLoading: reintentar lectura
+ ListReady --> Create: nuevo modelo
+ ListReady --> DetailLoading: ver o editar ID
+ DetailLoading --> Detail: GET vigente
+ DetailLoading --> ReadError: fallo lectura
+ Detail --> Edit: EDIT permitido y datos vigentes
+ Detail --> Confirm: DELETE o RETIRE permitido
+ ListReady --> Confirm: acción disponible
+ Create --> Sending: POST válido
+ Edit --> Sending: PATCH campos modificados
+ Confirm --> Sending: confirmar DELETE o retiro
+ Create --> ListReady: cancelar con protección de cambios
+ Edit --> Detail: cancelar con protección de cambios
+ Confirm --> ListReady: cancelar sin escritura
+ Sending --> Rejected: rechazo confirmado
+ Rejected --> Edit: corregir PATCH tras revisar estado
+ Rejected --> Create: corregir alta
+ Rejected --> ListLoading: revisar elegibilidad
+ Sending --> Confirmed: 201 ModelCreated / 200 ModelDetail o ModelRetired / 204
+ Sending --> Uncertain: red timeout abort respuesta no concluyente
+ Confirmed --> Reloading: GET listado o detalle
+ Reloading --> ListReady: lista vigente
+ Reloading --> Detail: detalle vigente
+ Reloading --> ConfirmedStale: recarga fallida
+ ConfirmedStale --> Reloading: reintentar solo lectura
+ Uncertain --> Checking: consultar estado actual explícitamente
+ Checking --> Reviewing: lectura confirmada
+ Checking --> Uncertain: lectura fallida
+ Reviewing --> Create: nueva intención consciente alta
+ Reviewing --> Edit: nueva intención consciente edición
+ Reviewing --> Confirm: nueva intención consciente operación destructiva
+ Reviewing --> ListLoading: abandonar intención
+ Denied --> AuthPending: autorización recuperada
+ note right of ListLoading
+   Filtros AND y paginación servidor; reset página 1.
+   Debounce candidato 300 ms; cancelar lecturas obsoletas.
+   Descartar respuestas por generación de consulta y sesión.
+ end note
+ note right of Sending
+   Sin optimismo, doble envío ni replay automático.
+   Sin Idempotency-Key. Abort no demuestra rollback.
+   Logout, cambio de actor o pérdida de permiso desde cualquier estado:
+   limpiar datos, invalidar respuestas y volver a AuthPending o Denied.
+ end note
+ note right of Confirmed
+   ModelCreated y ModelRetired no sustituyen ModelDetail.
+   204 sin parseo JSON; conservar éxito aunque falle recarga.
+ end note
+ note right of Reviewing
+   Estado observado no demuestra causalidad.
+   Alta incierta: buscar entre modelos propios; resto GET por ID.
+   No admin/operations. No inferir rollback de un 404.
+ end note

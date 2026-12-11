@@ -1,0 +1,55 @@
+sequenceDiagram
+ actor U as Propietario
+ participant H as API pública / tpp_security
+ participant D as EDH-79 dominio
+ participant V as Integración futura de versiones
+ participant DB as appdb
+ U->>U: Confirmación explícita de impacto
+ U->>H: DELETE models/id sin body o POST retirement con objeto vacío
+ H->>H: Bearer JWT, models.manage, validar solicitud y trace W3C
+ H->>D: Principal confiable y operación de propietario
+ D->>DB: Prelectura propia de categoría actual
+ D->>DB: BEGIN READ COMMITTED, lock categoría, lock modelo
+ D->>DB: Releer propiedad, estado, historial y categoría
+ alt Conjunto cambió
+  D->>DB: ROLLBACK completo, reintento EDH-71 acotado
+ else Ajeno/inexistente o no elegible
+  D->>DB: ROLLBACK
+  D-->>H: 404 MODEL_NOT_FOUND o 409 según operación
+  H-->>U: ErrorResponse I02 y traza
+ else Dependencias reales no disponibles
+  D->>DB: ROLLBACK, no asumir versiones vacías
+  D-->>H: Indisponibilidad segura, gate cerrado
+  H-->>U: No éxito
+ else Elegible e integración disponible
+  D->>V: Descubrir versiones bajo lock modelo, misma unidad transaccional
+  V->>DB: Lock versiones UUID ascendente, luego dependencias según owner
+  D->>DB: Revalidar invariantes y capturar snapshot anterior
+  alt DELETE BORRADOR nunca publicado y sin versiones históricas
+   D->>V: Eliminar borradores y dependencias autorizadas explícitamente
+   V->>DB: Persistir obligaciones durables de limpieza según contrato futuro
+   D->>DB: DELETE modelo, CASCADE tags/colaboradores; FK versiones RESTRICT
+   D->>DB: INSERT MODEL_DELETED con snapshot y referencias reales
+  else Retiro PUBLICADO
+   D->>V: Retirar PUBLICADAS, preservar RETIRADAS, borrar BORRADOR
+   V->>DB: Nulificar recomendada y persistir obligaciones de limpieza futuras
+   D->>DB: Modelo RETIRADO, retired_at y updated_at, actor; preservar nombre/owner/historia
+   D->>DB: INSERT MODEL_RETIRED OWNER y referencias reales
+  end
+  alt Error previo al commit
+   D->>DB: ROLLBACK integral
+   Note over D,DB: Retry sólo EDH-71 tras rollback confirmado
+  else Confirmado
+   D->>DB: COMMIT único controlado por invocante
+   D-->>H: 204 sin cuerpo o 200 ModelRetired
+   H-->>U: Éxito y X-Trace-Id
+  else Commit incierto
+   Note over D,H: No reintentar escritura ni declarar rollback
+   H-->>U: Resultado no confirmable si respuesta posible
+  end
+ end
+ Note over D,V: RetireModel compartido futuro EDH-154; models.moderate y motivo obligatorio separados; sin commit auxiliar.
+ Note over D,V: Si publicación gana, retiro incluye nueva versión; si retiro gana, publicación rechazada. DELETE vs primera publicación revalida historia.
+ Note over D,V: No I/O HTTP/MinIO/RabbitMQ bajo locks; limpieza diferida EDH-87/89, sólo sin referencias y nunca publicados.
+ Note over D,V: Inferencias aceptadas preservadas; EDH-112 certificará precedencia durable. No cancelar ejecuciones.
+ Note over D,DB: Outbox común, un evento de modelo por operación efectiva; no duplicar eventos desde moderación.

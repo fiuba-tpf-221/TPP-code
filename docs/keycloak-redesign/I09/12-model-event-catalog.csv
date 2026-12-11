@@ -1,0 +1,5 @@
+eventType,action,entityType,producer,source,schemaVersion,label,owner,before,after
+MODEL_CREATED,MODEL_CREATED,MODEL,model-catalog,PLATFORM,1,Alta de modelo,EDH-78,null,BORRADOR
+MODEL_UPDATED,MODEL_UPDATED,MODEL,model-catalog,PLATFORM,1,Modificación de modelo,EDH-78,snapshot,snapshot
+MODEL_DELETED,MODEL_DELETED,MODEL,model-catalog,PLATFORM,1,Eliminación de modelo,EDH-79,BORRADOR,null
+MODEL_RETIRED,MODEL_RETIRED,MODEL,model-catalog,PLATFORM,1,Retiro de modelo,EDH-79,PUBLICADO,RETIRADO

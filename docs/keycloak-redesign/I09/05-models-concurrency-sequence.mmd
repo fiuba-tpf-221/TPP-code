@@ -1,0 +1,50 @@
+sequenceDiagram
+ participant A as Operación A
+ participant B as Operación B
+ participant DB as appdb
+ Note over A,DB: EDH-71/I08 A05 prevalece. READ COMMITTED, una conexión, commit único.
+ alt Cambio categoría concurrente
+  A->>DB: Prelectura propia C1 y destino C2
+  B->>DB: Prelectura propia C1 y destino C3
+  A->>DB: BEGIN, lock C1/C2 deduplicados UUID ascendente secuencial
+  A->>DB: Lock modelo, releer propietario estado categoría
+  B->>DB: BEGIN, solicitar locks C1/C3 en orden (espera)
+  A->>DB: Validar C2 activa, mutar y Outbox, COMMIT
+  B->>DB: Lock modelo, releer C2
+  B->>DB: ROLLBACK completo, conjunto cambió
+  Note over B: Reintento consume presupuesto, nunca lock adicional después de modelo
+  B->>DB: Nueva prelectura, BEGIN, locks C2/C3 ordenados, modelo
+  B->>DB: Revalidar, si válido mutar y Outbox, COMMIT
+ else Inactivación gana frente a alta o cambio
+  B->>DB: Lock categoría, EXISTS PUBLICADO en sentencia posterior
+  B->>DB: Sin PUBLICADO, inactivar y Outbox, COMMIT
+  A->>DB: Lock destino y modelo si existe, revalidar activa
+  A->>DB: ROLLBACK, CATEGORY_INACTIVE
+ else Alta BORRADOR gana
+  A->>DB: Lock categoría activa, insertar BORRADOR y Outbox, COMMIT
+  B->>DB: Lock categoría, EXISTS PUBLICADO falso si no hay otros publicados
+  B->>DB: Inactivar y Outbox, COMMIT
+  Note over A,DB: BORRADOR conserva asociación histórica
+ else Cambio PUBLICADO gana
+  A->>DB: Locks origen/destino y modelo, destino activo, mutación y Outbox, COMMIT
+  B->>DB: Lock destino, EXISTS PUBLICADO verdadero en sentencia posterior
+  B->>DB: ROLLBACK, CATEGORY_IN_USE
+ else Cambio BORRADOR gana
+  A->>DB: Locks origen/destino y modelo, destino activo, mutación y Outbox, COMMIT
+  B->>DB: Lock destino, si no hay PUBLICADO inactivar y Outbox, COMMIT
+ else Publicación gana (EDH-88 futura)
+  A->>DB: Lock categoría activa, modelo, versión; publicar y Outbox, COMMIT
+  B->>DB: Lock categoría, EXISTS PUBLICADO verdadero
+  B->>DB: ROLLBACK, CATEGORY_IN_USE
+ else Inactivación gana frente a publicación (EDH-88 futura)
+  B->>DB: Lock categoría, si no hay PUBLICADO inactivar y Outbox, COMMIT
+  A->>DB: Lock categoría, modelo, versión, revalidar
+  A->>DB: ROLLBACK, rechazar publicación por categoría inactiva
+ end
+ Note over A,DB: T-12/T-15: PUBLICADO bloquea inactivación aun sin versiones PUBLICADAS; toda publicación requiere activa.
+ Note over A,DB: PATCH sin categoryId bloquea sólo modelo; si lo incluye, origen/destino incluso si igual.
+ Note over A,DB: DELETE/retiro bloquean categoría actual, modelo, versiones UUID ascendente, luego dependencias.
+ Note over A,DB: Máximo 3 intentos totales: 40P01/40001/55P03 o cambio conjunto tras rollback confirmado.
+ Note over A,DB: lock_timeout candidato 5 s por adquisición; backoff 50/100 ms + jitter acotado fuera de tx.
+ Note over A,DB: Agotamiento conocido 409 RESOURCE_BUSY; no retry 23505 funcional, 4xx, SQL no clasificado, commit incierto.
+ Note over A,DB: Sin I/O externo bajo locks. Pruebas con conexiones reales y barreras en ambos órdenes.

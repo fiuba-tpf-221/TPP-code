@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "I09 A08 — Envelope común extendido",
+  "description": "Registro cerrado de 16 tipos de plataforma; eventos nativos Keycloak no pasan por Outbox. Preserva variantes I06/I08; no habilita nuevas variantes administrativas.",
+  "oneOf": [
+    {
+      "allOf": [
+        {
+          "$ref": "../I08/07-audit-event-envelope.schema.json"
+        },
+        {
+          "properties": {
+            "eventType": {
+              "enum": [
+                "USUARIO_ALTA",
+                "USUARIO_MODIFICACION",
+                "USUARIO_BAJA",
+                "USUARIO_REACTIVACION",
+                "USUARIO_PASSWORD_TEMPORAL",
+                "ROL_ALTA",
+                "ROL_MODIFICACION",
+                "ROL_ELIMINACION",
+                "MODEL_CATEGORY_CREATED",
+                "MODEL_CATEGORY_UPDATED",
+                "MODEL_CATEGORY_ACTIVATED",
+                "MODEL_CATEGORY_DEACTIVATED"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "eventType": {
+                "enum": [
+                  "USUARIO_ALTA",
+                  "USUARIO_MODIFICACION",
+                  "USUARIO_BAJA",
+                  "USUARIO_REACTIVACION",
+                  "USUARIO_PASSWORD_TEMPORAL",
+                  "ROL_ALTA",
+                  "ROL_MODIFICACION",
+                  "ROL_ELIMINACION"
+                ]
+              }
+            }
+          },
+          "then": {
+            "$ref": "../I06/04-administrative-events.schema.json"
+          }
+        }
+      ]
+    },
+    {
+      "$ref": "./09-model-events.schema.json"
+    }
+  ]
+}

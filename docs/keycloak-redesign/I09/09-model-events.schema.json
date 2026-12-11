@@ -1,0 +1,958 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "I09 A09 — Eventos de modelos, variante OWNER",
+  "description": "Contrato estructural. Validar invariantes entre valores, identidad exacta, referencias y sanitización antes de emitir y al consumir cuando observable. Ver control LEEME. ADMINISTRATIVE no habilitado en I09.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "eventType": {
+      "enum": [
+        "MODEL_CREATED",
+        "MODEL_UPDATED",
+        "MODEL_DELETED",
+        "MODEL_RETIRED"
+      ]
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "producer": {
+      "const": "model-catalog"
+    },
+    "operationId": {
+      "type": "null"
+    },
+    "traceId": {
+      "type": "string",
+      "pattern": "^(?!0{32}$)[0-9a-f]{32}$"
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "actor": {
+          "$ref": "#/$defs/Actor"
+        },
+        "affectedUser": {
+          "type": "null"
+        },
+        "entity": {
+          "$ref": "#/$defs/Entity"
+        },
+        "action": {
+          "enum": [
+            "MODEL_CREATED",
+            "MODEL_UPDATED",
+            "MODEL_DELETED",
+            "MODEL_RETIRED"
+          ]
+        },
+        "result": {
+          "const": "SUCCESS"
+        },
+        "reason": {
+          "type": "null"
+        },
+        "before": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Snapshot"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "after": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Snapshot"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "references": {
+          "$ref": "#/$defs/References"
+        }
+      },
+      "required": [
+        "actor",
+        "affectedUser",
+        "entity",
+        "action",
+        "result",
+        "reason",
+        "before",
+        "after",
+        "references"
+      ]
+    }
+  },
+  "required": [
+    "eventId",
+    "eventType",
+    "schemaVersion",
+    "occurredAt",
+    "producer",
+    "operationId",
+    "traceId",
+    "payload"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "MODEL_CREATED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "action": {
+                "const": "MODEL_CREATED"
+              },
+              "before": {
+                "type": "null"
+              },
+              "after": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Snapshot"
+                  },
+                  {
+                    "properties": {
+                      "status": {
+                        "const": "BORRADOR"
+                      }
+                    }
+                  }
+                ]
+              },
+              "references": {
+                "$ref": "#/$defs/OrdinaryReferences"
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "after": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "entity": {
+                      "properties": {
+                        "display": {
+                          "type": "null"
+                        },
+                        "displayOrigin": {
+                          "const": "UNAVAILABLE"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "MODEL_UPDATED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "action": {
+                "const": "MODEL_UPDATED"
+              },
+              "before": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Snapshot"
+                  },
+                  {
+                    "properties": {
+                      "status": {
+                        "enum": [
+                          "BORRADOR",
+                          "PUBLICADO"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "after": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Snapshot"
+                  },
+                  {
+                    "properties": {
+                      "status": {
+                        "enum": [
+                          "BORRADOR",
+                          "PUBLICADO"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "references": {
+                "$ref": "#/$defs/OrdinaryReferences"
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "after": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "entity": {
+                      "properties": {
+                        "display": {
+                          "type": "null"
+                        },
+                        "displayOrigin": {
+                          "const": "UNAVAILABLE"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "MODEL_DELETED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "action": {
+                "const": "MODEL_DELETED"
+              },
+              "before": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Snapshot"
+                  },
+                  {
+                    "properties": {
+                      "status": {
+                        "const": "BORRADOR"
+                      }
+                    }
+                  }
+                ]
+              },
+              "after": {
+                "type": "null"
+              },
+              "references": {
+                "$ref": "#/$defs/DeleteReferences"
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "before": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "entity": {
+                      "properties": {
+                        "display": {
+                          "type": "null"
+                        },
+                        "displayOrigin": {
+                          "const": "UNAVAILABLE"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "MODEL_RETIRED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "action": {
+                "const": "MODEL_RETIRED"
+              },
+              "before": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Snapshot"
+                  },
+                  {
+                    "properties": {
+                      "status": {
+                        "const": "PUBLICADO"
+                      }
+                    }
+                  }
+                ]
+              },
+              "after": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Snapshot"
+                  },
+                  {
+                    "properties": {
+                      "status": {
+                        "const": "RETIRADO"
+                      }
+                    }
+                  }
+                ]
+              },
+              "references": {
+                "$ref": "#/$defs/RetireReferences"
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "after": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "entity": {
+                      "properties": {
+                        "display": {
+                          "type": "null"
+                        },
+                        "displayOrigin": {
+                          "const": "UNAVAILABLE"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "Redacted": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "redacted": {
+          "const": true
+        }
+      },
+      "required": [
+        "redacted"
+      ]
+    },
+    "Actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "USER"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "display": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "displayOrigin": {
+          "enum": [
+            "HISTORICAL",
+            "UNAVAILABLE"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "display",
+        "displayOrigin"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "displayOrigin": {
+                "const": "UNAVAILABLE"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "display": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "displayOrigin": {
+                "const": "HISTORICAL"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "display": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Entity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "MODEL"
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "display": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "displayOrigin": {
+          "enum": [
+            "HISTORICAL",
+            "UNAVAILABLE"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "display",
+        "displayOrigin"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "displayOrigin": {
+                "const": "UNAVAILABLE"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "display": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "displayOrigin": {
+                "const": "HISTORICAL"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "display": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "CategoryReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "display": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "displayOrigin": {
+          "enum": [
+            "HISTORICAL",
+            "UNAVAILABLE"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "display",
+        "displayOrigin"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "displayOrigin": {
+                "const": "UNAVAILABLE"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "display": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "displayOrigin": {
+                "const": "HISTORICAL"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "display": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 150,
+              "pattern": "^[^\t\n\u000b\f\r                  　](?:[\\s\\S]*[^\t\n\u000b\f\r                  　])?$"
+            },
+            {
+              "$ref": "#/$defs/Redacted"
+            }
+          ]
+        },
+        "shortDescription": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "pattern": "^[^\t\n\u000b\f\r                  　](?:[\\s\\S]*[^\t\n\u000b\f\r                  　])?$"
+            },
+            {
+              "$ref": "#/$defs/Redacted"
+            }
+          ]
+        },
+        "detailedDescription": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 10000,
+              "pattern": "^[^\t\n\u000b\f\r                  　](?:[\\s\\S]*[^\t\n\u000b\f\r                  　])?$"
+            },
+            {
+              "$ref": "#/$defs/Redacted"
+            }
+          ]
+        },
+        "documentation": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20000,
+              "pattern": "^[^\t\n\u000b\f\r                  　](?:[\\s\\S]*[^\t\n\u000b\f\r                  　])?$"
+            },
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/Redacted"
+            }
+          ]
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "categoryId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "status": {
+          "enum": [
+            "BORRADOR",
+            "PUBLICADO",
+            "RETIRADO"
+          ]
+        },
+        "collaborators": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 150,
+                "pattern": "^[^\t\n\u000b\f\r                  　](?:[\\s\\S]*[^\t\n\u000b\f\r                  　])?$"
+              },
+              {
+                "$ref": "#/$defs/Redacted"
+              }
+            ]
+          },
+          "maxItems": 50
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^[^\t\n\u000b\f\r                  　](?:[\\s\\S]*[^\t\n\u000b\f\r                  　])?$"
+              },
+              {
+                "$ref": "#/$defs/Redacted"
+              }
+            ]
+          },
+          "maxItems": 50
+        },
+        "firstPublishedAt": {
+          "oneOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "retiredAt": {
+          "oneOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "shortDescription",
+        "detailedDescription",
+        "documentation",
+        "ownerId",
+        "categoryId",
+        "status",
+        "collaborators",
+        "tags",
+        "firstPublishedAt",
+        "retiredAt"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "BORRADOR"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "firstPublishedAt": {
+                "type": "null"
+              },
+              "retiredAt": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "PUBLICADO"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "firstPublishedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "retiredAt": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "RETIRADO"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "firstPublishedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "retiredAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "OrdinaryReferences": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "categories": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CategoryReference"
+          },
+          "minItems": 1,
+          "maxItems": 2
+        }
+      },
+      "required": [
+        "categories"
+      ]
+    },
+    "DeleteReferences": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "categories": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CategoryReference"
+          },
+          "minItems": 1,
+          "maxItems": 2
+        },
+        "deletedDraftVersionIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "categories",
+        "deletedDraftVersionIds"
+      ]
+    },
+    "RetireReferences": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "categories": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CategoryReference"
+          },
+          "minItems": 1,
+          "maxItems": 2
+        },
+        "deletedDraftVersionIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "uniqueItems": true
+        },
+        "retiredVersionIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "uniqueItems": true
+        },
+        "retirementOrigin": {
+          "const": "OWNER"
+        }
+      },
+      "required": [
+        "categories",
+        "deletedDraftVersionIds",
+        "retiredVersionIds",
+        "retirementOrigin"
+      ]
+    },
+    "References": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/OrdinaryReferences"
+        },
+        {
+          "$ref": "#/$defs/DeleteReferences"
+        },
+        {
+          "$ref": "#/$defs/RetireReferences"
+        }
+      ]
+    }
+  }
+}

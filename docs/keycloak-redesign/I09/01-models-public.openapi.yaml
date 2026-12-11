@@ -1,0 +1,869 @@
+openapi: 3.1.0
+info:
+  title: I09 A01 — Gestión de modelos propios
+  version: 2.0.0
+  description: Candidato R08-A.1. Siete operaciones públicas; backend modular, principal
+    local inmutable, I02/I05. Sin cookie, sesión propia, touch, contexto BFF ni replay
+    durable. No exponer interfaces internas. Validar autenticación y permiso antes
+    del acceso a recursos; ajeno e inexistente indistinguibles. Rechazar JSON con
+    claves duplicadas antes de deserializar, query escalar repetida o desconocida,
+    UUID inválido, boolean distinto de true/false y valores de paginación inválidos;
+    evitar overflow OFFSET. X-Trace-Id W3C obligatorio incluso en 204 y errores.
+tags:
+- name: Models
+  description: Gestión de modelos propios
+paths:
+  /models/mine:
+    get:
+      operationId: listMyModels
+      summary: Listado paginado de modelos propios
+      description: Sólo owner_id=sub exacto. Filtros AND; name trim Unicode, vacío
+        sin filtro, LIKE literal con escape de %, _ y escape; lower y collation I08.
+        Orden fijo updated_at DESC,id ASC. COUNT y SELECT en misma transacción READ
+        ONLY REPEATABLE READ. Página fuera de rango 200 vacía, totalPages=0 si totalItems=0.
+        Sin snapshot entre solicitudes.
+      parameters:
+      - name: name
+        in: query
+        schema:
+          type: string
+        description: Trim Unicode White_Space; búsqueda parcial literal case-insensitive;
+          vacío equivale a ausencia.
+      - name: categoryId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        schema:
+          $ref: '#/components/schemas/ModelStatus'
+      - $ref: ../I02/01-security-common.openapi.yaml#/components/parameters/Page
+      - $ref: ../I02/01-security-common.openapi.yaml#/components/parameters/PageSize
+      responses:
+        '200':
+          description: Resultado confirmado
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelPage'
+        '400':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InvalidRequest
+        '401':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Forbidden
+        '500':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InternalError
+        '503':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/ServiceUnavailable
+      tags:
+      - Models
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - models.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: Principal autenticado; propietario exacto cuando exista
+        modelo; selector sólo permiso.
+  /models/categories:
+    get:
+      operationId: listModelSelectionCategories
+      summary: Categorías para gestión de modelos
+      description: models.manage, no categories.manage. includeInactive=false selector
+        activo, true filtro histórico; orden lower(name COLLATE model_catalog.category_name_ci),
+        id ASC. No autorización definitiva para escribir.
+      parameters:
+      - name: includeInactive
+        in: query
+        schema:
+          type: boolean
+          default: false
+      responses:
+        '200':
+          description: Resultado confirmado
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryOptions'
+        '400':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InvalidRequest
+        '401':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Forbidden
+        '500':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InternalError
+        '503':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/ServiceUnavailable
+      tags:
+      - Models
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - models.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: Principal autenticado; propietario exacto cuando exista
+        modelo; selector sólo permiso.
+  /models:
+    post:
+      operationId: createModel
+      summary: Crear modelo BORRADOR propio
+      description: Alta BORRADOR; owner/actores desde principal, categoría activa
+        bajo lock, colecciones omitidas vacías, documentación omitida null. Mutación
+        y MODEL_CREATED mismo commit. Location público relativo al origen. Sin Idempotency-Key.
+        Escritura READ COMMITTED; EDH-71, máximo tres intentos totales tras rollback
+        confirmado; sin llamadas externas bajo locks, sin replay ante commit incierto.
+        Gate de auditoría compatible antes de habilitar.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModelCreateRequest'
+      responses:
+        '201':
+          description: Resultado confirmado
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+            Location:
+              required: true
+              schema:
+                type: string
+                format: uri-reference
+                pattern: ^/api/v1/models/[0-9a-fA-F-]{36}$
+              description: Ruta pública del modelo creado, relativa al origen.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelCreated'
+        '400':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InvalidRequest
+        '401':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Forbidden
+        '500':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InternalError
+        '503':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/ServiceUnavailable
+        '404':
+          description: CATEGORY_NOT_FOUND
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                CATEGORY_NOT_FOUND:
+                  value:
+                    code: CATEGORY_NOT_FOUND
+                    message: 'Solicitud no completada: CATEGORY_NOT_FOUND'
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '409':
+          description: MODEL_NAME_EXISTS / CATEGORY_INACTIVE / RESOURCE_BUSY
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                MODEL_NAME_EXISTS:
+                  value:
+                    code: MODEL_NAME_EXISTS
+                    message: 'Solicitud no completada: MODEL_NAME_EXISTS'
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                CATEGORY_INACTIVE:
+                  value:
+                    code: CATEGORY_INACTIVE
+                    message: 'Solicitud no completada: CATEGORY_INACTIVE'
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                RESOURCE_BUSY:
+                  value:
+                    code: RESOURCE_BUSY
+                    message: 'Solicitud no completada: RESOURCE_BUSY'
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+      tags:
+      - Models
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - models.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: Principal autenticado; propietario exacto cuando exista
+        modelo; selector sólo permiso.
+  /models/{id}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: UUID de modelo propio; malformado 400.
+    get:
+      operationId: getMyModel
+      summary: Detalle de modelo propio
+      description: Modelo propio; detalle y colecciones en snapshot READ ONLY REPEATABLE
+        READ. Colecciones ordenadas determinísticamente por lower según collation
+        I08 y desempate id. Ajeno o inexistente 404.
+      responses:
+        '200':
+          description: Resultado confirmado
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelDetail'
+        '400':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InvalidRequest
+        '401':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Forbidden
+        '500':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InternalError
+        '503':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/ServiceUnavailable
+        '404':
+          description: MODEL_NOT_FOUND
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                MODEL_NOT_FOUND:
+                  value:
+                    code: MODEL_NOT_FOUND
+                    message: 'Solicitud no completada: MODEL_NOT_FOUND'
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+      tags:
+      - Models
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - models.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: Principal autenticado; propietario exacto cuando exista
+        modelo; selector sólo permiso.
+    patch:
+      operationId: patchMyModel
+      summary: Editar modelo propio
+      description: 'PATCH estricto: al menos un campo conocido; omisión conserva,
+        listas reemplazo completo, null sólo documentación. BORRADOR permite nombre;
+        PUBLICADO rechaza presencia de name incluso idéntico; RETIRADO rechaza toda
+        edición. Nueva categoría activa; BORRADOR puede conservar inactiva actual.
+        Comparación de textos exacta tras trim; colecciones equivalentes sin orden/case
+        conservan valores originales. No-op 200 sin timestamp ni evento. Último commit
+        válido por campos enviados; sin ETag. Revalidar bajo locks EDH-71. Escritura
+        READ COMMITTED; EDH-71, máximo tres intentos totales tras rollback confirmado;
+        sin llamadas externas bajo locks, sin replay ante commit incierto. Gate de
+        auditoría compatible antes de habilitar.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModelPatchRequest'
+      responses:
+        '200':
+          description: Resultado confirmado
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelDetail'
+        '400':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InvalidRequest
+        '401':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Forbidden
+        '500':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InternalError
+        '503':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/ServiceUnavailable
+        '404':
+          description: MODEL_NOT_FOUND / CATEGORY_NOT_FOUND
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                MODEL_NOT_FOUND:
+                  value:
+                    code: MODEL_NOT_FOUND
+                    message: 'Solicitud no completada: MODEL_NOT_FOUND'
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                CATEGORY_NOT_FOUND:
+                  value:
+                    code: CATEGORY_NOT_FOUND
+                    message: 'Solicitud no completada: CATEGORY_NOT_FOUND'
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '409':
+          description: MODEL_NAME_EXISTS / CATEGORY_INACTIVE / MODEL_CANNOT_BE_UPDATED
+            / RESOURCE_BUSY
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                MODEL_NAME_EXISTS:
+                  value:
+                    code: MODEL_NAME_EXISTS
+                    message: 'Solicitud no completada: MODEL_NAME_EXISTS'
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                CATEGORY_INACTIVE:
+                  value:
+                    code: CATEGORY_INACTIVE
+                    message: 'Solicitud no completada: CATEGORY_INACTIVE'
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                MODEL_CANNOT_BE_UPDATED:
+                  value:
+                    code: MODEL_CANNOT_BE_UPDATED
+                    message: 'Solicitud no completada: MODEL_CANNOT_BE_UPDATED'
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                RESOURCE_BUSY:
+                  value:
+                    code: RESOURCE_BUSY
+                    message: 'Solicitud no completada: RESOURCE_BUSY'
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+      tags:
+      - Models
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - models.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: Principal autenticado; propietario exacto cuando exista
+        modelo; selector sólo permiso.
+    delete:
+      operationId: deleteMyDraftModel
+      summary: Eliminar borrador nunca publicado
+      description: Sin cuerpo. Sólo BORRADOR nunca publicado y sin versiones PUBLICADAS/RETIRADAS
+        históricas. Eliminar explícitamente borradores y dependencias autorizadas,
+        luego modelo; CASCADE colecciones; MODEL_DELETED mismo commit. No habilitar
+        sin persistencia real de versiones. Segunda solicitud 404. Escritura READ
+        COMMITTED; EDH-71, máximo tres intentos totales tras rollback confirmado;
+        sin llamadas externas bajo locks, sin replay ante commit incierto. Gate de
+        auditoría compatible antes de habilitar.
+      responses:
+        '204':
+          description: Resultado confirmado
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InvalidRequest
+        '401':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Forbidden
+        '500':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InternalError
+        '503':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/ServiceUnavailable
+        '404':
+          description: MODEL_NOT_FOUND
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                MODEL_NOT_FOUND:
+                  value:
+                    code: MODEL_NOT_FOUND
+                    message: 'Solicitud no completada: MODEL_NOT_FOUND'
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '409':
+          description: MODEL_CANNOT_BE_DELETED / RESOURCE_BUSY
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                MODEL_CANNOT_BE_DELETED:
+                  value:
+                    code: MODEL_CANNOT_BE_DELETED
+                    message: 'Solicitud no completada: MODEL_CANNOT_BE_DELETED'
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                RESOURCE_BUSY:
+                  value:
+                    code: RESOURCE_BUSY
+                    message: 'Solicitud no completada: RESOURCE_BUSY'
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+      tags:
+      - Models
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - models.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: Principal autenticado; propietario exacto cuando exista
+        modelo; selector sólo permiso.
+  /models/{id}/retirement:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: UUID de modelo propio; malformado 400.
+    post:
+      operationId: retireMyModel
+      summary: Retirar modelo PUBLICADO propio
+      description: Objeto vacío obligatorio. Sólo PUBLICADO propio; RetireModel compartido,
+        versiones PUBLICADAS a RETIRADA, eliminar BORRADOR, recomendada null, preservar
+        histórico e inferencias aceptadas. Sin motivo administrativo. No habilitar
+        sin integración real. Repetición 409. MODEL_RETIRED mismo commit. Escritura
+        READ COMMITTED; EDH-71, máximo tres intentos totales tras rollback confirmado;
+        sin llamadas externas bajo locks, sin replay ante commit incierto. Gate de
+        auditoría compatible antes de habilitar.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetirementRequest'
+      responses:
+        '200':
+          description: Resultado confirmado
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelRetired'
+        '400':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InvalidRequest
+        '401':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Forbidden
+        '500':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InternalError
+        '503':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/ServiceUnavailable
+        '404':
+          description: MODEL_NOT_FOUND
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                MODEL_NOT_FOUND:
+                  value:
+                    code: MODEL_NOT_FOUND
+                    message: 'Solicitud no completada: MODEL_NOT_FOUND'
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '409':
+          description: MODEL_CANNOT_BE_RETIRED / RESOURCE_BUSY
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                MODEL_CANNOT_BE_RETIRED:
+                  value:
+                    code: MODEL_CANNOT_BE_RETIRED
+                    message: 'Solicitud no completada: MODEL_CANNOT_BE_RETIRED'
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                RESOURCE_BUSY:
+                  value:
+                    code: RESOURCE_BUSY
+                    message: 'Solicitud no completada: RESOURCE_BUSY'
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+      tags:
+      - Models
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - models.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: Principal autenticado; propietario exacto cuando exista
+        modelo; selector sólo permiso.
+components:
+  schemas:
+    ModelStatus:
+      type: string
+      enum:
+      - BORRADOR
+      - PUBLICADO
+      - RETIRADO
+    CategoryLite:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - name
+      - isActive
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        isActive:
+          type: boolean
+    ErrorResponse:
+      $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+    ModelCreateRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - name
+      - shortDescription
+      - detailedDescription
+      - categoryId
+      properties:
+        name:
+          type: string
+          description: Trim Unicode White_Space I08/R03; máximo 150 caracteres después
+            del trim. No vacío ni null.
+          x-post-trim-maxLength: 150
+        shortDescription:
+          type: string
+          description: Trim Unicode White_Space I08/R03; máximo 500 caracteres después
+            del trim. No vacío ni null.
+          x-post-trim-maxLength: 500
+        detailedDescription:
+          type: string
+          description: Trim Unicode White_Space I08/R03; máximo 10000 caracteres después
+            del trim. No vacío ni null.
+          x-post-trim-maxLength: 10000
+        documentation:
+          type:
+          - string
+          - 'null'
+          description: Trim Unicode White_Space I08/R03; máximo 20000 caracteres después
+            del trim. Vacío o null se normaliza a null.
+          x-post-trim-maxLength: 20000
+        categoryId:
+          type: string
+          format: uuid
+        collaborators:
+          type: array
+          maxItems: 50
+          items:
+            type: string
+            description: Trim Unicode White_Space; 1..150 caracteres después del trim.
+            x-post-trim-maxLength: 150
+          description: Validar array, strings, trim, contenido/longitud, duplicados
+            case-insensitive según collation I08 y máximo 50. Rechazar 400, no deduplicar.
+            Omitido conserva en PATCH; [] limpia; alta omitida = [].
+        tags:
+          type: array
+          maxItems: 50
+          items:
+            type: string
+            description: Trim Unicode White_Space; 1..100 caracteres después del trim.
+            x-post-trim-maxLength: 100
+          description: Validar array, strings, trim, contenido/longitud, duplicados
+            case-insensitive según collation I08 y máximo 50. Rechazar 400, no deduplicar.
+            Omitido conserva en PATCH; [] limpia; alta omitida = [].
+    ModelPatchRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          description: Trim Unicode White_Space I08/R03; máximo 150 caracteres después
+            del trim. No vacío ni null.
+          x-post-trim-maxLength: 150
+        shortDescription:
+          type: string
+          description: Trim Unicode White_Space I08/R03; máximo 500 caracteres después
+            del trim. No vacío ni null.
+          x-post-trim-maxLength: 500
+        detailedDescription:
+          type: string
+          description: Trim Unicode White_Space I08/R03; máximo 10000 caracteres después
+            del trim. No vacío ni null.
+          x-post-trim-maxLength: 10000
+        documentation:
+          type:
+          - string
+          - 'null'
+          description: Trim Unicode White_Space I08/R03; máximo 20000 caracteres después
+            del trim. Vacío o null se normaliza a null.
+          x-post-trim-maxLength: 20000
+        categoryId:
+          type: string
+          format: uuid
+        collaborators:
+          type: array
+          maxItems: 50
+          items:
+            type: string
+            description: Trim Unicode White_Space; 1..150 caracteres después del trim.
+            x-post-trim-maxLength: 150
+          description: Validar array, strings, trim, contenido/longitud, duplicados
+            case-insensitive según collation I08 y máximo 50. Rechazar 400, no deduplicar.
+            Omitido conserva en PATCH; [] limpia; alta omitida = [].
+        tags:
+          type: array
+          maxItems: 50
+          items:
+            type: string
+            description: Trim Unicode White_Space; 1..100 caracteres después del trim.
+            x-post-trim-maxLength: 100
+          description: Validar array, strings, trim, contenido/longitud, duplicados
+            case-insensitive según collation I08 y máximo 50. Rechazar 400, no deduplicar.
+            Omitido conserva en PATCH; [] limpia; alta omitida = [].
+    ModelSummary:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - name
+      - shortDescription
+      - category
+      - status
+      - updatedAt
+      - availableActions
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        shortDescription:
+          type: string
+        category:
+          $ref: '#/components/schemas/CategoryLite'
+        status:
+          $ref: '#/components/schemas/ModelStatus'
+        updatedAt:
+          type: string
+          format: date-time
+        availableActions:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            enum:
+            - VIEW
+            - EDIT
+            - DELETE
+            - RETIRE
+          description: BORRADOR VIEW/EDIT/DELETE; PUBLICADO VIEW/EDIT/RETIRE; RETIRADO
+            VIEW. Orientativo; servidor revalida.
+    ModelPage:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - pagination
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelSummary'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+    ModelDetail:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - name
+      - shortDescription
+      - detailedDescription
+      - documentation
+      - ownerId
+      - category
+      - collaborators
+      - tags
+      - status
+      - firstPublishedAt
+      - retiredAt
+      - createdAt
+      - updatedAt
+      - availableActions
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        shortDescription:
+          type: string
+        detailedDescription:
+          type: string
+        documentation:
+          type:
+          - string
+          - 'null'
+        ownerId:
+          type: string
+          minLength: 1
+          description: Subject opaco del issuer único y controlado; comparación exacta,
+            sin normalización.
+        category:
+          $ref: '#/components/schemas/CategoryLite'
+        collaborators:
+          type: array
+          items:
+            type: string
+        tags:
+          type: array
+          items:
+            type: string
+        status:
+          $ref: '#/components/schemas/ModelStatus'
+        firstPublishedAt:
+          oneOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        retiredAt:
+          oneOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        availableActions:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            enum:
+            - VIEW
+            - EDIT
+            - DELETE
+            - RETIRE
+          description: BORRADOR VIEW/EDIT/DELETE; PUBLICADO VIEW/EDIT/RETIRE; RETIRADO
+            VIEW. Orientativo; servidor revalida.
+    ModelCreated:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - name
+      - status
+      - ownerId
+      - categoryId
+      - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        status:
+          const: BORRADOR
+          type: string
+        ownerId:
+          type: string
+          minLength: 1
+          description: Subject opaco del issuer único y controlado; comparación exacta,
+            sin normalización.
+        categoryId:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+    ModelRetired:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - name
+      - status
+      - retiredAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        status:
+          const: RETIRADO
+          type: string
+        retiredAt:
+          type: string
+          format: date-time
+    CategoryOptions:
+      type: array
+      items:
+        $ref: '#/components/schemas/CategoryLite'
+    RetirementRequest:
+      type: object
+      additionalProperties: false
+      maxProperties: 0
+      properties: {}
+    TraceId:
+      $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+    Violation:
+      $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/Violation
+    Pagination:
+      $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/Pagination
+  securitySchemes:
+    bearerAuth:
+      $ref: ../I02/01-security-common.openapi.yaml#/components/securitySchemes/bearerAuth
+  headers:
+    TraceId:
+      $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+servers:
+- url: /api/v1
+security:
+- bearerAuth: []

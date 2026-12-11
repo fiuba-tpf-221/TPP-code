@@ -1,0 +1,62 @@
+sequenceDiagram
+ actor U as Propietario
+ participant HTTP as API pública / tpp_security
+ participant D as Model Catalog
+ participant DB as appdb
+ Note over U,HTTP: Bearer JWT I02, models.manage, trace W3C; sin cookie/touch ni Idempotency-Key
+ U->>HTTP: POST models o PATCH models/id
+ HTTP->>HTTP: Autenticar, autorizar, validar estructura/normalización
+ alt Rechazo previo
+  HTTP-->>U: ErrorResponse I02 y X-Trace-Id
+ else Solicitud válida
+  HTTP->>D: Principal inmutable y DTO
+  opt PATCH con categoryId
+   D->>DB: Prelectura modelo propio, origen/destino
+  end
+  D->>DB: BEGIN READ COMMITTED
+  alt Alta
+   D->>DB: Lock categoría destino, comprobar activa
+  else PATCH
+   opt categoryId presente
+    D->>DB: Locks categorías deduplicadas UUID ascendente secuencial
+   end
+   D->>DB: Lock modelo y releer propietario/estado/historial/categoría
+  end
+  alt Conjunto cambió
+   D->>DB: ROLLBACK, reiniciar con presupuesto EDH-71
+   Note over D,DB: Agotamiento conocido RESOURCE_BUSY
+  else Rechazo funcional
+   D->>DB: ROLLBACK
+   D-->>HTTP: 404 indistinguible o 409 específico
+   HTTP-->>U: ErrorResponse y traza
+  else PATCH no-op válido
+   D->>DB: COMMIT sin mutación ni Outbox
+   D-->>HTTP: ModelDetail 200
+   HTTP-->>U: 200 y traza
+  else Mutación efectiva
+   D->>DB: INSERT modelo BORRADOR o PATCH sólo campos enviados
+   D->>DB: Reemplazar sólo colecciones modificadas, timestamps/actor
+   alt Conflicto índice uq_models_name_ci
+    D->>DB: ROLLBACK
+    D-->>HTTP: 409 MODEL_NAME_EXISTS
+    HTTP-->>U: ErrorResponse y traza
+   else Escritura válida
+    D->>D: Construir snapshot sanitizado y validar variante I09
+    D->>DB: INSERT integration.outbox_event con envelope completo
+    alt Error previo al commit
+     D->>DB: ROLLBACK completo
+     Note over D,DB: Retry sólo EDH-71 tras rollback conocido; no evento del intento revertido
+    else Commit confirmado
+     D->>DB: COMMIT
+     D-->>HTTP: ModelCreated 201 o ModelDetail 200
+     HTTP-->>U: Éxito + traza; Location público obligatorio en 201
+    else Commit no confirmable
+     Note over D,HTTP: No replay ni RESOURCE_BUSY; resultado incierto
+     HTTP-->>U: Error seguro si respuesta posible; consultar estado actual
+    end
+   end
+  end
+ end
+ Note over D,DB: Nombre PUBLICADO presente en PATCH se rechaza incluso idéntico; RETIRADO no editable.
+ Note over D,DB: Colecciones sin orden/case equivalente conservan valores originales. Sin ETag, último commit válido por campo.
+ Note over D,DB: Publicador EDH-35 sólo postcommit. Habilitar mutaciones tras gate de auditoría.

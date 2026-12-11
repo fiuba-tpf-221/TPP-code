@@ -1,0 +1,445 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "I09 A10 — DTO consulta extendido",
+  "description": "Conserva consulta I08/I06, incluida fuente nativa Keycloak. Para eventos plataforma exigir registro de variantes antes de persistir y proyectar.",
+  "oneOf": [
+    {
+      "allOf": [
+        {
+          "$ref": "../I08/09-audit-event.schema.json"
+        },
+        {
+          "not": {
+            "properties": {
+              "eventType": {
+                "enum": [
+                  "MODEL_CREATED",
+                  "MODEL_UPDATED",
+                  "MODEL_DELETED",
+                  "MODEL_RETIRED"
+                ]
+              }
+            },
+            "required": [
+              "eventType"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "eventType": {
+          "enum": [
+            "MODEL_CREATED",
+            "MODEL_UPDATED",
+            "MODEL_DELETED",
+            "MODEL_RETIRED"
+          ]
+        },
+        "schemaVersion": {
+          "const": 1
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operationId": {
+          "type": "null"
+        },
+        "traceId": {
+          "type": "string",
+          "pattern": "^(?!0{32}$)[0-9a-f]{32}$"
+        },
+        "source": {
+          "const": "PLATFORM"
+        },
+        "recordedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "actor": {
+          "$ref": "./09-model-events.schema.json#/$defs/Actor"
+        },
+        "affectedUser": {
+          "type": "null"
+        },
+        "entity": {
+          "$ref": "./09-model-events.schema.json#/$defs/Entity"
+        },
+        "action": {
+          "enum": [
+            "MODEL_CREATED",
+            "MODEL_UPDATED",
+            "MODEL_DELETED",
+            "MODEL_RETIRED"
+          ]
+        },
+        "result": {
+          "const": "SUCCESS"
+        },
+        "reason": {
+          "type": "null"
+        },
+        "before": {
+          "oneOf": [
+            {
+              "$ref": "./09-model-events.schema.json#/$defs/Snapshot"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "after": {
+          "oneOf": [
+            {
+              "$ref": "./09-model-events.schema.json#/$defs/Snapshot"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "references": {
+          "$ref": "./09-model-events.schema.json#/$defs/References"
+        },
+        "detailAvailable": {
+          "const": true
+        }
+      },
+      "required": [
+        "eventId",
+        "eventType",
+        "schemaVersion",
+        "occurredAt",
+        "operationId",
+        "traceId",
+        "source",
+        "recordedAt",
+        "actor",
+        "affectedUser",
+        "entity",
+        "action",
+        "result",
+        "reason",
+        "before",
+        "after",
+        "references",
+        "detailAvailable"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "eventType": {
+                "const": "MODEL_CREATED"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "action": {
+                "const": "MODEL_CREATED"
+              },
+              "before": {
+                "type": "null"
+              },
+              "after": {
+                "allOf": [
+                  {
+                    "$ref": "./09-model-events.schema.json#/$defs/Snapshot"
+                  },
+                  {
+                    "properties": {
+                      "status": {
+                        "const": "BORRADOR"
+                      }
+                    }
+                  }
+                ]
+              },
+              "references": {
+                "$ref": "./09-model-events.schema.json#/$defs/OrdinaryReferences"
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "after": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "entity": {
+                      "properties": {
+                        "display": {
+                          "type": "null"
+                        },
+                        "displayOrigin": {
+                          "const": "UNAVAILABLE"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "eventType": {
+                "const": "MODEL_UPDATED"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "action": {
+                "const": "MODEL_UPDATED"
+              },
+              "before": {
+                "allOf": [
+                  {
+                    "$ref": "./09-model-events.schema.json#/$defs/Snapshot"
+                  },
+                  {
+                    "properties": {
+                      "status": {
+                        "enum": [
+                          "BORRADOR",
+                          "PUBLICADO"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "after": {
+                "allOf": [
+                  {
+                    "$ref": "./09-model-events.schema.json#/$defs/Snapshot"
+                  },
+                  {
+                    "properties": {
+                      "status": {
+                        "enum": [
+                          "BORRADOR",
+                          "PUBLICADO"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "references": {
+                "$ref": "./09-model-events.schema.json#/$defs/OrdinaryReferences"
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "after": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "entity": {
+                      "properties": {
+                        "display": {
+                          "type": "null"
+                        },
+                        "displayOrigin": {
+                          "const": "UNAVAILABLE"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "eventType": {
+                "const": "MODEL_DELETED"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "action": {
+                "const": "MODEL_DELETED"
+              },
+              "before": {
+                "allOf": [
+                  {
+                    "$ref": "./09-model-events.schema.json#/$defs/Snapshot"
+                  },
+                  {
+                    "properties": {
+                      "status": {
+                        "const": "BORRADOR"
+                      }
+                    }
+                  }
+                ]
+              },
+              "after": {
+                "type": "null"
+              },
+              "references": {
+                "$ref": "./09-model-events.schema.json#/$defs/DeleteReferences"
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "before": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "entity": {
+                      "properties": {
+                        "display": {
+                          "type": "null"
+                        },
+                        "displayOrigin": {
+                          "const": "UNAVAILABLE"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "eventType": {
+                "const": "MODEL_RETIRED"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "action": {
+                "const": "MODEL_RETIRED"
+              },
+              "before": {
+                "allOf": [
+                  {
+                    "$ref": "./09-model-events.schema.json#/$defs/Snapshot"
+                  },
+                  {
+                    "properties": {
+                      "status": {
+                        "const": "PUBLICADO"
+                      }
+                    }
+                  }
+                ]
+              },
+              "after": {
+                "allOf": [
+                  {
+                    "$ref": "./09-model-events.schema.json#/$defs/Snapshot"
+                  },
+                  {
+                    "properties": {
+                      "status": {
+                        "const": "RETIRADO"
+                      }
+                    }
+                  }
+                ]
+              },
+              "references": {
+                "$ref": "./09-model-events.schema.json#/$defs/RetireReferences"
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "after": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "entity": {
+                      "properties": {
+                        "display": {
+                          "type": "null"
+                        },
+                        "displayOrigin": {
+                          "const": "UNAVAILABLE"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
