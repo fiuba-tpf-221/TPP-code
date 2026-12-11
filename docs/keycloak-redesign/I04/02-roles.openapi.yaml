@@ -1,0 +1,606 @@
+openapi: 3.1.0
+info:
+  title: EDH-30 — Gestión administrativa de roles
+  version: 2.0.0
+  description: Diseño objetivo conciliado. Keycloak fuente de verdad; EDH-25/38 seguridad; EDH-26 define
+    GET /api/v1/roles/options con users.manage. Registro y replay administrativo según I03/14; validación
+    de integración pendiente.
+servers:
+- url: /
+paths:
+  /api/v1/roles:
+    get:
+      operationId: listRoles
+      summary: Consultar roles
+      description: Solo roles funcionales completos; filtros AND, trim y case-insensitive; máximo configurable
+        1000 candidatos sin truncar. Calcular contadores antes de ordenar y paginar. Por defecto name
+        ASC, desempate id ASC; sin auditoría funcional.
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - roles.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      responses:
+        '200':
+          description: Página de roles
+          headers:
+            X-Trace-Id: &id001
+              $ref: ../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RolePage'
+        '401':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Forbidden
+        '429':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/RateLimitExceeded
+        '500':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InternalError
+        '503':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/ServiceUnavailable
+        '400':
+          $ref: '#/components/responses/QueryInvalid'
+      parameters:
+      - $ref: '#/components/parameters/NameFilter'
+      - $ref: '#/components/parameters/DescriptionFilter'
+      - $ref: ../I02/01-security-common.openapi.yaml#/components/parameters/Page
+      - $ref: ../I02/01-security-common.openapi.yaml#/components/parameters/PageSize
+      - $ref: '#/components/parameters/RoleSortBy'
+      - $ref: ../I02/01-security-common.openapi.yaml#/components/parameters/SortDirection
+    post:
+      operationId: createRole
+      summary: Crear rol
+      description: Normalizar nombre; unicidad case-insensitive incluso contra roles técnicos. Registrar
+        intención durable; crear rol inicialmente no asignable; establecer composiciones permitidas; verificar
+        y habilitar disponibilidad funcional al completar registro y Outbox ROL_ALTA. Replay sin reejecutar.
+        Unicidad por issuer+sub+clave; huella incluye operación y recurso. 409 RESOURCE_BUSY si espera
+        agotada. Ante pérdida de exclusión o escritura incierta, no realizar nuevas escrituras; registrar
+        y reconciliar. Consultar operación por id o clave original; 404 no habilita nueva intención.
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - roles.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      responses:
+        '201':
+          description: Alta confirmada
+          headers:
+            X-Trace-Id: *id001
+            Location:
+              schema:
+                type: string
+              description: /api/v1/roles/{id}
+          content:
+            application/json:
+              schema: &id002
+                $ref: '#/components/schemas/RoleDetail'
+        '200':
+          description: 'Alta anteriormente confirmada: resultado original seguro o confirmación durable'
+          headers:
+            X-Trace-Id: *id001
+          content:
+            application/json:
+              schema: &id003
+                oneOf:
+                - *id002
+                - $ref: '#/components/schemas/AdministrativeOperationReplay'
+        '401':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Forbidden
+        '429':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/RateLimitExceeded
+        '500':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InternalError
+        '503':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/ServiceUnavailable
+        '400':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InvalidRequest
+        '409':
+          $ref: '#/components/responses/CreateConflict'
+      parameters:
+      - $ref: ../I02/01-security-common.openapi.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRoleRequest'
+  /api/v1/roles/{id}:
+    get:
+      operationId: getRole
+      summary: Consultar detalle
+      description: Solo rol funcional; protegido consultable. Verificar composición y contadores; no ocultar
+        inconsistencias.
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - roles.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      responses:
+        '200':
+          description: Detalle
+          headers:
+            X-Trace-Id: *id001
+          content:
+            application/json:
+              schema: *id002
+        '401':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Forbidden
+        '429':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/RateLimitExceeded
+        '500':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InternalError
+        '503':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/ServiceUnavailable
+        '400':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InvalidRequest
+        '404':
+          $ref: '#/components/responses/RoleNotFound'
+      parameters:
+      - &id004
+        $ref: '#/components/parameters/RoleId'
+    put:
+      operationId: updateRole
+      summary: Modificar rol
+      description: Nombre inmutable; ambos campos editables obligatorios. Coordinar por id; rechazar protegido;
+        retirar antes de agregar; verificar estado real; confirmar operación y Outbox ROL_MODIFICACION.
+        Replay no reejecuta. Unicidad por issuer+sub+clave; huella incluye operación y recurso. 409 RESOURCE_BUSY
+        si espera agotada. Ante pérdida de exclusión o escritura incierta, no realizar nuevas escrituras;
+        registrar y reconciliar. Consultar operación por id o clave original; 404 no habilita nueva intención.
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - roles.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      responses:
+        '200':
+          description: Resultado confirmado o replay
+          headers:
+            X-Trace-Id: *id001
+          content:
+            application/json:
+              schema: *id003
+        '401':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Forbidden
+        '429':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/RateLimitExceeded
+        '500':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InternalError
+        '503':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/ServiceUnavailable
+        '400':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InvalidRequest
+        '404':
+          $ref: '#/components/responses/RoleNotFound'
+        '409':
+          $ref: '#/components/responses/UpdateConflict'
+      parameters:
+      - *id004
+      - $ref: ../I02/01-security-common.openapi.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateRoleRequest'
+    delete:
+      operationId: deleteRole
+      summary: Eliminar rol
+      description: Autenticar y autorizar; consultar idempotencia antes de existencia. Bloquear rol y
+        revalidar protección, usuarios incluidos inactivos, grupos y composiciones entrantes. Capturar
+        estado anterior; eliminar por id y verificar; confirmar Outbox ROL_ELIMINACION. Replay completado
+        204 sin cuerpo; nueva clave y rol inexistente 404. Unicidad por issuer+sub+clave; huella incluye
+        operación y recurso. 409 RESOURCE_BUSY si espera agotada. Ante pérdida de exclusión o escritura
+        incierta, no realizar nuevas escrituras; registrar y reconciliar. Consultar operación por id o
+        clave original; 404 no habilita nueva intención.
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - roles.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      responses:
+        '204':
+          description: Eliminación confirmada o repetición equivalente
+          headers:
+            X-Trace-Id: *id001
+        '401':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Forbidden
+        '429':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/RateLimitExceeded
+        '500':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InternalError
+        '503':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/ServiceUnavailable
+        '400':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InvalidRequest
+        '404':
+          $ref: '#/components/responses/RoleNotFound'
+        '409':
+          $ref: '#/components/responses/DeleteConflict'
+      parameters:
+      - *id004
+      - $ref: ../I02/01-security-common.openapi.yaml#/components/parameters/IdempotencyKey
+  /api/v1/permissions:
+    get:
+      operationId: getPermissions
+      summary: Consultar catálogo
+      description: Catálogo completo versionado EDH-22; resolver ids nativos de tpp-api; agrupar por módulo
+        y ordenar por displayOrder. Si falta un permiso o metadato obligatorio, informar indisponibilidad
+        o error de configuración sin catálogo parcial.
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - roles.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      responses:
+        '200':
+          description: Módulos con permisos
+          headers:
+            X-Trace-Id: *id001
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PermissionModuleOption'
+                minItems: 3
+                maxItems: 3
+        '401':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/Forbidden
+        '429':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/RateLimitExceeded
+        '500':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/InternalError
+        '503':
+          $ref: ../I02/01-security-common.openapi.yaml#/components/responses/ServiceUnavailable
+components:
+  securitySchemes:
+    bearerAuth:
+      $ref: ../I02/01-security-common.openapi.yaml#/components/securitySchemes/bearerAuth
+  schemas:
+    RoleSortField:
+      type: string
+      enum:
+      - name
+      - description
+      - userCount
+      - permissionCount
+      default: name
+    RoleListItem:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - name
+      - description
+      - protected
+      - userCount
+      - permissionCount
+      properties:
+        id: &id006
+          type: string
+          minLength: 1
+          pattern: \S
+        name: &id005
+          type: string
+          minLength: 1
+          pattern: \S
+          maxLength: 100
+        description: *id005
+        protected: &id007
+          type: boolean
+        userCount: &id008
+          type: integer
+          minimum: 0
+        permissionCount: &id009
+          type: integer
+          minimum: 0
+          maximum: 8
+    Permission:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - code
+      - description
+      - module
+      properties:
+        id: *id006
+        code:
+          $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/PermissionCode
+        description: *id005
+        module: &id010
+          type: string
+          enum:
+          - ADMINISTRACION
+          - MODELOS
+          - PREDICCION
+    RoleDetail:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - name
+      - description
+      - protected
+      - userCount
+      - permissionCount
+      - permissions
+      properties:
+        id: *id006
+        name: *id005
+        description: *id005
+        protected: *id007
+        userCount: *id008
+        permissionCount: *id009
+        permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Permission'
+          uniqueItems: true
+          maxItems: 8
+      description: permissionCount coincide con cantidad de permisos distintos; id y code únicos. Verificación
+        semántica en backend.
+    RolePage:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - pagination
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleListItem'
+          maxItems: 100
+        pagination:
+          $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/Pagination
+    PermissionModuleOption:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - name
+      - description
+      - displayOrder
+      - permissions
+      properties:
+        code: *id010
+        name: *id005
+        description: *id005
+        displayOrder:
+          type: integer
+          minimum: 1
+        permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Permission'
+          uniqueItems: true
+          maxItems: 8
+      description: Código y metadatos del catálogo canónico EDH-22, incluida descripción. No publicar catálogo incompleto.
+    CreateRoleRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - name
+      - description
+      - permissionIds
+      properties:
+        name: *id005
+        description: *id005
+        permissionIds: &id011
+          type: array
+          items: *id006
+          uniqueItems: true
+          maxItems: 8
+    UpdateRoleRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - description
+      - permissionIds
+      properties:
+        description: *id005
+        permissionIds: *id011
+    AdministrativeOperationReplay:
+      $ref: ../I03/14-administrative-operations.openapi.yaml#/components/schemas/AdministrativeOperationReplay
+    RoleOption:
+      $ref: ../I03/01-users-common.openapi.yaml#/components/schemas/RoleOption
+  parameters:
+    RoleId:
+      name: id
+      in: path
+      required: true
+      schema: *id006
+    NameFilter:
+      name: name
+      in: query
+      schema:
+        type: string
+        maxLength: 100
+    DescriptionFilter:
+      name: description
+      in: query
+      schema:
+        type: string
+        maxLength: 100
+    RoleSortBy:
+      name: sortBy
+      in: query
+      schema:
+        $ref: '#/components/schemas/RoleSortField'
+  responses:
+    QueryInvalid:
+      description: Parámetros inválidos o consulta demasiado amplia
+      headers:
+        X-Trace-Id: *id001
+      content:
+        application/json:
+          schema:
+            $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          examples:
+            INVALID_REQUEST:
+              value:
+                code: INVALID_REQUEST
+                message: La solicitud no es válida.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+            QUERY_SCOPE_TOO_BROAD:
+              value:
+                code: QUERY_SCOPE_TOO_BROAD
+                message: Acotá la búsqueda de roles.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    RoleNotFound:
+      description: Rol funcional inexistente
+      headers:
+        X-Trace-Id: *id001
+      content:
+        application/json:
+          schema:
+            $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          examples:
+            ROLE_NOT_FOUND:
+              value:
+                code: ROLE_NOT_FOUND
+                message: No se encontró el rol solicitado.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    CreateConflict:
+      description: Conflicto de alta
+      headers:
+        X-Trace-Id: *id001
+      content:
+        application/json:
+          schema:
+            $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          examples:
+            ROLE_NAME_ALREADY_EXISTS:
+              value:
+                code: ROLE_NAME_ALREADY_EXISTS
+                message: Ya existe un rol con ese nombre.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+            PERMISSION_NOT_ASSIGNABLE:
+              value:
+                code: PERMISSION_NOT_ASSIGNABLE
+                message: Uno o más permisos no son asignables.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+            IDEMPOTENCY_CONFLICT:
+              value:
+                code: IDEMPOTENCY_CONFLICT
+                message: La clave corresponde a otra solicitud.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+            OPERATION_IN_PROGRESS:
+              value:
+                code: OPERATION_IN_PROGRESS
+                message: La operación sigue en curso.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                operationId: 550e8400-e29b-41d4-a716-446655440000
+            RESOURCE_BUSY:
+              value:
+                code: RESOURCE_BUSY
+                message: El recurso está ocupado por otra operación.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    UpdateConflict:
+      description: Conflicto de modificación
+      headers:
+        X-Trace-Id: *id001
+      content:
+        application/json:
+          schema:
+            $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          examples:
+            PROTECTED_ROLE:
+              value:
+                code: PROTECTED_ROLE
+                message: No se puede modificar ni eliminar el rol protegido.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+            PERMISSION_NOT_ASSIGNABLE:
+              value:
+                code: PERMISSION_NOT_ASSIGNABLE
+                message: Uno o más permisos no son asignables.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+            IDEMPOTENCY_CONFLICT:
+              value:
+                code: IDEMPOTENCY_CONFLICT
+                message: La clave corresponde a otra solicitud.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+            OPERATION_IN_PROGRESS:
+              value:
+                code: OPERATION_IN_PROGRESS
+                message: La operación sigue en curso.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                operationId: 550e8400-e29b-41d4-a716-446655440000
+            RESOURCE_BUSY:
+              value:
+                code: RESOURCE_BUSY
+                message: El recurso está ocupado por otra operación.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    DeleteConflict:
+      description: Conflicto de eliminación
+      headers:
+        X-Trace-Id: *id001
+      content:
+        application/json:
+          schema:
+            $ref: ../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          examples:
+            PROTECTED_ROLE:
+              value:
+                code: PROTECTED_ROLE
+                message: No se puede modificar ni eliminar el rol protegido.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+            ROLE_HAS_ASSIGNED_USERS:
+              value:
+                code: ROLE_HAS_ASSIGNED_USERS
+                message: El rol tiene usuarios asignados.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+            ROLE_HAS_DEPENDENCIES:
+              value:
+                code: ROLE_HAS_DEPENDENCIES
+                message: El rol tiene dependencias que impiden eliminarlo.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+            IDEMPOTENCY_CONFLICT:
+              value:
+                code: IDEMPOTENCY_CONFLICT
+                message: La clave corresponde a otra solicitud.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+            OPERATION_IN_PROGRESS:
+              value:
+                code: OPERATION_IN_PROGRESS
+                message: La operación sigue en curso.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                operationId: 550e8400-e29b-41d4-a716-446655440000
+            RESOURCE_BUSY:
+              value:
+                code: RESOURCE_BUSY
+                message: El recurso está ocupado por otra operación.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+x-shared-dependencies:
+  permissionCatalog: ../EDH-22/02-permissions-catalog.json
+  roleOptions: ../I03/02-users-query.openapi.yaml
+  roleOptionSchema: ../I03/01-users-common.openapi.yaml#/components/schemas/RoleOption
+  roleOptionsOwner: EDH-26
+  administrativeOperations: ../I03/14-administrative-operations.openapi.yaml
+  pending: Certificación de privilegios, coordinación física, rendimiento y runtime; conciliación final
+    I06/I17.

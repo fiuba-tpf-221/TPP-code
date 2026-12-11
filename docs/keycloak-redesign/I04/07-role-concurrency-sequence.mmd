@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant U as UserService
+    participant D as Coordinación PostgreSQL
+    participant R as RoleService
+    participant K as Keycloak
+    U->>D: Adquirir recursos usuario y rol en orden global
+    D-->>U: Exclusión concedida
+    R->>D: Solicitar exclusión del mismo rol
+    Note over R,D: Espera acotada; 409 RESOURCE_BUSY si se agota; no operar sin exclusión
+    U->>K: Revalidar rol funcional completo
+    U->>K: Asignar rol y verificar
+    U->>D: Confirmar operación y liberar coordinación
+    D-->>R: Exclusión concedida al reintentar o continuar
+    R->>K: Revalidar usuarios y demás dependencias
+    K-->>R: Usuario asignado
+    R->>D: Liberar coordinación
+    R-->>R: 409 ROLE_HAS_ASSIGNED_USERS
+    Note over U,K: Si eliminación gana primero, asignación rechazada por rol inexistente. No hay aislamiento frente a consola técnica externa.
+    Note over U,D: Locks compartidos en conexión dedicada; pérdida de exclusión detiene escrituras, registrar y reconciliar. claim_version protege confirmación durable.

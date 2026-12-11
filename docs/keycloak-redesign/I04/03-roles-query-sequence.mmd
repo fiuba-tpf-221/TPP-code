@@ -1,0 +1,24 @@
+sequenceDiagram
+    actor U as React
+    participant B as FastAPI RoleService
+    participant S as tpp_security
+    participant D as appdb operaciones durables
+    participant K as Keycloak Admin API
+    U->>B: GET roles, detalle o permissions + JWT
+    B->>S: Validar token y roles.manage
+    alt No autorizado
+        B-->>U: 401 / 403 / 503
+    else Autorizado
+        B->>K: Leer roles, atributos, composiciones y usuarios
+        B->>D: Consultar operaciones incompletas (solo lectura)
+        B->>B: Excluir roles no funcionales o incompletos
+        B->>B: Validar catálogo y relaciones; contar sin truncar
+        alt Consulta demasiado amplia
+            B-->>U: 400 QUERY_SCOPE_TOO_BROAD
+        else Dependencia o configuración inválida
+            B-->>U: 500 / 503 sin resultados engañosos
+        else Resultado consistente
+            B->>B: Filtrar, ordenar, paginar o agrupar según endpoint
+            B-->>U: 200 DTO explícito
+        end
+    end

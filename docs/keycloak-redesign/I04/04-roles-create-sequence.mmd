@@ -1,0 +1,28 @@
+sequenceDiagram
+    actor U as React
+    participant B as FastAPI RoleService
+    participant S as tpp_security
+    participant D as appdb operaciones durables
+    participant K as Keycloak Admin API
+    U->>B: POST roles + JWT + Idempotency-Key
+    B->>S: Validar token y roles.manage
+    B->>D: Consultar replay y coordinar nombre normalizado
+    alt Replay confirmado
+        B-->>U: 200 RoleDetail original o AdministrativeOperationReplay
+    else Nueva intención autorizada
+        B->>K: Verificar nombre y permisos del catálogo
+        B->>D: Persistir intención antes de efectos externos
+        B->>K: Crear rol inicialmente no asignable
+        B->>D: Registrar id y paso confirmado
+        B->>K: Establecer composiciones y verificar
+        alt Configuración completa y confirmada
+            B->>K: Marcar funcional y verificar estado
+            B->>D: Confirmar operación y ROL_ALTA en Outbox
+            B-->>U: 201 RoleDetail
+        else Fallo parcial o resultado incierto
+            B->>D: Registrar estado observado y necesidad de reconciliación
+            B-->>U: 500 + operationId
+        end
+    end
+    Note over B,D: Excluir roles de operaciones de alta incompletas incluso si el atributo funcional ya fue escrito. Protocolo físico en P07.
+    Note over B,D: 409 RESOURCE_BUSY si espera agotada; pérdida de exclusión o efecto incierto detiene nuevas escrituras. Recuperar operación original mediante I03/14.

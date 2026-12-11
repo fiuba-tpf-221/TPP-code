@@ -1,0 +1,29 @@
+erDiagram
+    USER }o--|{ FUNCTIONAL_REALM_ROLE : "asignación directa (usuario >=1)"
+    FUNCTIONAL_REALM_ROLE }o--o{ TPP_API_CLIENT_ROLE : "composición directa"
+    MODULE ||--o{ TPP_API_CLIENT_ROLE : "agrupa"
+    USER {
+        string sub PK
+        boolean enabled
+    }
+    FUNCTIONAL_REALM_ROLE {
+        string id PK
+        string name UK
+        string description
+        boolean functional
+        boolean protected
+    }
+    TPP_API_CLIENT_ROLE {
+        string id PK
+        string code UK
+        string description
+        string moduleCode
+    }
+    MODULE {
+        string code PK
+        string name
+        string description
+        int displayOrder
+    }
+%% Modelo lógico; no DDL propio. Roles técnicos y cuentas de servicio fuera del modelo.
+%% No grupos, permisos directos de usuario ni composiciones entre Realm Roles funcionales.
