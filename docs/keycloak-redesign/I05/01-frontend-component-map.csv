@@ -1,0 +1,52 @@
+ruta,accion,requisito,evidencia
+frontend/src/features/auth/AuthContext.js,MODIFICAR,Proveedor único; conservar useAuth,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/features/auth/KeycloakAuthProvider.js,MODIFICAR,Init acotado; refresh actualiza contexto; separar red de expiración,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/features/auth/keycloakUser.js,MODIFICAR,"Claims tpp-api, sin ROLE_PERMISSIONS",Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/features/auth/useSessionTimeout.js,MODIFICAR,"Control local 30 min, cada 10 s",Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/features/auth/ProtectedRoute.js,MODIFICAR,Sin ruta cambio obligatorio propia,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/features/auth/RequirePermission.js,MODIFICAR,Reevaluar permisos; all/any,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/config/features.js,RETIRAR SELECTORES,"Sin modo mock, registro ni fallback",Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/config/keycloakRoles.js,RETIRAR,Sin matriz estática,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/config/permissions.js,MODIFICAR,8 permisos; sin domains.manage,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/config/routes.js,MODIFICAR,Menú por permisos; trazas en Sistema,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/app/AppRouter.js,MODIFICAR,Rutas protegidas; auditoría funcional; ML I08–I17,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/shared/api/httpClient.js,MODIFICAR,"Mismo origen, timeout, abort, errores, idempotencia",Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/shared/api/monitoringApi.js,MODIFICAR,Adaptador común; polling sin actividad,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/config/services.js,MODIFICAR,/auth y /api/monitoring; consolas restringidas,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/shared/session/activity.js,MODIFICAR,Actividad aislada por sesión,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/shared/utils/session.js,RETIRAR,Limpiar tpp.session.v3,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/features/users/userService.js,MODIFICAR,I03; roleIds repetidos,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/features/users/UsersPage.js,MODIFICAR,Paginación anidada; catálogo con error explícito,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/features/users/UserCreatePage.js,MODIFICAR,DTO plano; replay sin secreto,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/features/users/UserDetailPage.js,MODIFICAR,No sustituir detalle por DTO parcial; refrescar,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/features/roles/roleService.js,MODIFICAR,I04; retirar activación,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/features/roles/RolesPage.js,MODIFICAR,permissionCount; sin active,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/features/roles/RoleCreatePage.js,MODIFICAR,permissionIds; catálogo válido,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/features/roles/RoleDetailPage.js,MODIFICAR,Permisos objetos; replay; sin activación,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/features/roles/components/PermissionPicker.js,MODIFICAR,Seleccionar ID; sin estados,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/features/profile/ProfilePage.js,MODIFICAR,Solo integración nativa,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/features/profile/components/KeycloakProfile.js,MODIFICAR,Enlace /auth; refresh al regresar,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/features/profile/profileService.js,RETIRAR,Sin /me propio,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/features/audit/tracing/,REUBICAR,Trazas en Sistema; conservar UI,"Directorio presente; revisión de consumidores representativos, descendientes pendientes"
+frontend/src/features/audit/,DESARROLLAR,Consulta funcional I06,"Directorio presente; revisión de consumidores representativos, descendientes pendientes"
+frontend/src/features/system/monitoring/,CONSERVAR/ADAPTAR,Transporte y permiso,"Directorio presente; revisión de consumidores representativos, descendientes pendientes"
+frontend/src/shared/layouts/AppLayout.js,ADAPTAR,Menú efectivo,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/shared/layouts/UserMenu.js,ADAPTAR,Perfil y logout,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/features/auth/MockAuthProvider.js,RETIRAR RUNTIME,Solo fixtures si útiles,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/features/auth/ChangePasswordPage.js,RETIRAR RUNTIME,Required Action,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/features/auth/components/LoginForm.js,RETIRAR RUNTIME,Login nativo,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/features/auth/components/RegisterForm.js,RETIRAR RUNTIME,Alta administrativa,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/features/auth/components/GoogleButton.js,RETIRAR RUNTIME,Sin Google simulado,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/features/profile/components/PersonalDataForm.js,RETIRAR RUNTIME,Account Console,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/features/profile/components/ChangePasswordForm.js,RETIRAR RUNTIME,Account Console,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/mock/,AISLAR,Solo pruebas,"Directorio presente; revisión de consumidores representativos, descendientes pendientes"
+frontend/src/shared/components/DemoDataNotice.js,RETIRAR RUNTIME,Sin datos simulados,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/shared/components/ModeBadge.js,REVISAR,Retirar indicador mock,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/features/users/components/TemporaryPasswordNotice.js,ADAPTAR,Secreto efímero; replay separado,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/shared/components/Pager.js,CONSERVAR,Adaptar consumidor,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/shared/components/ConfirmDialog.js,CONSERVAR,Actualizar mensajes,Revisión estática de ruta y contenido en rama redisenio-keycloak; sin ejecución
+frontend/src/features/auth/keycloak.js,CONSERVAR/ADAPTAR,PKCE S256; validar check-sso y proxy /auth,Complemento FE-R01–30; revisión estática; lockfile solo inventariado
+frontend/src/features/auth/AuthPage.js,MODIFICAR,Solo entrada Keycloak; sin registro ni Google,Complemento FE-R01–30; revisión estática; lockfile solo inventariado
+frontend/package.json,MODIFICAR,Revisar scripts y dependencia Google; mantener framework,Complemento FE-R01–30; revisión estática; lockfile solo inventariado
+frontend/package-lock.json,REVISAR,Actualizar lockfile al implementar; no verificado exhaustivamente,Complemento FE-R01–30; revisión estática; lockfile solo inventariado
+nginx/default.conf,COORDINAR I07,Proxy /auth elimina prefijo; validar issuer y /api/monitoring,Complemento FE-R01–30; revisión estática; lockfile solo inventariado

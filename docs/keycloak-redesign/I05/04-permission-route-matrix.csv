@@ -1,0 +1,24 @@
+ruta,requisito,alcance
+/login,PUBLICA,Entrada nativa
+/,AUTH,Home
+/perfil,AUTH,Account Console
+/usuarios,users.manage,Listado
+/usuarios/nuevo,users.manage,Alta
+/usuarios/:id,users.manage,Detalle
+/roles,roles.manage,Listado
+/roles/nuevo,roles.manage,Alta
+/roles/:id,roles.manage,Detalle
+/auditoria,audit.view,Eventos funcionales; implementación I06
+/sistema,system.view,Resumen
+/sistema/infraestructura,system.view,Infraestructura
+/sistema/postgresql,system.view,DB
+/sistema/opentelemetry,system.view,Telemetría
+/sistema/dashboards,system.view,Dashboards
+/sistema/trazas,system.view,Resumen trazas
+/sistema/trazas/explorar,system.view,Explorar
+/sistema/trazas/servicios,system.view,Servicios
+/sistema/trazas/:traceId,system.view,Detalle
+/modelos,I08-I17,No congelar permisos de ruta todavía
+/prediccion,predictions.use,Detalle P09
+/dominios,RETIRAR,Sin acceso
+/cambiar-contrasena,RETIRAR,Required Action

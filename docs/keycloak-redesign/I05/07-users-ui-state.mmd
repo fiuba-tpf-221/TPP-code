@@ -1,0 +1,24 @@
+stateDiagram-v2
+ [*] --> Cargando
+ Cargando --> Listado: consulta válida
+ Cargando --> ErrorCarga: fallo
+ Listado --> Editando: alta o detalle usuario
+ Editando --> Confirmando: datos válidos y catálogo disponible
+ Confirmando --> Ejecutando: intención UUIDv4
+ Ejecutando --> Confirmado: éxito inicial
+ Ejecutando --> Replay: CredentialOperationReplay o AdministrativeOperationReplay
+ Ejecutando --> Incierto: red o parcial
+ Ejecutando --> Editando: rechazo definitivo
+ Incierto --> Consultando: consultar operación
+ Consultando --> Confirmado: COMPLETED sin recuperar secreto
+ Consultando --> Incierto: PENDING o IN_PROGRESS o 404 o red
+ Consultando --> RequiereAtencion: PARTIAL o RECONCILIATION_REQUIRED
+ Consultando --> RechazoConfirmado: FAILED sin inferir rollback
+ RequiereAtencion --> Consultando: consulta explícita de estado
+ RechazoConfirmado --> Listado: releer estado; no repetir automáticamente
+ Confirmado --> SecretoEfimero: solo respuesta inicial con temporal
+ SecretoEfimero --> Listado: cerrar y limpiar referencias
+ SecretoEfimero --> [*]: salir o logout o perder permiso
+ Confirmado --> Listado: releer sin secreto
+ Replay --> Listado: releer estado sin duplicar efectos ni secretos
+ ErrorCarga --> Cargando: reintento lectura

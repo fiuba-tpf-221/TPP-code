@@ -1,0 +1,21 @@
+cliente,metodo,ruta,permiso,respuesta,adaptacion,idempotency_key
+users,GET,/api/v1/users,users.manage,UserPage,"credentialBlocked, sortBy, sortDirection, roleIds repetidos",No
+users,GET,/api/v1/users/{id},users.manage,UserDetail,ID opaco codificado,No
+users,GET,/api/v1/roles/options,users.manage,RoleOption[],No active,No
+users,POST,/api/v1/users,users.manage,201 CreateUserResponse / 200 CredentialOperationReplay,DTO plano; secreto una vez; no repetir escritura incierta; consultar operación original,UUIDv4
+users,PUT,/api/v1/users/{id},users.manage,200 UserDetail o AdministrativeOperationReplay,Nombre apellido roles; no repetir escritura incierta; consultar operación original,UUIDv4
+users,POST,/api/v1/users/{id}/deactivate,users.manage,200 UserStatusResponse o AdministrativeOperationReplay,Actualizar parcial y consultar; no repetir escritura incierta; consultar operación original,UUIDv4
+users,POST,/api/v1/users/{id}/reactivate,users.manage,200 TemporaryPasswordResponse o CredentialOperationReplay,No repetir secreto; no repetir escritura incierta; consultar operación original,UUIDv4
+users,POST,/api/v1/users/{id}/temporary-password,users.manage,200 TemporaryPasswordResponse o CredentialOperationReplay,No repetir secreto; no repetir escritura incierta; consultar operación original,UUIDv4
+roles,GET,/api/v1/roles,roles.manage,RolePage,Sin active,No
+roles,GET,/api/v1/roles/{id},roles.manage,RoleDetail,Permisos objetos,No
+roles,GET,/api/v1/permissions,roles.manage,PermissionModuleOption[],Catálogo completo,No
+roles,POST,/api/v1/roles,roles.manage,201 RoleDetail / 200 RoleDetail o AdministrativeOperationReplay,permissionIds obligatorio; no repetir escritura incierta; consultar operación original,UUIDv4
+roles,PUT,/api/v1/roles/{id},roles.manage,200 RoleDetail o AdministrativeOperationReplay,"description, permissionIds; no repetir escritura incierta; consultar operación original",UUIDv4
+roles,DELETE,/api/v1/roles/{id},roles.manage,204 inicial o replay; sin cuerpo,Sin cuerpo; no repetir escritura incierta; consultar operación original,UUIDv4
+audit,GET,/api/v1/audit/events,audit.view,I06 pendiente de publicación; P07 recuperado,Cobertura parcial; no implementar en I05,No
+audit,GET,/api/v1/audit/events/{id},audit.view,I06 pendiente de publicación; P07 recuperado,Detalle; no implementar en I05,No
+audit,GET,/api/v1/audit/filter-options,audit.view,I06 pendiente de publicación; P07 recuperado,Opciones; no implementar en I05,No
+administration,GET,/api/v1/admin/operations/{operationId},Permiso de operación + actor,200 AdministrativeOperation,I03/14; propietario + permiso correspondiente; 404 no autoriza nueva intención,No
+administration,GET,/api/v1/admin/operations/by-idempotency-key/{key},Permiso de operación + actor,200 AdministrativeOperation,I03/14; clave UUIDv4 original; 404 no autoriza nueva intención,No
+monitoring,GET,/api/monitoring/*,system.view,Contratos existentes,No actividad por polling,No

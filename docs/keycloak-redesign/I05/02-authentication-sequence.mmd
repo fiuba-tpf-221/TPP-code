@@ -1,0 +1,25 @@
+sequenceDiagram
+ actor U as Usuario
+ participant R as React
+ participant K as Keycloak
+ participant B as API
+ U->>R: Abrir ruta
+ R->>K: Authorization Code + PKCE S256
+ K->>U: Login y Required Actions
+ K-->>R: Código
+ R->>K: Intercambiar código
+ K-->>R: Tokens en memoria
+ R->>R: Reconstruir contexto
+ U->>R: Acción funcional
+ R->>K: updateToken(30) si corresponde
+ alt Renovación exitosa
+ K-->>R: Token vigente
+ R->>R: Actualizar identidad y permisos, desmontar ruta si pierde acceso
+ R->>B: Bearer JWT
+ B-->>R: Resultado
+ else Indisponibilidad temporal
+ R-->>U: Error recuperable, sin escritura automática
+ else Sesión inválida confirmada
+ R->>R: Limpiar estado sensible
+ R-->>U: Login nativo
+ end

@@ -1,0 +1,19 @@
+sequenceDiagram
+ actor U as Usuario
+ participant R as React
+ participant K as Account Console
+ participant O as OIDC
+ U->>R: Mi perfil
+ R->>R: Marcar retorno pendiente en memoria
+ R->>K: Abrir /auth/realms/tpp-realm/account en nueva pestaña
+ U->>K: Editar datos o administrar credenciales/sesiones
+ U->>R: Regresar a pestaña
+ R->>O: updateToken(-1), una vez por retorno
+ alt Renovación válida
+ O-->>R: Claims actuales
+ R->>R: Verificar sub estable, actualizar contexto, limpiar marca
+ else Fallo temporal
+ R-->>U: Aviso y reintento explícito
+ else Sesión inválida confirmada
+ R->>R: Limpiar contexto y secretos
+ end

@@ -1,0 +1,18 @@
+{
+  "400": "Validaciones por field/violations; QUERY_SCOPE_TOO_BROAD pedir filtros",
+  "401": "Coordinar autenticación; fallo temporal no implica logout; no repetir escrituras automáticamente.",
+  "403": "Acceso denegado; no logout",
+  "404": "Recurso inexistente o ajeno; consulta de operación 404 no demuestra ausencia de efectos ni autoriza nueva intención.",
+  "409": "Distinguir conflicto funcional, IDEMPOTENCY_CONFLICT, OPERATION_IN_PROGRESS y RESOURCE_BUSY; no repetir escritura incierta. Consultar operación original cuando corresponda.",
+  "429": "Límite temporal; no reintentar escritura automáticamente",
+  "500": "Distinguir INTERNAL_ERROR de OPERATION_PARTIALLY_COMPLETED; conservar clave y operationId si existe; consultar resultado original.",
+  "503": "Indisponibilidad; no logout automático",
+  "network": "Resultado incierto para escritura; conservar clave y consultar",
+  "abort": "Cancelar lectura; abortar escritura no demuestra ausencia de efectos",
+  "204": "No parsear JSON",
+  "unknown": "Mensaje seguro sin cuerpo crudo",
+  "secret": "No log, cache, URL ni persistencia; limpiar estado al cerrar, salir o perder acceso",
+  "recovery": "GET por operationId o clave original según I03/14; solo actor propietario y permiso correspondiente. PENDING/IN_PROGRESS: esperar consulta explícita; PARTIAL/RECONCILIATION_REQUIRED: informar y bloquear nueva escritura equivalente; FAILED: mostrar resultado confirmado sin inferir rollback; COMPLETED: confirmar y releer recurso si corresponde, nunca recuperar secreto.",
+  "credentialReplay": "CredentialOperationReplay: status=COMPLETED, replayed=true, temporaryPasswordAvailable=false; no modal ni secreto.",
+  "administrativeReplay": "AdministrativeOperationReplay: status=COMPLETED, replayed=true; releer sin reemplazar detalle con DTO de replay. DELETE 204 sin parseo."
+}

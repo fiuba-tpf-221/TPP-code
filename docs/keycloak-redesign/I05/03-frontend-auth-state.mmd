@@ -1,0 +1,15 @@
+stateDiagram-v2
+ [*] --> Inicializando
+ Inicializando --> Anonimo: sin sesión
+ Inicializando --> Autenticado: token válido
+ Inicializando --> ErrorTemporal: timeout/red
+ ErrorTemporal --> Inicializando: reintento explícito de init
+ ErrorTemporal --> Renovando: reintento explícito con sesión previa
+ Anonimo --> Autenticado: login y Required Actions
+ Autenticado --> Renovando: token próximo a vencer
+ Renovando --> Autenticado: refresh y permisos nuevos
+ Renovando --> ErrorTemporal: red no concluyente
+ Renovando --> Anonimo: sesión inválida confirmada
+ Autenticado --> Anonimo: logout o timeout local
+ Autenticado --> SinAcceso: permiso perdido para ruta
+ SinAcceso --> Autenticado: ruta autorizada
