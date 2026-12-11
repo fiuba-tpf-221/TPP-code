@@ -57,3 +57,7 @@ Distribución definitiva sin duplicaciones: EDH-26 = 01,02,06; EDH-27 = 03,07; E
 ### I03 — Cierre documental definitivo
 
 2026-12-10: retirada de la copia Python de EDH-53 confirmada mediante lectura directa de Jira; EDH-53 sin adjuntos y con referencia al código exclusivo de GitHub. Relectura de las seis tarjetas confirma los 13 anexos vigentes por nombre y tamaño (3/2/2/5/1/0) y conservación de adjuntos históricos. Hash binario de descargas Jira pendiente. I03 cerrado documentalmente: 18 tarjetas actualizadas, 14 archivos GitHub, 13 anexos Jira, 50 escenarios de aceptación pendientes de ejecución. No equivale a implementación. Próximo I04 — gestión de roles (F5-P05), reutilizar I03/14 para operaciones administrativas y mantener criterio de código exclusivo en GitHub. No fusionar ramas. Limpieza de adjuntos históricos en I17.
+
+## I04 — Gestión de roles: decisiones aprobadas
+
+2026-12-10: aprobadas I04-D01 a D05. Reutilizar contratos I02 e I03; completar únicamente descripciones de módulos del catálogo EDH-22; reutilizar AdministrativeOperationReplay de I03/14, DELETE replay 204; coordinación concurrente usuarios/roles, RESOURCE_BUSY y no repetir escrituras inciertas; actualizar EDH-7/8/14/30/48. Preservar ocho permisos, administrador protegido, composiciones iniciales modificables restantes. EDH-26 conserva GET /api/v1/roles/options con users.manage. EDH-11 se concilia en I06. No activar runtime ni fusionar ramas. Pendiente materializar y verificar fuentes P05 y publicar anexos.
