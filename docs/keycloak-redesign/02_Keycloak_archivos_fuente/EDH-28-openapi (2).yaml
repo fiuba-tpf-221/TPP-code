@@ -1,0 +1,507 @@
+openapi: 3.1.0
+info:
+  title: EDH-28 - API de modificación de usuario
+  version: 1.0.0
+  description: "Contrato OpenAPI para EDH-28 - API - Modificación de usuario.\n\nIncluye:\n- BFF público: PATCH /api/v1/users/{id}\n\
+    - Profile/Auth API interna: PATCH /internal/v1/users/{id}\n\nCriterios relacionados:\n- EDH-3: US-02 - Modificación de\
+    \ usuario\n- EDH-13: Modelo de datos - Usuarios, credenciales y dominios\n- EDH-14: Modelo de datos - Roles, permisos\
+    \ y módulos\n- EDH-16: Auditoría desacoplada y modelo de eventos\n- EDH-17: Transactional Outbox\n- EDH-21: Arquitectura\
+    \ y convenciones\n- EDH-25: Seguridad BFF, sesión y autorización\n- EDH-26: Consulta y detalle de usuarios\n- EDH-38:\
+    \ Contratos de errores, DTOs y prevención de fugas\n\nReglas funcionales principales:\n- Requiere sesión ACTIVE y permiso\
+    \ GESTION_USUARIOS.\n- El actor autenticado no puede modificar su propio usuario.\n- El email es inmutable y no forma\
+    \ parte del request.\n- Active, credentialBlocked, failedLoginAttempts y passwordChangeRequired\n  son de solo lectura\
+    \ y no forman parte del request.\n- firstName y lastName son obligatorios y se normalizan con trim y\n  colapso de espacios\
+    \ internos consecutivos.\n- roleIds representa el conjunto final de roles del usuario y debe\n  contener al menos un rol.\n\
+    - Los roles nuevos que se agreguen deben existir y estar activos.\n  Un rol ya asignado que posteriormente quedó inactivo\
+    \ puede conservarse\n  o quitarse; no puede agregarse nuevamente a un usuario que no lo tenga.\n- Los cambios de usuario,\
+    \ usuario_rol y outbox_event se persisten en la\n  misma transacción.\n- Una petición rechazada no renueva TTL.\n- Una\
+    \ petición autenticada y aceptada renueva TTL mediante Session API.\n- Un fallo del touch posterior al éxito funcional\
+    \ no revierte la\n  modificación ni transforma la respuesta exitosa en error.\n"
+servers:
+- url: https://bff.example.local
+  description: BFF (referencial)
+- url: https://profile-auth-api.example.local
+  description: Profile/Auth API interna (referencial)
+tags:
+- name: Users BFF
+  description: Endpoints consumidos por React a través del BFF.
+- name: Users Internal
+  description: Endpoints internos de Profile/Auth API.
+paths:
+  /api/v1/users/{id}:
+    patch:
+      tags:
+      - Users BFF
+      summary: Modificar datos editables de un usuario
+      description: 'Modifica nombre, apellido y conjunto de roles del usuario.
+
+
+        Seguridad:
+
+        - sesión ACTIVE;
+
+        - permiso GESTION_USUARIOS;
+
+        - el actor no puede modificar su propio usuario.
+
+
+        El BFF valida sesión y autorización según EDH-25, genera
+
+        X-Internal-Context e invoca PATCH /internal/v1/users/{id}.
+
+
+        Si Profile/Auth API acepta la operación, el BFF solicita posteriormente
+
+        el touch de la sesión. Un fallo de touch posterior al éxito funcional
+
+        no modifica la respuesta de negocio.
+
+        '
+      operationId: updateUser
+      security:
+      - sessionCookie: []
+      parameters:
+      - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRequest'
+            examples:
+              updateUser:
+                summary: Modificación válida
+                value:
+                  firstName: Juan Carlos
+                  lastName: Pérez
+                  roleIds:
+                  - 95d8afe8-c339-4c3a-a877-f289885d7328
+      responses:
+        '200':
+          description: Usuario modificado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDetail'
+              examples:
+                updated:
+                  value:
+                    id: d1547509-56bb-4ac1-9728-b35a756f048c
+                    email: usuario@empresa.com
+                    firstName: Juan Carlos
+                    lastName: Pérez
+                    active: true
+                    credentialBlocked: false
+                    failedLoginAttempts: 0
+                    passwordChangeRequired: false
+                    roles:
+                    - id: 95d8afe8-c339-4c3a-a877-f289885d7328
+                      name: Usuario
+                      active: true
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          description: Request inválido o selección de roles inválida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidRequest:
+                  value:
+                    code: INVALID_REQUEST
+                    message: La solicitud no es válida.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+                invalidRoleSelection:
+                  value:
+                    code: INVALID_ROLE_SELECTION
+                    message: La selección de roles no es válida.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '401':
+          description: Cookie ausente, sesión inexistente o expirada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                sessionInvalid:
+                  value:
+                    code: SESSION_INVALID
+                    message: La sesión no es válida o expiró.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '403':
+          description: 'Sesión válida pero estado no permitido, permiso insuficiente
+
+            o intento de modificar el propio usuario.
+
+            '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidSessionState:
+                  value:
+                    code: INVALID_SESSION_STATE
+                    message: El estado de la sesión no permite realizar esta operación.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+                forbidden:
+                  value:
+                    code: FORBIDDEN
+                    message: No posee permisos para realizar esta operación.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+                selfModification:
+                  value:
+                    code: SELF_MODIFICATION_NOT_ALLOWED
+                    message: No está permitido modificar el propio usuario desde esta operación.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '404':
+          description: Usuario inexistente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                userNotFound:
+                  value:
+                    code: USER_NOT_FOUND
+                    message: No se encontró el usuario solicitado.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /internal/v1/users/{id}:
+    patch:
+      tags:
+      - Users Internal
+      summary: Modificar usuario en Profile/Auth API
+      description: "Endpoint interno de Profile/Auth API.\n\nRequiere X-Internal-Context válido con:\n- sessionStatus = ACTIVE;\n\
+        - permiso GESTION_USUARIOS.\n\nLa API vuelve a validar autorización y debe verificar que el claim sub\nno coincida\
+        \ con el id del usuario afectado.\n\nroleIds representa el conjunto final deseado:\n- no puede estar vacío;\n- no\
+        \ admite duplicados;\n- todos los roles deben existir;\n- sólo los roles que se agregan respecto del estado persistido\
+        \ deben\n  estar activos;\n- un rol ya asignado que quedó inactivo puede conservarse o eliminarse.\n\nLa modificación\
+        \ persistida y el outbox_event de auditoría deben formar\nparte de la misma transacción PostgreSQL.\n"
+      operationId: updateUserInternal
+      security:
+      - internalContext: []
+      parameters:
+      - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRequest'
+      responses:
+        '200':
+          description: Usuario modificado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDetail'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          description: Contrato inválido o selección de roles inválida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidRequest:
+                  value:
+                    code: INVALID_REQUEST
+                    message: La solicitud no es válida.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+                invalidRoleSelection:
+                  value:
+                    code: INVALID_ROLE_SELECTION
+                    message: La selección de roles no es válida.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '401':
+          description: Contexto interno ausente, inválido o expirado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidInternalContext:
+                  value:
+                    code: INVALID_INTERNAL_CONTEXT
+                    message: El contexto interno no es válido.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '403':
+          description: 'Contexto válido pero estado o permiso insuficiente, o intento de
+
+            modificar el propio usuario.
+
+            '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                internalForbidden:
+                  value:
+                    code: INTERNAL_CONTEXT_FORBIDDEN
+                    message: El contexto interno no autoriza esta operación.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+                selfModification:
+                  value:
+                    code: SELF_MODIFICATION_NOT_ALLOWED
+                    message: No está permitido modificar el propio usuario desde esta operación.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '404':
+          description: Usuario inexistente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                userNotFound:
+                  value:
+                    code: USER_NOT_FOUND
+                    message: No se encontró el usuario solicitado.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: session
+      description: 'Cookie opaca de sesión administrada por el BFF.
+
+        Debe emitirse como HttpOnly, Secure, SameSite=Strict y Path=/.
+
+        '
+    internalContext:
+      type: apiKey
+      in: header
+      name: X-Internal-Context
+      description: 'JWT/JWS RS256 emitido por el BFF según EDH-25.
+
+        Debe tener aud=profile-auth-api, sessionStatus=ACTIVE,
+
+        permiso GESTION_USUARIOS y vigencia máxima de 60 segundos.
+
+        '
+  parameters:
+    UserId:
+      name: id
+      in: path
+      required: true
+      description: Identificador UUID del usuario afectado.
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    UpdateUserRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - firstName
+      - lastName
+      - roleIds
+      properties:
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: 'Nombre obligatorio. Profile/Auth API aplica trim y reemplaza
+
+            secuencias de espacios internos consecutivos por un único espacio
+
+            antes de validar y persistir.
+
+            '
+          examples:
+          - Juan Carlos
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: 'Apellido obligatorio. Profile/Auth API aplica trim y reemplaza
+
+            secuencias de espacios internos consecutivos por un único espacio
+
+            antes de validar y persistir.
+
+            '
+          examples:
+          - Pérez
+        roleIds:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          description: 'Conjunto final de roles asignados al usuario.
+
+            Todos los IDs deben existir. Los roles agregados respecto del estado
+
+            actual deben estar activos. Los roles ya asignados que posteriormente
+
+            quedaron inactivos pueden conservarse o eliminarse.
+
+            '
+          items:
+            type: string
+            format: uuid
+      description: 'DTO explícito de modificación. No admite email, active,
+
+        credentialBlocked, failedLoginAttempts, passwordChangeRequired ni otros
+
+        campos internos de autenticación.
+
+        '
+    UserRole:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - name
+      - active
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        active:
+          type: boolean
+    UserDetail:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - email
+      - firstName
+      - lastName
+      - active
+      - credentialBlocked
+      - failedLoginAttempts
+      - passwordChangeRequired
+      - roles
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          description: Email normalizado e inmutable.
+        firstName:
+          type: string
+          maxLength: 100
+        lastName:
+          type: string
+          maxLength: 100
+        active:
+          type: boolean
+          description: Estado de usuario de solo lectura para esta operación.
+        credentialBlocked:
+          type: boolean
+          description: Estado de credencial de solo lectura para esta operación.
+        failedLoginAttempts:
+          type: integer
+          minimum: 0
+          description: Intentos fallidos consecutivos; solo lectura.
+        passwordChangeRequired:
+          type: boolean
+          description: Estado de cambio obligatorio de contraseña; solo lectura.
+        roles:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/UserRole'
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - message
+      - traceId
+      properties:
+        code:
+          type: string
+          description: Código lógico estable del error.
+        message:
+          type: string
+          description: Mensaje seguro para el consumidor.
+        traceId:
+          type: string
+          description: Identificador técnico de correlación distribuida de la operación (UUID v4).
+          format: uuid
+  responses:
+    InternalError:
+      description: Error inesperado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            internalError:
+              value:
+                code: INTERNAL_ERROR
+                message: Ocurrió un error inesperado.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    ServiceUnavailable:
+      description: 'Dependencia necesaria no disponible antes de aceptar la operación.
+
+        Un fallo de touch posterior a una modificación ya aceptada no utiliza
+
+        esta respuesta.
+
+        '
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            serviceUnavailable:
+              value:
+                code: SERVICE_UNAVAILABLE
+                message: El servicio no se encuentra disponible temporalmente.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+  headers:
+    TraceId:
+      description: Identificador técnico de correlación distribuida de la operación. UUID v4 generado en el borde y propagado
+        sin cambios.
+      schema:
+        type: string
+        format: uuid
+      example: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41

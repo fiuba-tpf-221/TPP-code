@@ -1,0 +1,666 @@
+openapi: 3.1.0
+info:
+  title: EDH-33 - Consulta de auditoría
+  version: 1.0.0
+  description: 'Contrato OpenAPI para la consulta read-only de auditoría definida en EDH-33.
+
+    Incluye los endpoints públicos del BFF y sus equivalentes internos de Audit API.
+
+    React consume exclusivamente los endpoints /api/v1.
+
+    '
+servers:
+- url: /
+tags:
+- name: Audit BFF
+  description: Endpoints consumidos por React a través del BFF.
+- name: Audit Internal
+  description: Endpoints internos de Audit API, no publicados por Nginx.
+paths:
+  /api/v1/audit/events:
+    get:
+      tags:
+      - Audit BFF
+      summary: Consultar eventos de auditoría
+      operationId: listAuditEvents
+      description: 'Retorna eventos de auditoría paginados aplicando los filtros definidos en EDH-11.
+
+        Requiere sesión ACTIVE y permiso CONSULTA_AUDITORIA.
+
+        El orden por defecto es eventDateTime descendente.
+
+        '
+      security:
+      - sessionCookie: []
+      parameters:
+      - $ref: '#/components/parameters/DateFrom'
+      - $ref: '#/components/parameters/DateTo'
+      - $ref: '#/components/parameters/ActorType'
+      - $ref: '#/components/parameters/ActorId'
+      - $ref: '#/components/parameters/AffectedUserId'
+      - $ref: '#/components/parameters/RoleId'
+      - $ref: '#/components/parameters/EntityType'
+      - $ref: '#/components/parameters/Action'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - $ref: '#/components/parameters/SortBy'
+      - $ref: '#/components/parameters/SortDirection'
+      responses:
+        '200':
+          description: Consulta exitosa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditEventPage'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/SessionInvalid'
+        '403':
+          $ref: '#/components/responses/AuditPermissionForbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/audit/events/{id}:
+    get:
+      tags:
+      - Audit BFF
+      summary: Consultar detalle de un evento de auditoría
+      operationId: getAuditEvent
+      description: 'Retorna el detalle read-only de un evento.
+
+        Requiere sesión ACTIVE y permiso CONSULTA_AUDITORIA.
+
+        '
+      security:
+      - sessionCookie: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: Evento encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditEventDetail'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/SessionInvalid'
+        '403':
+          $ref: '#/components/responses/AuditPermissionForbidden'
+        '404':
+          $ref: '#/components/responses/AuditEventNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /internal/v1/audit/events:
+    get:
+      tags:
+      - Audit Internal
+      summary: Consultar eventos de auditoría en Audit API
+      operationId: listAuditEventsInternal
+      description: 'Endpoint interno equivalente al listado público.
+
+        Audit API vuelve a validar el contexto interno, sessionStatus ACTIVE
+
+        y el permiso CONSULTA_AUDITORIA.
+
+        '
+      security:
+      - internalContext: []
+      parameters:
+      - $ref: '#/components/parameters/DateFrom'
+      - $ref: '#/components/parameters/DateTo'
+      - $ref: '#/components/parameters/ActorType'
+      - $ref: '#/components/parameters/ActorId'
+      - $ref: '#/components/parameters/AffectedUserId'
+      - $ref: '#/components/parameters/RoleId'
+      - $ref: '#/components/parameters/EntityType'
+      - $ref: '#/components/parameters/Action'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - $ref: '#/components/parameters/SortBy'
+      - $ref: '#/components/parameters/SortDirection'
+      responses:
+        '200':
+          description: Consulta exitosa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditEventPage'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/InvalidInternalContext'
+        '403':
+          $ref: '#/components/responses/InternalContextForbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/AuditStorageUnavailable'
+  /internal/v1/audit/events/{id}:
+    get:
+      tags:
+      - Audit Internal
+      summary: Consultar detalle de auditoría en Audit API
+      operationId: getAuditEventInternal
+      description: 'Endpoint interno equivalente al detalle público.
+
+        Audit API vuelve a validar el contexto interno, sessionStatus ACTIVE
+
+        y el permiso CONSULTA_AUDITORIA.
+
+        '
+      security:
+      - internalContext: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: Evento encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditEventDetail'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/InvalidInternalContext'
+        '403':
+          $ref: '#/components/responses/InternalContextForbidden'
+        '404':
+          $ref: '#/components/responses/AuditEventNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/AuditStorageUnavailable'
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: session
+      description: Cookie opaca de sesión administrada por el BFF.
+    internalContext:
+      type: apiKey
+      in: header
+      name: X-Internal-Context
+      description: Contexto interno firmado generado por el BFF según EDH-25.
+  parameters:
+    EventId:
+      name: id
+      in: path
+      required: true
+      description: Identificador UUID histórico e idempotente del evento.
+      schema:
+        type: string
+        format: uuid
+    DateFrom:
+      name: dateFrom
+      in: query
+      required: false
+      description: Inicio inclusivo del período de consulta.
+      schema:
+        type: string
+        format: date-time
+    DateTo:
+      name: dateTo
+      in: query
+      required: false
+      description: Fin inclusivo del período de consulta. Debe ser mayor o igual a dateFrom.
+      schema:
+        type: string
+        format: date-time
+    ActorId:
+      name: actorId
+      in: query
+      required: false
+      description: UUID histórico del actor USER. Si se informa sin actorType, se interpreta actorType=USER.
+      schema:
+        type: string
+        format: uuid
+    AffectedUserId:
+      name: affectedUserId
+      in: query
+      required: false
+      description: Identificador histórico UUID del usuario afectado.
+      schema:
+        type: string
+        format: uuid
+    RoleId:
+      name: roleId
+      in: query
+      required: false
+      description: 'Identificador histórico UUID de rol referenciado por el evento.
+
+        El filtro contempla roles activos e inactivos y se resuelve sobre la referencia histórica
+
+        almacenada en el contexto de auditoría, sin FK al modelo funcional.
+
+        '
+      schema:
+        type: string
+        format: uuid
+    EntityType:
+      name: entityType
+      in: query
+      required: false
+      description: Tipo de entidad auditada. Los valores disponibles se obtienen mediante EDH-34.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 100
+    Action:
+      name: action
+      in: query
+      required: false
+      description: Tipo de acción auditada. Los valores disponibles se obtienen mediante EDH-34.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 100
+    Page:
+      name: page
+      in: query
+      required: false
+      description: Número de página basado en uno.
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    SortBy:
+      name: sortBy
+      in: query
+      required: false
+      description: Campo de ordenamiento permitido por EDH-11.
+      schema:
+        type: string
+        enum:
+        - eventDateTime
+        - actor
+        - entityType
+        - action
+        - result
+        default: eventDateTime
+    SortDirection:
+      name: sortDirection
+      in: query
+      required: false
+      description: Dirección de ordenamiento.
+      schema:
+        type: string
+        enum:
+        - asc
+        - desc
+        default: desc
+    ActorType:
+      name: actorType
+      in: query
+      required: false
+      description: Tipo de actor. USER permite actorId opcional; SYSTEM y UNIDENTIFIED no admiten actorId.
+      schema:
+        type: string
+        enum:
+        - USER
+        - SYSTEM
+        - UNIDENTIFIED
+    PageSize:
+      name: pageSize
+      in: query
+      required: false
+      description: Cantidad de registros por página.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+  schemas:
+    AuditEventPage:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - page
+      - pageSize
+      - totalItems
+      - totalPages
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditEventSummary'
+        page:
+          type: integer
+          minimum: 1
+        totalPages:
+          type: integer
+          minimum: 0
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 100
+        totalItems:
+          type: integer
+          minimum: 0
+      description: Página base 1. Una página posterior a totalPages devuelve 200 con items vacío y metadata consistente.
+    AuditEventSummary:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - eventDateTime
+      - actor
+      - entity
+      - action
+      - result
+      properties:
+        id:
+          type: string
+          format: uuid
+        eventDateTime:
+          type: string
+          format: date-time
+        actor:
+          $ref: '#/components/schemas/AuditActor'
+        entity:
+          $ref: '#/components/schemas/AuditEntityReference'
+        action:
+          type: string
+          minLength: 1
+          maxLength: 100
+        result:
+          $ref: '#/components/schemas/AuditResult'
+    AuditEventDetail:
+      allOf:
+      - $ref: '#/components/schemas/AuditEventSummary'
+      - type: object
+        additionalProperties: false
+        required:
+        - affectedUser
+        - reason
+        - changes
+        properties:
+          affectedUser:
+            oneOf:
+            - $ref: '#/components/schemas/HistoricalReference'
+            - type: 'null'
+          reason:
+            type:
+            - string
+            - 'null'
+            maxLength: 500
+          changes:
+            type: array
+            description: 'Cambios derivados de valor_anterior/valor_nuevo.
+
+              Nunca contiene contraseñas, hashes ni secretos.
+
+              '
+            items:
+              $ref: '#/components/schemas/AuditChange'
+    AuditActor:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      - reference
+      properties:
+        type:
+          type: string
+          enum:
+          - USER
+          - SYSTEM
+          - UNIDENTIFIED
+        reference:
+          oneOf:
+          - $ref: '#/components/schemas/HistoricalReference'
+          - type: 'null'
+      description: 'USER para actor autenticado, SYSTEM para procesos automáticos y
+
+        UNIDENTIFIED cuando no puede establecerse identidad, por ejemplo un login fallido.
+
+        '
+    AuditEntityReference:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      - id
+      - display
+      properties:
+        type:
+          type: string
+          minLength: 1
+          maxLength: 100
+        id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: 'Identificador histórico cuando existe. Puede ser null para eventos donde
+
+            no exista una entidad funcional identificable, por ejemplo usuario inexistente.
+
+            '
+        display:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Representación legible histórica del elemento afectado.
+    HistoricalReference:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - display
+      properties:
+        id:
+          type: string
+          format: uuid
+        display:
+          type: string
+          minLength: 1
+          maxLength: 500
+    AuditChange:
+      type: object
+      additionalProperties: false
+      required:
+      - field
+      - previousValue
+      - newValue
+      properties:
+        field:
+          type: string
+          minLength: 1
+          maxLength: 150
+        previousValue: {}
+        newValue: {}
+    AuditResult:
+      type: string
+      enum:
+      - SUCCESS
+      - FAILED
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - message
+      - traceId
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 100
+        message:
+          type: string
+          minLength: 1
+          maxLength: 500
+        traceId:
+          type: string
+          format: uuid
+          description: Identificador técnico de correlación distribuida de la operación (UUID v4).
+  responses:
+    InvalidRequest:
+      description: Parámetros inválidos, UUID inválido, rango de fechas inválido o campo de ordenamiento no permitido.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            invalidRequest:
+              value:
+                code: INVALID_REQUEST
+                message: La solicitud contiene parámetros inválidos.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    SessionInvalid:
+      description: Cookie ausente, sesión inexistente o expirada.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            sessionInvalid:
+              value:
+                code: SESSION_INVALID
+                message: La sesión no es válida.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    AuditPermissionForbidden:
+      description: Sesión válida pero estado distinto de ACTIVE o ausencia del permiso CONSULTA_AUDITORIA.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            invalidSessionState:
+              value:
+                code: INVALID_SESSION_STATE
+                message: La sesión no habilita esta operación.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+            forbidden:
+              value:
+                code: FORBIDDEN
+                message: No posee permisos para realizar la operación.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    InvalidInternalContext:
+      description: Contexto interno ausente, inválido o expirado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            invalidContext:
+              value:
+                code: INVALID_INTERNAL_CONTEXT
+                message: El contexto interno no es válido.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    InternalContextForbidden:
+      description: Contexto interno válido pero estado o permiso insuficiente.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            forbidden:
+              value:
+                code: INTERNAL_CONTEXT_FORBIDDEN
+                message: El contexto interno no habilita la operación.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    AuditEventNotFound:
+      description: No existe un evento con el identificador indicado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            notFound:
+              value:
+                code: AUDIT_EVENT_NOT_FOUND
+                message: El evento de auditoría no existe.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    InternalError:
+      description: Error inesperado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            internalError:
+              value:
+                code: INTERNAL_ERROR
+                message: Ocurrió un error inesperado.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    ServiceUnavailable:
+      description: Audit API o dependencia necesaria no disponible antes de aceptar la petición.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            unavailable:
+              value:
+                code: SERVICE_UNAVAILABLE
+                message: El servicio no se encuentra disponible.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    AuditStorageUnavailable:
+      description: PostgreSQL de auditoría no disponible.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            unavailable:
+              value:
+                code: AUDIT_STORAGE_UNAVAILABLE
+                message: No fue posible consultar el almacenamiento de auditoría.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+  headers:
+    TraceId:
+      description: Identificador técnico de correlación distribuida de la operación. UUID v4 generado en el borde y propagado
+        sin cambios.
+      schema:
+        type: string
+        format: uuid
+      example: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41

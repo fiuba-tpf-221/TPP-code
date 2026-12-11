@@ -1,0 +1,590 @@
+openapi: 3.1.0
+info:
+  title: EDH-32 - API Mi Perfil
+  version: 1.0.0
+  description: 'Contrato OpenAPI para EDH-32 - API Mi Perfil.
+
+    Incluye los endpoints públicos del BFF y sus equivalentes internos en Profile/Auth API.
+
+
+    Referencias funcionales y técnicas: EDH-12, EDH-13, EDH-15, EDH-16, EDH-17,
+
+    EDH-21, EDH-25, EDH-38 y EDH-40.
+
+
+    Reglas transversales:
+
+    - React consume exclusivamente los endpoints BFF bajo /api/v1.
+
+    - Los endpoints internos bajo /internal/v1 no se publican por Nginx.
+
+    - Mi Perfil requiere una sesión ACTIVE, sin permiso funcional adicional.
+
+    - El BFF valida la sesión mediante Session API y emite X-Internal-Context según EDH-25.
+
+    - Profile/Auth API vuelve a validar el contexto, el estado de sesión y la identidad.
+
+    - Sólo las peticiones autenticadas y aceptadas renuevan el TTL mediante Session API.
+
+    - Los cambios auditables persisten el cambio funcional y el outbox_event en la misma transacción.
+
+    - Nunca se exponen ni registran contraseñas, hashes, roles, permisos ni campos ORM.
+
+    '
+servers:
+- url: https://bff.example.invalid
+  description: BFF público - URL ilustrativa
+- url: https://profile-auth.internal.example.invalid
+  description: Profile/Auth API interna - URL ilustrativa
+tags:
+- name: Mi Perfil - BFF
+- name: Mi Perfil - Interno
+paths:
+  /api/v1/me:
+    get:
+      tags:
+      - Mi Perfil - BFF
+      summary: Consultar Mi Perfil
+      description: 'Devuelve exclusivamente email, nombre y apellido del usuario autenticado.
+
+        No expone roles, permisos, estado activo, estado de bloqueo, intentos fallidos
+
+        ni el indicador de cambio obligatorio de contraseña.
+
+        '
+      operationId: getMyProfile
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          description: Perfil obtenido correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyProfile'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '401':
+          $ref: '#/components/responses/SessionInvalid'
+        '403':
+          $ref: '#/components/responses/InvalidSessionState'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    patch:
+      tags:
+      - Mi Perfil - BFF
+      summary: Modificar datos personales propios
+      description: 'Modifica nombre y apellido del usuario autenticado. El email es inmutable.
+
+        Ambos campos son obligatorios y se normalizan aplicando trim y colapso de
+
+        espacios internos consecutivos. Si luego de normalizar no existe ningún
+
+        cambio real, no se persiste modificación ni se genera auditoría.
+
+        '
+      operationId: updateMyProfile
+      security:
+      - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMyProfileRequest'
+      responses:
+        '200':
+          description: Perfil actualizado correctamente, o petición válida sin cambio real.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyProfile'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/SessionInvalid'
+        '403':
+          $ref: '#/components/responses/InvalidSessionState'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/me/password:
+    post:
+      tags:
+      - Mi Perfil - BFF
+      summary: Cambiar voluntariamente la contraseña propia
+      description: 'Cambia la contraseña del usuario autenticado desde Mi Perfil.
+
+        Requiere la contraseña actual, la nueva contraseña y su confirmación.
+
+        Un error al validar la contraseña actual no incrementa intentos fallidos,
+
+        no bloquea la credencial y no genera un evento de modificación en auditoría.
+
+        El cambio exitoso no invalida ni cierra otras sesiones activas.
+
+        '
+      operationId: changeMyPassword
+      security:
+      - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeMyPasswordRequest'
+      responses:
+        '204':
+          description: Contraseña modificada correctamente. Sin contenido de respuesta.
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          description: Request inválido o incumplimiento de reglas funcionales de contraseña.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidRequest:
+                  value:
+                    code: INVALID_REQUEST
+                    message: La solicitud no es válida.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+                confirmationMismatch:
+                  value:
+                    code: PASSWORD_CONFIRMATION_MISMATCH
+                    message: La nueva contraseña y su confirmación no coinciden.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+                policyViolation:
+                  value:
+                    code: PASSWORD_POLICY_VIOLATION
+                    message: La nueva contraseña no cumple la política definida.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+                passwordReused:
+                  value:
+                    code: PASSWORD_REUSED
+                    message: La nueva contraseña debe ser distinta de la contraseña vigente.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '401':
+          description: Sesión inválida o contraseña actual incorrecta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                sessionInvalid:
+                  value:
+                    code: SESSION_INVALID
+                    message: La sesión no es válida o expiró.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+                currentPasswordInvalid:
+                  value:
+                    code: CURRENT_PASSWORD_INVALID
+                    message: La contraseña actual no es correcta.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '403':
+          $ref: '#/components/responses/InvalidSessionState'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /internal/v1/me:
+    get:
+      tags:
+      - Mi Perfil - Interno
+      summary: Consultar Mi Perfil - contrato interno
+      description: 'Endpoint interno de Profile/Auth API. La identidad se obtiene exclusivamente
+
+        del claim sub del X-Internal-Context firmado por el BFF. No acepta userId por
+
+        query, path ni body.
+
+        '
+      operationId: internalGetMyProfile
+      security:
+      - internalContext: []
+      responses:
+        '200':
+          description: Perfil obtenido correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyProfile'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '401':
+          $ref: '#/components/responses/InvalidInternalContext'
+        '403':
+          $ref: '#/components/responses/InternalContextForbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      tags:
+      - Mi Perfil - Interno
+      summary: Modificar datos personales propios - contrato interno
+      description: 'Actualiza nombre y apellido del usuario identificado por el X-Internal-Context.
+
+        La operación no admite modificar email, roles, permisos ni campos administrativos.
+
+        Cuando existe un cambio real, la modificación y el outbox_event de auditoría
+
+        deben persistirse en la misma transacción PostgreSQL.
+
+        '
+      operationId: internalUpdateMyProfile
+      security:
+      - internalContext: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMyProfileRequest'
+      responses:
+        '200':
+          description: Perfil actualizado correctamente, o petición válida sin cambio real.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyProfile'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/InvalidInternalContext'
+        '403':
+          $ref: '#/components/responses/InternalContextForbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /internal/v1/me/password:
+    post:
+      tags:
+      - Mi Perfil - Interno
+      summary: Cambiar voluntariamente la contraseña propia - contrato interno
+      description: 'Profile/Auth API obtiene la identidad del X-Internal-Context y valida la
+
+        contraseña actual mediante PasswordHasherService según EDH-40. La nueva
+
+        contraseña se hashea con Argon2id y reemplaza inmediatamente el hash vigente
+
+        para futuros logins. No se invalidan sesiones activas.
+
+        '
+      operationId: internalChangeMyPassword
+      security:
+      - internalContext: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeMyPasswordRequest'
+      responses:
+        '204':
+          description: Contraseña modificada correctamente. Sin contenido de respuesta.
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          description: Request inválido o incumplimiento de reglas funcionales de contraseña.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidRequest:
+                  value:
+                    code: INVALID_REQUEST
+                    message: La solicitud no es válida.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+                confirmationMismatch:
+                  value:
+                    code: PASSWORD_CONFIRMATION_MISMATCH
+                    message: La nueva contraseña y su confirmación no coinciden.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+                policyViolation:
+                  value:
+                    code: PASSWORD_POLICY_VIOLATION
+                    message: La nueva contraseña no cumple la política definida.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+                passwordReused:
+                  value:
+                    code: PASSWORD_REUSED
+                    message: La nueva contraseña debe ser distinta de la contraseña vigente.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '401':
+          description: Contexto interno inválido o contraseña actual incorrecta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidInternalContext:
+                  value:
+                    code: INVALID_INTERNAL_CONTEXT
+                    message: El contexto interno no es válido.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+                currentPasswordInvalid:
+                  value:
+                    code: CURRENT_PASSWORD_INVALID
+                    message: La contraseña actual no es correcta.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '403':
+          $ref: '#/components/responses/InternalContextForbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: session
+      description: 'Cookie opaca de sesión. Debe emitirse con HttpOnly, Secure,
+
+        SameSite=Strict y Path=/ según EDH-22/EDH-25.
+
+        '
+    internalContext:
+      type: apiKey
+      in: header
+      name: X-Internal-Context
+      description: 'JWT/JWS RS256 firmado por el BFF, con vigencia máxima de 60 segundos,
+
+        audience profile-auth-api y claims definidos en EDH-25.
+
+        '
+  schemas:
+    MyProfile:
+      type: object
+      additionalProperties: false
+      required:
+      - email
+      - firstName
+      - lastName
+      properties:
+        email:
+          type: string
+          format: email
+          description: Email del usuario autenticado. Sólo lectura e inmutable desde Mi Perfil.
+          examples:
+          - usuario@dominio.com
+        firstName:
+          type: string
+          minLength: 1
+          description: Nombre normalizado del usuario.
+          examples:
+          - Juan Carlos
+        lastName:
+          type: string
+          minLength: 1
+          description: Apellido normalizado del usuario.
+          examples:
+          - Pérez
+    UpdateMyProfileRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - firstName
+      - lastName
+      properties:
+        firstName:
+          type: string
+          minLength: 1
+          description: 'Nombre obligatorio. El backend aplica trim y reemplaza secuencias de
+
+            dos o más espacios internos por un único espacio antes de validar/persistir.
+
+            '
+          examples:
+          - Juan Carlos
+        lastName:
+          type: string
+          minLength: 1
+          description: 'Apellido obligatorio. El backend aplica trim y reemplaza secuencias de
+
+            dos o más espacios internos por un único espacio antes de validar/persistir.
+
+            '
+          examples:
+          - Pérez
+    ChangeMyPasswordRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - currentPassword
+      - newPassword
+      - confirmNewPassword
+      properties:
+        currentPassword:
+          type: string
+          minLength: 1
+          maxLength: 64
+          writeOnly: true
+          description: Contraseña actualmente vigente.
+        newPassword:
+          type: string
+          minLength: 8
+          maxLength: 64
+          writeOnly: true
+          description: 'Nueva contraseña. Debe cumplir la política funcional vigente:
+
+            8 a 64 caracteres, ASCII, sin espacios ni otros whitespace, sensible
+
+            a mayúsculas/minúsculas y utilizando únicamente los caracteres admitidos.
+
+            No puede ser igual a la contraseña vigente.
+
+            '
+        confirmNewPassword:
+          type: string
+          minLength: 8
+          maxLength: 64
+          writeOnly: true
+          description: Debe coincidir exactamente con newPassword.
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - message
+      - traceId
+      properties:
+        code:
+          type: string
+          description: Código lógico estable y seguro para el consumidor.
+          examples:
+          - INVALID_REQUEST
+        message:
+          type: string
+          description: Mensaje seguro, sin detalles internos ni trazas técnicas.
+          examples:
+          - La solicitud no es válida.
+        traceId:
+          type: string
+          description: Identificador técnico de correlación distribuida de la operación (UUID v4).
+          examples:
+          - 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          format: uuid
+  responses:
+    InvalidRequest:
+      description: Contrato de entrada inválido.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: INVALID_REQUEST
+            message: La solicitud no es válida.
+            traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    SessionInvalid:
+      description: Cookie ausente, sesión inexistente o sesión expirada.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: SESSION_INVALID
+            message: La sesión no es válida o expiró.
+            traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    InvalidSessionState:
+      description: Sesión válida pero en estado distinto de ACTIVE.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: INVALID_SESSION_STATE
+            message: El estado de la sesión no permite realizar esta operación.
+            traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    InvalidInternalContext:
+      description: Contexto interno ausente, inválido, expirado o con firma/issuer/audience no válidos.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: INVALID_INTERNAL_CONTEXT
+            message: El contexto interno no es válido.
+            traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    InternalContextForbidden:
+      description: Contexto válido pero con estado de sesión no habilitado para Mi Perfil.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: INTERNAL_CONTEXT_FORBIDDEN
+            message: El contexto interno no habilita esta operación.
+            traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    InternalError:
+      description: Error interno inesperado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: INTERNAL_ERROR
+            message: Ocurrió un error interno.
+            traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    ServiceUnavailable:
+      description: Dependencia requerida no disponible antes de aceptar la petición.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: SERVICE_UNAVAILABLE
+            message: El servicio no está disponible temporalmente.
+            traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+  headers:
+    TraceId:
+      description: Identificador técnico de correlación distribuida de la operación. UUID v4 generado en el borde y propagado
+        sin cambios.
+      schema:
+        type: string
+        format: uuid
+      example: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41

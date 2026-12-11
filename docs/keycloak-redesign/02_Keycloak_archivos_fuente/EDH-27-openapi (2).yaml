@@ -1,0 +1,504 @@
+openapi: 3.1.0
+info:
+  title: EDH-27 - API Alta de usuario
+  version: 1.0.0
+  description: "Contrato OpenAPI para el alta administrativa de usuarios.\n\nDefine:\n  - Endpoint público BFF consumido por\
+    \ React.\n  - Endpoint interno de Profile/Auth API.\n  - DTOs explícitos de request y response.\n  - Contratos de seguridad\
+    \ y errores.\n  - Exposición de la contraseña temporal exclusivamente\n    en la respuesta exitosa del alta.\n\nReferencias:\n\
+    \  - EDH-2  - US-01 Alta de usuario\n  - EDH-13 - Modelo de datos Usuarios, credenciales y dominios\n  - EDH-14 - Modelo\
+    \ de datos Roles, permisos y módulos\n  - EDH-16 - Auditoría desacoplada\n  - EDH-17 - Transactional Outbox\n  - EDH-21\
+    \ - Arquitectura y convenciones API v1\n  - EDH-25 - Seguridad, sesión y autorización BFF\n  - EDH-38 - Contratos de errores\
+    \ y DTOs\n  - EDH-40 - Hashing seguro de contraseñas con Argon2id\n\nLa generación de contraseñas temporales sigue EDH-53.\n"
+tags:
+- name: Users
+  description: Gestión administrativa de usuarios
+paths:
+  /api/v1/users:
+    post:
+      tags:
+      - Users
+      summary: Crear un usuario
+      description: "Crea un nuevo usuario desde el BFF.\n\nRequiere:\n  - sesión ACTIVE;\n  - permiso GESTION_USUARIOS.\n\n\
+        React únicamente consume este endpoint.\n\nEl BFF:\n  1. valida la sesión mediante Session API;\n  2. valida estado\
+        \ y permiso según EDH-25;\n  3. genera el contexto interno firmado;\n  4. invoca POST /internal/v1/users;\n  5. si\
+        \ la operación fue aceptada, solicita renovación\n     del TTL mediante Session API;\n  6. devuelve el DTO explícito\
+        \ al frontend.\n\nLa contraseña temporal sólo es devuelta como parte de\nla respuesta exitosa de esta operación y\
+        \ no podrá ser\nconsultada posteriormente.\n\nSi el caso de uso se ejecutó correctamente pero falla\nposteriormente\
+        \ la renovación del TTL de sesión, no se\nrevierte el alta ni se transforma la respuesta exitosa\nen un error.\n"
+      operationId: createUser
+      security:
+      - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserRequest'
+            examples:
+              createActiveUser:
+                summary: Crear usuario activo
+                value:
+                  firstName: Juan Carlos
+                  lastName: Pérez
+                  email: juan.perez@empresa.com
+                  active: true
+                  roleIds:
+                  - 95d8afe8-c339-4c3a-a877-f289885d7328
+              createInactiveUser:
+                summary: Crear usuario inicialmente inactivo
+                value:
+                  firstName: Ana
+                  lastName: López
+                  email: ana.lopez@empresa.com
+                  active: false
+                  roleIds:
+                  - 95d8afe8-c339-4c3a-a877-f289885d7328
+                  - a6ab106f-503b-43fb-a04b-b6fe3d5c91ce
+      responses:
+        '201':
+          description: Usuario creado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateUserResponse'
+              example:
+                id: d1547509-56bb-4ac1-9728-b35a756f048c
+                firstName: Juan Carlos
+                lastName: Pérez
+                email: juan.perez@empresa.com
+                active: true
+                roles:
+                - id: 95d8afe8-c339-4c3a-a877-f289885d7328
+                  name: Usuario
+                temporaryPassword: Ab3#xY7!mN2$pQ9?
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          description: "Request inválido o incumplimiento de una regla\nfuncional de creación.\n\nPosibles códigos:\n  - INVALID_REQUEST\n\
+            \  - DOMAIN_NOT_ALLOWED\n  - INVALID_ROLE_SELECTION\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidRequest:
+                  value:
+                    code: INVALID_REQUEST
+                    message: Los datos informados no son válidos.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+                domainNotAllowed:
+                  value:
+                    code: DOMAIN_NOT_ALLOWED
+                    message: El dominio del email no se encuentra habilitado.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+                invalidRole:
+                  value:
+                    code: INVALID_ROLE_SELECTION
+                    message: Uno o más roles seleccionados no son válidos.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '401':
+          description: Sesión inexistente o expirada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: SESSION_INVALID
+                message: La sesión no es válida o expiró.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '403':
+          description: "La sesión no se encuentra en un estado habilitado\no el usuario no posee el permiso requerido.\n\n\
+            Posibles códigos:\n  - INVALID_SESSION_STATE\n  - FORBIDDEN\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidSessionState:
+                  value:
+                    code: INVALID_SESSION_STATE
+                    message: El estado de la sesión no permite realizar esta operación.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+                forbidden:
+                  value:
+                    code: FORBIDDEN
+                    message: No posee permisos para realizar esta operación.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '409':
+          description: Ya existe un usuario con el email normalizado informado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: EMAIL_ALREADY_EXISTS
+                message: Ya existe un usuario registrado con el email informado.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '500':
+          description: Error interno inesperado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: INTERNAL_ERROR
+                message: Ocurrió un error inesperado.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '503':
+          description: 'Una dependencia necesaria no se encuentra disponible
+
+            antes de completar el caso de uso.
+
+            '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: SERVICE_UNAVAILABLE
+                message: El servicio no se encuentra disponible temporalmente.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+  /internal/v1/users:
+    post:
+      tags:
+      - Users
+      summary: Crear un usuario - contrato interno
+      description: "Endpoint interno de Profile/Auth API.\n\nNo debe publicarse mediante Nginx ni ser accesible\ndirectamente\
+        \ desde React.\n\nRequiere X-Internal-Context válido, emitido por el BFF\nsegún EDH-25.\n\nEl contexto interno debe\
+        \ representar:\n  - sessionStatus = ACTIVE;\n  - permiso GESTION_USUARIOS.\n\nProfile/Auth API vuelve a validar estado\
+        \ y autorización.\n\nReglas principales del caso de uso:\n\n  - Normalizar firstName y lastName:\n      * eliminar\
+        \ espacios iniciales y finales;\n      * reemplazar múltiples espacios internos consecutivos\n        por un único\
+        \ espacio.\n\n  - Normalizar email:\n      * eliminar espacios iniciales y finales;\n      * convertir a minúsculas.\n\
+        \n  - Validar formato y unicidad del email normalizado.\n\n  - El dominio obtenido del email debe existir y encontrarse\
+        \ activo.\n\n  - Debe existir al menos un roleId.\n\n  - Todos los roles deben existir y encontrarse activos.\n\n\
+        \  - Crear siempre una contraseña temporal,\n    independientemente de si el usuario queda activo o inactivo.\n\n\
+        \  - La contraseña temporal debe ser procesada exclusivamente\n    mediante PasswordHasherService según EDH-40.\n\n\
+        \  - Persistir únicamente el hash Argon2id.\n\n  - La contraseña temporal nunca debe persistirse en texto plano,\n\
+        \    registrarse en logs ni incluirse en auditoría/outbox.\n\n  - La credencial inicial debe quedar:\n      * cambio_password_requerido\
+        \ = true;\n      * bloqueada = false;\n      * intentos_fallidos_consecutivos = 0.\n\n  - Persistir usuario, credencial,\
+        \ asignaciones usuario_rol\n    y evento outbox dentro de la misma transacción PostgreSQL.\n\n  - La contraseña temporal\
+        \ sólo se devuelve en esta respuesta.\n    No existe endpoint para recuperarla posteriormente.\n"
+      operationId: createUserInternal
+      security:
+      - internalContext: []
+      parameters:
+      - $ref: '#/components/parameters/InternalContextHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserRequest'
+            example:
+              firstName: Juan Carlos
+              lastName: Pérez
+              email: juan.perez@empresa.com
+              active: true
+              roleIds:
+              - 95d8afe8-c339-4c3a-a877-f289885d7328
+      responses:
+        '201':
+          description: 'Usuario creado correctamente.
+
+
+            La contraseña temporal se entrega exclusivamente
+
+            en esta respuesta y no puede recuperarse posteriormente.
+
+            '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalCreateUserResponse'
+              example:
+                id: d1547509-56bb-4ac1-9728-b35a756f048c
+                firstName: Juan Carlos
+                lastName: Pérez
+                email: juan.perez@empresa.com
+                active: true
+                roles:
+                - id: 95d8afe8-c339-4c3a-a877-f289885d7328
+                  name: Usuario
+                temporaryPassword: Ab3#xY7!mN2$pQ9?
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          description: "Request inválido o regla funcional incumplida.\n\nPosibles códigos:\n  - INVALID_REQUEST\n  - DOMAIN_NOT_ALLOWED\n\
+            \  - INVALID_ROLE_SELECTION\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidRequest:
+                  value:
+                    code: INVALID_REQUEST
+                    message: Los datos informados no son válidos.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+                domainNotAllowed:
+                  value:
+                    code: DOMAIN_NOT_ALLOWED
+                    message: El dominio del email no se encuentra habilitado.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+                invalidRole:
+                  value:
+                    code: INVALID_ROLE_SELECTION
+                    message: Uno o más roles seleccionados no son válidos.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '401':
+          description: Contexto interno ausente o inválido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: INVALID_INTERNAL_CONTEXT
+                message: El contexto interno no es válido.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '403':
+          description: 'Contexto interno válido pero la sesión o sus permisos
+
+            no habilitan la operación.
+
+            '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: INTERNAL_CONTEXT_FORBIDDEN
+                message: El contexto interno no autoriza la operación.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '409':
+          description: 'Ya existe un usuario cuyo email normalizado coincide
+
+            con el email informado.
+
+            '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: EMAIL_ALREADY_EXISTS
+                message: Ya existe un usuario registrado con el email informado.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '500':
+          description: Error interno inesperado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: INTERNAL_ERROR
+                message: Ocurrió un error inesperado.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: session
+      description: "Cookie opaca de sesión gestionada por el BFF.\n\nPropiedades de emisión:\n  HttpOnly\n  Secure\n  SameSite=Strict\n\
+        \  Path=/\n"
+    internalContext:
+      type: apiKey
+      in: header
+      name: X-Internal-Context
+      description: "JWT/JWS RS256 generado por el BFF.\n\nDebe cumplir EDH-25:\n  - firmado mediante RS256;\n  - vigencia\
+        \ máxima de 60 segundos;\n  - issuer y audience válidos;\n  - estado de sesión válido;\n  - permisos requeridos.\n"
+  parameters:
+    InternalContextHeader:
+      name: X-Internal-Context
+      in: header
+      required: true
+      description: "Contexto interno firmado emitido por el BFF.\n\nPara esta operación debe contener:\n  sessionStatus =\
+        \ ACTIVE\n  permissions incluyendo GESTION_USUARIOS\n"
+      schema:
+        type: string
+        minLength: 1
+  schemas:
+    CreateUserRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - firstName
+      - lastName
+      - email
+      - active
+      - roleIds
+      properties:
+        firstName:
+          type: string
+          maxLength: 100
+          description: "Nombre del usuario.\n\nProfile/Auth API normaliza el valor antes de validarlo\ny persistirlo:\n  -\
+            \ trim de extremos;\n  - múltiples espacios internos consecutivos se\n    reemplazan por uno.\n\nLuego de normalizar\
+            \ no puede quedar vacío.\n"
+          examples:
+          - Juan Carlos
+        lastName:
+          type: string
+          maxLength: 100
+          description: "Apellido del usuario.\n\nProfile/Auth API normaliza el valor antes de validarlo\ny persistirlo:\n\
+            \  - trim de extremos;\n  - múltiples espacios internos consecutivos se\n    reemplazan por uno.\n\nLuego de normalizar\
+            \ no puede quedar vacío.\n"
+          examples:
+          - Pérez
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          description: "Email del usuario.\n\nSe normaliza mediante:\n  - trim de extremos;\n  - conversión a minúsculas.\n\
+            \nEl valor normalizado:\n  - debe ser único;\n  - debe pertenecer a un dominio activo;\n  - será el identificador\
+            \ de login;\n  - será inmutable después del alta.\n"
+          examples:
+          - juan.perez@empresa.com
+        active:
+          type: boolean
+          description: 'Estado inicial del usuario.
+
+
+            La contraseña temporal se genera siempre,
+
+            incluso cuando active=false.
+
+            '
+          examples:
+          - true
+        roleIds:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          description: 'Identificadores de los roles que se asignarán al usuario.
+
+
+            Debe existir al menos un rol y todos los roles
+
+            informados deben existir y encontrarse activos.
+
+            '
+          items:
+            type: string
+            format: uuid
+    CreateUserResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - firstName
+      - lastName
+      - email
+      - active
+      - roles
+      - temporaryPassword
+      properties:
+        id:
+          type: string
+          format: uuid
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+          format: email
+          description: Email normalizado y persistido.
+        active:
+          type: boolean
+        roles:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/UserRole'
+        temporaryPassword:
+          type: string
+          minLength: 16
+          readOnly: true
+          description: 'Contraseña temporal generada según EDH-53: longitud fija 16, usando Python secrets/PRNG criptográficamente
+            seguro, con al menos una mayúscula, una minúscula, un dígito y un carácter especial permitido. Se devuelve una
+            única vez; nunca se persiste ni registra en texto plano, logs, auditoría, outbox, métricas o trazas.'
+          maxLength: 16
+          pattern: ^[A-Za-z0-9#"!$%&/()=?|+*{}\[\]\-_<>,]+$
+    InternalCreateUserResponse:
+      allOf:
+      - $ref: '#/components/schemas/CreateUserResponse'
+    UserRole:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 100
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - message
+      - traceId
+      properties:
+        code:
+          type: string
+          description: Código lógico estable del error.
+          examples:
+          - INVALID_REQUEST
+        message:
+          type: string
+          description: Mensaje seguro para el consumidor.
+          examples:
+          - Los datos informados no son válidos.
+        traceId:
+          type: string
+          description: Identificador técnico de correlación distribuida de la operación (UUID v4).
+          examples:
+          - 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          format: uuid
+  headers:
+    TraceId:
+      description: Identificador técnico de correlación distribuida de la operación. UUID v4 generado en el borde y propagado
+        sin cambios.
+      schema:
+        type: string
+        format: uuid
+      example: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41

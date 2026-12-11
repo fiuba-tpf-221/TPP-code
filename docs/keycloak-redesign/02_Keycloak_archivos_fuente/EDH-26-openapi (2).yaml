@@ -1,0 +1,674 @@
+openapi: 3.1.0
+info:
+  title: EDH-26 - Consulta y detalle de usuarios
+  version: 1.0.0
+  description: "Contrato OpenAPI para la consulta paginada de usuarios, detalle administrativo\ny lookup de roles para filtros.\n\
+    \nReferencias funcionales y técnicas:\n  - EDH-5 - Consulta de usuarios\n  - EDH-3 - Modificación de usuario / detalle\
+    \ administrativo\n  - EDH-13 - Modelo de datos de usuarios, credenciales y dominios\n  - EDH-14 - Modelo de datos de roles,\
+    \ permisos y módulos\n  - EDH-21 - Arquitectura y convenciones de APIs v1\n  - EDH-25 - Seguridad BFF, sesión y autorización\n\
+    \  - EDH-38 - Contratos de errores, DTOs y prevención de fugas\n\nReglas de seguridad:\n  - Los endpoints BFF requieren\
+    \ sesión ACTIVE.\n  - Los endpoints BFF requieren el permiso GESTION_USUARIOS.\n  - React consume exclusivamente los endpoints\
+    \ /api/v1.\n  - Los endpoints /internal/v1 no deben publicarse por Nginx.\n  - Profile/Auth API vuelve a validar estado\
+    \ y autorización mediante X-Internal-Context.\n  - Sólo una petición autenticada y aceptada renueva el TTL de sesión.\n"
+servers:
+- url: /
+  description: Servidor relativo. La publicación efectiva depende del componente.
+tags:
+- name: Users BFF
+  description: Endpoints consumidos por React a través del BFF.
+- name: Users Internal
+  description: Endpoints internos de Profile/Auth API.
+paths:
+  /api/v1/users:
+    get:
+      tags:
+      - Users BFF
+      summary: Consultar usuarios
+      operationId: listUsers
+      description: "Retorna usuarios de forma paginada aplicando filtros combinados mediante AND.\n\nReglas funcionales:\n\
+        \  - email, firstName y lastName usan coincidencia parcial case-insensitive;\n  - roleIds se evalúa con OR entre los\
+        \ roles seleccionados;\n  - si roleIds no se informa, no se aplica filtro por rol;\n  - los resultados se pueden ordenar\
+        \ por cualquier columna soportada excepto roles;\n  - requiere sesión ACTIVE y permiso GESTION_USUARIOS.\n"
+      security:
+      - sessionCookie: []
+      x-allowed-session-status:
+      - ACTIVE
+      x-required-permission: GESTION_USUARIOS
+      parameters:
+      - $ref: '#/components/parameters/EmailFilter'
+      - $ref: '#/components/parameters/FirstNameFilter'
+      - $ref: '#/components/parameters/LastNameFilter'
+      - $ref: '#/components/parameters/ActiveFilter'
+      - $ref: '#/components/parameters/CredentialBlockedFilter'
+      - $ref: '#/components/parameters/RoleIdsFilter'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - $ref: '#/components/parameters/UserSortBy'
+      - $ref: '#/components/parameters/SortDirection'
+      responses:
+        '200':
+          description: Consulta realizada correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPage'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/SessionInvalid'
+        '403':
+          description: Estado de sesión no permitido o permiso insuficiente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidSessionState:
+                  value:
+                    code: INVALID_SESSION_STATE
+                    message: La sesión no se encuentra habilitada para esta operación.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+                forbidden:
+                  value:
+                    code: FORBIDDEN
+                    message: No posee permisos suficientes para realizar esta operación.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/users/{id}:
+    get:
+      tags:
+      - Users BFF
+      summary: Consultar detalle administrativo de un usuario
+      operationId: getUserById
+      description: "Retorna el detalle administrativo del usuario.\n\nIncluye los datos requeridos por la pantalla de detalle:\n\
+        \  - identidad;\n  - estado activo;\n  - estado de bloqueo de credencial;\n  - intentos fallidos consecutivos;\n \
+        \ - indicador de cambio de contraseña requerido;\n  - roles asignados, incluidos roles actualmente inactivos.\n\n\
+        La consulta del propio usuario está permitida; las restricciones de acciones\nadministrativas sobre sí mismo pertenecen\
+        \ a los contratos modificatorios.\n"
+      security:
+      - sessionCookie: []
+      x-allowed-session-status:
+      - ACTIVE
+      x-required-permission: GESTION_USUARIOS
+      parameters:
+      - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Usuario encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDetail'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/SessionInvalid'
+        '403':
+          description: Estado de sesión no permitido o permiso insuficiente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/users/role-options:
+    get:
+      tags:
+      - Users BFF
+      summary: Obtener roles disponibles para el filtro de usuarios
+      operationId: getUserRoleOptions
+      description: 'Retorna todos los roles requeridos para el filtro de la consulta de usuarios,
+
+        tanto activos como inactivos.
+
+
+        El frontend puede representar los roles inactivos con la marca (*) según EDH-5.
+
+        '
+      security:
+      - sessionCookie: []
+      x-allowed-session-status:
+      - ACTIVE
+      x-required-permission: GESTION_USUARIOS
+      responses:
+        '200':
+          description: Opciones de roles obtenidas correctamente.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RoleOption'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '401':
+          $ref: '#/components/responses/SessionInvalid'
+        '403':
+          description: Estado de sesión no permitido o permiso insuficiente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /internal/v1/users:
+    get:
+      tags:
+      - Users Internal
+      summary: Consultar usuarios - endpoint interno
+      operationId: internalListUsers
+      description: "Endpoint interno de Profile/Auth API.\nDebe validar X-Internal-Context según EDH-25 y exigir:\n  - sessionStatus\
+        \ = ACTIVE\n  - permiso GESTION_USUARIOS\n\nUtiliza la misma semántica de filtros, paginado y ordenamiento que el\
+        \ endpoint BFF.\n"
+      security:
+      - internalContext: []
+      x-allowed-session-status:
+      - ACTIVE
+      x-required-permission: GESTION_USUARIOS
+      parameters:
+      - $ref: '#/components/parameters/EmailFilter'
+      - $ref: '#/components/parameters/FirstNameFilter'
+      - $ref: '#/components/parameters/LastNameFilter'
+      - $ref: '#/components/parameters/ActiveFilter'
+      - $ref: '#/components/parameters/CredentialBlockedFilter'
+      - $ref: '#/components/parameters/RoleIdsFilter'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - $ref: '#/components/parameters/UserSortBy'
+      - $ref: '#/components/parameters/SortDirection'
+      responses:
+        '200':
+          description: Consulta realizada correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPage'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/InvalidInternalContext'
+        '403':
+          $ref: '#/components/responses/InternalContextForbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /internal/v1/users/{id}:
+    get:
+      tags:
+      - Users Internal
+      summary: Consultar detalle administrativo de un usuario - endpoint interno
+      operationId: internalGetUserById
+      security:
+      - internalContext: []
+      x-allowed-session-status:
+      - ACTIVE
+      x-required-permission: GESTION_USUARIOS
+      parameters:
+      - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Usuario encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDetail'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/InvalidInternalContext'
+        '403':
+          $ref: '#/components/responses/InternalContextForbidden'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /internal/v1/users/role-options:
+    get:
+      tags:
+      - Users Internal
+      summary: Obtener roles para filtro de usuarios - endpoint interno
+      operationId: internalGetUserRoleOptions
+      description: Retorna roles activos e inactivos para el filtro administrativo.
+      security:
+      - internalContext: []
+      x-allowed-session-status:
+      - ACTIVE
+      x-required-permission: GESTION_USUARIOS
+      responses:
+        '200':
+          description: Opciones de roles obtenidas correctamente.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RoleOption'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '401':
+          $ref: '#/components/responses/InvalidInternalContext'
+        '403':
+          $ref: '#/components/responses/InternalContextForbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: session
+      description: Cookie opaca de sesión administrada por el BFF según EDH-25.
+    internalContext:
+      type: apiKey
+      in: header
+      name: X-Internal-Context
+      description: JWT/JWS RS256 firmado por el BFF y validado por Profile/Auth API.
+  parameters:
+    UserId:
+      name: id
+      in: path
+      required: true
+      description: Identificador UUID del usuario.
+      schema:
+        type: string
+        format: uuid
+    EmailFilter:
+      name: email
+      in: query
+      required: false
+      description: Coincidencia parcial case-insensitive sobre email.
+      schema:
+        type: string
+        maxLength: 254
+    FirstNameFilter:
+      name: firstName
+      in: query
+      required: false
+      description: Coincidencia parcial case-insensitive sobre nombre.
+      schema:
+        type: string
+        maxLength: 100
+    LastNameFilter:
+      name: lastName
+      in: query
+      required: false
+      description: Coincidencia parcial case-insensitive sobre apellido.
+      schema:
+        type: string
+        maxLength: 100
+    ActiveFilter:
+      name: active
+      in: query
+      required: false
+      description: Filtra por estado activo/inactivo.
+      schema:
+        type: boolean
+    CredentialBlockedFilter:
+      name: credentialBlocked
+      in: query
+      required: false
+      description: Filtra por credencial bloqueada/no bloqueada.
+      schema:
+        type: boolean
+    RoleIdsFilter:
+      name: roleIds
+      in: query
+      required: false
+      description: 'IDs de roles seleccionados. Los roles se evalúan mediante OR:
+
+        un usuario cumple el filtro si posee al menos uno de los roles indicados.
+
+        El parámetro puede incluir roles activos o inactivos.
+
+        '
+      style: form
+      explode: true
+      schema:
+        type: array
+        uniqueItems: true
+        items:
+          type: string
+          format: uuid
+    Page:
+      name: page
+      in: query
+      required: false
+      description: Número de página basado en 1.
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PageSize:
+      name: pageSize
+      in: query
+      required: false
+      description: Cantidad de registros solicitados por página.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    UserSortBy:
+      name: sortBy
+      in: query
+      required: false
+      description: 'Campo de ordenamiento. Roles queda excluido explícitamente por EDH-5.
+
+        '
+      schema:
+        $ref: '#/components/schemas/UserSortField'
+    SortDirection:
+      name: sortDirection
+      in: query
+      required: false
+      description: Dirección de ordenamiento.
+      schema:
+        type: string
+        enum:
+        - ASC
+        - DESC
+        default: ASC
+  schemas:
+    UserSortField:
+      type: string
+      enum:
+      - email
+      - firstName
+      - lastName
+      - active
+      - credentialBlocked
+    UserRole:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - name
+      - active
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 100
+        active:
+          type: boolean
+          description: Estado actual del rol. Permite representar roles asignados que hoy estén inactivos.
+    RoleOption:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - name
+      - active
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 100
+        active:
+          type: boolean
+    UserListItem:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - email
+      - firstName
+      - lastName
+      - active
+      - credentialBlocked
+      - roles
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        firstName:
+          type: string
+          maxLength: 100
+        lastName:
+          type: string
+          maxLength: 100
+        active:
+          type: boolean
+        credentialBlocked:
+          type: boolean
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserRole'
+    UserDetail:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - email
+      - firstName
+      - lastName
+      - active
+      - credentialBlocked
+      - failedLoginAttempts
+      - passwordChangeRequired
+      - roles
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          readOnly: true
+        firstName:
+          type: string
+          maxLength: 100
+        lastName:
+          type: string
+          maxLength: 100
+        active:
+          type: boolean
+        credentialBlocked:
+          type: boolean
+          readOnly: true
+        failedLoginAttempts:
+          type: integer
+          minimum: 0
+          readOnly: true
+        passwordChangeRequired:
+          type: boolean
+          readOnly: true
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserRole'
+    PageMetadata:
+      type: object
+      additionalProperties: false
+      required:
+      - page
+      - pageSize
+      - totalItems
+      - totalPages
+      properties:
+        page:
+          type: integer
+          minimum: 1
+        pageSize:
+          type: integer
+          minimum: 1
+        totalItems:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+    UserPage:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - pagination
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserListItem'
+        pagination:
+          $ref: '#/components/schemas/PageMetadata'
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - message
+      - traceId
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 100
+        message:
+          type: string
+          minLength: 1
+          maxLength: 500
+        traceId:
+          type: string
+          format: uuid
+          description: Identificador técnico de correlación distribuida de la operación (UUID v4).
+  responses:
+    InvalidRequest:
+      description: Request inválido.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: INVALID_REQUEST
+            message: La solicitud contiene parámetros inválidos.
+            traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    SessionInvalid:
+      description: Cookie ausente, sesión inexistente o sesión expirada.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: SESSION_INVALID
+            message: La sesión no es válida o expiró.
+            traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    UserNotFound:
+      description: No existe un usuario con el identificador informado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: USER_NOT_FOUND
+            message: No se encontró el usuario solicitado.
+            traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    InvalidInternalContext:
+      description: Contexto interno ausente, inválido o expirado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: INVALID_INTERNAL_CONTEXT
+            message: El contexto interno no es válido.
+            traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    InternalContextForbidden:
+      description: Contexto interno válido pero sin estado o permiso suficiente.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: INTERNAL_CONTEXT_FORBIDDEN
+            message: El contexto interno no autoriza esta operación.
+            traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    InternalError:
+      description: Error inesperado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: INTERNAL_ERROR
+            message: Ocurrió un error inesperado.
+            traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    ServiceUnavailable:
+      description: Una dependencia necesaria no se encuentra disponible antes de aceptar la operación.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: SERVICE_UNAVAILABLE
+            message: El servicio no se encuentra disponible temporalmente.
+            traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+  headers:
+    TraceId:
+      description: Identificador técnico de correlación distribuida de la operación. UUID v4 generado en el borde y propagado
+        sin cambios.
+      schema:
+        type: string
+        format: uuid
+      example: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41

@@ -1,0 +1,728 @@
+openapi: 3.1.0
+info:
+  title: EDH-29 - Baja, reactivación y contraseña temporal de usuario
+  version: 1.0.0
+  description: 'Contrato OpenAPI para EDH-29.
+
+
+    Incluye los endpoints BFF consumidos por React y los endpoints internos
+
+    equivalentes de Profile/Auth API para:
+
+    - baja lógica de usuario;
+
+    - reactivación de usuario con generación obligatoria de contraseña temporal;
+
+    - generación de una nueva contraseña temporal.
+
+
+    Criterios transversales:
+
+    - React consume únicamente endpoints bajo /api/v1.
+
+    - Los endpoints internos bajo /internal/v1 no se publican por Nginx.
+
+    - Los endpoints BFF requieren sesión ACTIVE y permiso GESTION_USUARIOS.
+
+    - Profile/Auth API vuelve a validar estado, autorización y la restricción sub != id.
+
+    - Las operaciones auditables persisten el cambio y outbox_event en la misma transacción.
+
+    - Una petición rechazada no renueva TTL.
+
+    - Una petición autenticada y aceptada solicita touch a Session API.
+
+    - Un fallo de touch posterior al éxito funcional no revierte la operación.
+
+    - Las contraseñas temporales nunca se persisten ni registran en texto plano.
+
+    - El hashing se realiza mediante PasswordHasherService / Argon2id según EDH-40.
+
+    - La baja, reactivación y generación de contraseña temporal no invalidan sesiones existentes.
+
+
+    La generación de contraseñas temporales sigue EDH-53.
+
+    '
+servers:
+- url: /
+  description: Contrato lógico. La publicación efectiva depende del componente.
+tags:
+- name: Users - BFF
+  description: Endpoints públicos del BFF consumidos por React.
+- name: Users - Internal
+  description: Endpoints internos de Profile/Auth API.
+paths:
+  /api/v1/users/{id}/deactivate:
+    post:
+      tags:
+      - Users - BFF
+      operationId: deactivateUser
+      summary: Dar de baja lógicamente un usuario
+      description: 'Establece active=false conservando datos, roles, historial y sesiones existentes.
+
+        El usuario afectado no podrá iniciar nuevas sesiones mientras permanezca inactivo.
+
+
+        Requiere sesión ACTIVE y permiso GESTION_USUARIOS.
+
+        El actor no puede darse de baja a sí mismo.
+
+        '
+      security:
+      - sessionCookie: []
+      parameters:
+      - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Usuario dado de baja correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserStatusResponse'
+              examples:
+                success:
+                  value:
+                    id: d1547509-56bb-4ac1-9728-b35a756f048c
+                    active: false
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/SessionInvalid'
+        '403':
+          description: Estado de sesión, permiso o restricción de autooperación no satisfechos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidSessionState:
+                  value:
+                    code: INVALID_SESSION_STATE
+                    message: La sesión no habilita esta operación.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+                forbidden:
+                  value:
+                    code: FORBIDDEN
+                    message: No cuenta con permisos para realizar esta operación.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+                selfOperation:
+                  value:
+                    code: SELF_MODIFICATION_NOT_ALLOWED
+                    message: No está permitido realizar esta operación sobre el propio usuario.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+        '409':
+          description: El usuario ya se encuentra inactivo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: USER_ALREADY_INACTIVE
+                message: El usuario ya se encuentra inactivo.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/users/{id}/reactivate:
+    post:
+      tags:
+      - Users - BFF
+      operationId: reactivateUser
+      summary: Reactivar un usuario
+      description: 'Reactiva un usuario inactivo y genera obligatoriamente una nueva contraseña temporal.
+
+
+        Efectos:
+
+        - active=true;
+
+        - credentialBlocked=false;
+
+        - failedLoginAttempts=0;
+
+        - passwordChangeRequired=true;
+
+        - la contraseña anterior queda invalidada para futuros logins;
+
+        - la nueva contraseña temporal se devuelve una única vez;
+
+        - las sesiones existentes no se invalidan ni se cierran.
+
+
+        Requiere sesión ACTIVE y permiso GESTION_USUARIOS.
+
+        El actor no puede ejecutar la operación sobre sí mismo.
+
+        '
+      security:
+      - sessionCookie: []
+      parameters:
+      - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Usuario reactivado y contraseña temporal generada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemporaryPasswordResponse'
+              examples:
+                success:
+                  value:
+                    id: d1547509-56bb-4ac1-9728-b35a756f048c
+                    active: true
+                    credentialBlocked: false
+                    failedLoginAttempts: 0
+                    passwordChangeRequired: true
+                    temporaryPassword: Ab3#xY7!mN2$pQ9?
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/SessionInvalid'
+        '403':
+          description: Estado de sesión, permiso o restricción de autooperación no satisfechos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidSessionState:
+                  value:
+                    code: INVALID_SESSION_STATE
+                    message: La sesión no habilita esta operación.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+                forbidden:
+                  value:
+                    code: FORBIDDEN
+                    message: No cuenta con permisos para realizar esta operación.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+                selfOperation:
+                  value:
+                    code: SELF_MODIFICATION_NOT_ALLOWED
+                    message: No está permitido realizar esta operación sobre el propio usuario.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+        '409':
+          description: El usuario ya se encuentra activo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: USER_ALREADY_ACTIVE
+                message: El usuario ya se encuentra activo.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/users/{id}/temporary-password:
+    post:
+      tags:
+      - Users - BFF
+      operationId: generateTemporaryPassword
+      summary: Generar una nueva contraseña temporal
+      description: 'Reemplaza la credencial vigente para futuros intentos de autenticación.
+
+
+        Efectos:
+
+        - credentialBlocked=false;
+
+        - failedLoginAttempts=0;
+
+        - passwordChangeRequired=true;
+
+        - la contraseña anterior queda invalidada para futuros logins;
+
+        - la nueva contraseña temporal se devuelve una única vez;
+
+        - las sesiones existentes no se invalidan ni se cierran.
+
+
+        La operación puede ejecutarse sobre usuarios activos o inactivos.
+
+        Requiere sesión ACTIVE y permiso GESTION_USUARIOS.
+
+        El actor no puede ejecutar la operación sobre sí mismo.
+
+        '
+      security:
+      - sessionCookie: []
+      parameters:
+      - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Nueva contraseña temporal generada correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemporaryPasswordResponse'
+              examples:
+                success:
+                  value:
+                    id: d1547509-56bb-4ac1-9728-b35a756f048c
+                    active: true
+                    credentialBlocked: false
+                    failedLoginAttempts: 0
+                    passwordChangeRequired: true
+                    temporaryPassword: Ab3#xY7!mN2$pQ9?
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/SessionInvalid'
+        '403':
+          description: Estado de sesión, permiso o restricción de autooperación no satisfechos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidSessionState:
+                  value:
+                    code: INVALID_SESSION_STATE
+                    message: La sesión no habilita esta operación.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+                forbidden:
+                  value:
+                    code: FORBIDDEN
+                    message: No cuenta con permisos para realizar esta operación.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+                selfOperation:
+                  value:
+                    code: SELF_MODIFICATION_NOT_ALLOWED
+                    message: No está permitido realizar esta operación sobre el propio usuario.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /internal/v1/users/{id}/deactivate:
+    post:
+      tags:
+      - Users - Internal
+      operationId: internalDeactivateUser
+      summary: Baja lógica interna de usuario
+      description: 'Endpoint interno de Profile/Auth API.
+
+        Requiere X-Internal-Context válido, sessionStatus=ACTIVE,
+
+        permiso GESTION_USUARIOS y sub distinto del usuario afectado.
+
+        '
+      security:
+      - internalContext: []
+      parameters:
+      - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Usuario dado de baja correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserStatusResponse'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/InvalidInternalContext'
+        '403':
+          description: Contexto válido pero no autorizado, o autooperación rechazada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  value:
+                    code: INTERNAL_CONTEXT_FORBIDDEN
+                    message: El contexto interno no habilita esta operación.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+                selfOperation:
+                  value:
+                    code: SELF_MODIFICATION_NOT_ALLOWED
+                    message: No está permitido realizar esta operación sobre el propio usuario.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+        '409':
+          description: El usuario ya se encuentra inactivo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: USER_ALREADY_INACTIVE
+                message: El usuario ya se encuentra inactivo.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /internal/v1/users/{id}/reactivate:
+    post:
+      tags:
+      - Users - Internal
+      operationId: internalReactivateUser
+      summary: Reactivación interna de usuario
+      description: 'Reactiva el usuario y genera una contraseña temporal en el mismo caso de uso.
+
+        La modificación de usuario, credencial y outbox_event debe ser transaccional.
+
+        La contraseña temporal sólo se devuelve en esta respuesta y no forma parte
+
+        del evento de auditoría.
+
+        '
+      security:
+      - internalContext: []
+      parameters:
+      - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Usuario reactivado y contraseña temporal generada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemporaryPasswordResponse'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/InvalidInternalContext'
+        '403':
+          description: Contexto válido pero no autorizado, o autooperación rechazada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  value:
+                    code: INTERNAL_CONTEXT_FORBIDDEN
+                    message: El contexto interno no habilita esta operación.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+                selfOperation:
+                  value:
+                    code: SELF_MODIFICATION_NOT_ALLOWED
+                    message: No está permitido realizar esta operación sobre el propio usuario.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+        '409':
+          description: El usuario ya se encuentra activo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: USER_ALREADY_ACTIVE
+                message: El usuario ya se encuentra activo.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /internal/v1/users/{id}/temporary-password:
+    post:
+      tags:
+      - Users - Internal
+      operationId: internalGenerateTemporaryPassword
+      summary: Generación interna de contraseña temporal
+      description: 'Genera una nueva contraseña temporal para un usuario activo o inactivo.
+
+        Reemplaza el hash vigente, resetea bloqueo e intentos fallidos y obliga
+
+        al cambio de contraseña en el próximo login exitoso.
+
+
+        El hashing debe realizarse mediante PasswordHasherService según EDH-40.
+
+        La modificación de credencial y outbox_event debe ser transaccional.
+
+        La contraseña temporal sólo se devuelve en esta respuesta y nunca debe
+
+        registrarse en logs, auditoría ni outbox_event.
+
+        '
+      security:
+      - internalContext: []
+      parameters:
+      - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Nueva contraseña temporal generada correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemporaryPasswordResponse'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/InvalidInternalContext'
+        '403':
+          description: Contexto válido pero no autorizado, o autooperación rechazada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  value:
+                    code: INTERNAL_CONTEXT_FORBIDDEN
+                    message: El contexto interno no habilita esta operación.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+                selfOperation:
+                  value:
+                    code: SELF_MODIFICATION_NOT_ALLOWED
+                    message: No está permitido realizar esta operación sobre el propio usuario.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: session
+      description: 'Cookie opaca de sesión administrada por el BFF.
+
+        La cookie efectiva debe utilizar HttpOnly, Secure, SameSite=Strict y Path=/.
+
+        '
+    internalContext:
+      type: apiKey
+      in: header
+      name: X-Internal-Context
+      description: 'JWT/JWS RS256 emitido exclusivamente por el BFF según EDH-25.
+
+        Debe validar iss=bff, aud=profile-auth-api, vigencia máxima de 60 segundos,
+
+        sessionStatus=ACTIVE y permiso GESTION_USUARIOS.
+
+        '
+  parameters:
+    UserId:
+      name: id
+      in: path
+      required: true
+      description: Identificador UUID del usuario afectado.
+      schema:
+        type: string
+        format: uuid
+      example: d1547509-56bb-4ac1-9728-b35a756f048c
+  schemas:
+    UserStatusResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - active
+      properties:
+        id:
+          type: string
+          format: uuid
+        active:
+          type: boolean
+    TemporaryPasswordResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - active
+      - credentialBlocked
+      - failedLoginAttempts
+      - passwordChangeRequired
+      - temporaryPassword
+      properties:
+        id:
+          type: string
+          format: uuid
+        active:
+          type: boolean
+          description: Estado actual del usuario luego de la operación.
+        credentialBlocked:
+          type: boolean
+          const: false
+        failedLoginAttempts:
+          type: integer
+          minimum: 0
+          const: 0
+        passwordChangeRequired:
+          type: boolean
+          const: true
+        temporaryPassword:
+          type: string
+          minLength: 16
+          writeOnly: false
+          description: 'Contraseña temporal generada según EDH-53: longitud fija 16, usando Python secrets/PRNG criptográficamente
+            seguro, con al menos una mayúscula, una minúscula, un dígito y un carácter especial permitido. Se devuelve una
+            única vez; nunca se persiste ni registra en texto plano, logs, auditoría, outbox, métricas o trazas.'
+          maxLength: 16
+          pattern: ^[A-Za-z0-9#"!$%&/()=?|+*{}\[\]\-_<>,]+$
+      description: 'DTO explícito de salida para reactivación y generación de contraseña temporal.
+
+        No expone hash, salt, ORM ni otros campos internos.
+
+        '
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - message
+      - traceId
+      properties:
+        code:
+          type: string
+          minLength: 1
+          examples:
+          - USER_NOT_FOUND
+        message:
+          type: string
+          minLength: 1
+        traceId:
+          type: string
+          description: Identificador técnico de correlación distribuida de la operación (UUID v4).
+          format: uuid
+  responses:
+    InvalidRequest:
+      description: Request inválido o identificador con formato incorrecto.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: INVALID_REQUEST
+            message: La solicitud no es válida.
+            traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    SessionInvalid:
+      description: Cookie ausente, sesión inexistente o expirada.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: SESSION_INVALID
+            message: La sesión no es válida o expiró.
+            traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    InvalidInternalContext:
+      description: Contexto interno ausente, inválido, expirado o dirigido a otra audiencia.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: INVALID_INTERNAL_CONTEXT
+            message: El contexto interno no es válido.
+            traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    UserNotFound:
+      description: No existe el usuario afectado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: USER_NOT_FOUND
+            message: No se encontró el usuario solicitado.
+            traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    InternalError:
+      description: Error inesperado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: INTERNAL_ERROR
+            message: Ocurrió un error inesperado.
+            traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    ServiceUnavailable:
+      description: 'Dependencia necesaria no disponible antes de aceptar el caso de uso.
+
+        Un fallo de touch posterior a un éxito funcional no transforma la respuesta exitosa en 503.
+
+        '
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: SERVICE_UNAVAILABLE
+            message: El servicio no se encuentra disponible temporalmente.
+            traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+  headers:
+    TraceId:
+      description: Identificador técnico de correlación distribuida de la operación. UUID v4 generado en el borde y propagado
+        sin cambios.
+      schema:
+        type: string
+        format: uuid
+      example: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41

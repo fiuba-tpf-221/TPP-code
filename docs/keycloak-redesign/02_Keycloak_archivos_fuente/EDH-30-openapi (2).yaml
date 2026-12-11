@@ -1,0 +1,984 @@
+openapi: 3.1.0
+info:
+  title: EDH-30 - Gestión de roles
+  version: 1.0.0
+  description: "Contrato OpenAPI para la gestión administrativa de roles.\n\nReferencias funcionales y técnicas:\n  - EDH-7:\
+    \ Control de acceso por roles y permisos.\n  - EDH-8: Gestión de roles.\n  - EDH-14: Modelo de datos de roles, permisos\
+    \ y módulos.\n  - EDH-16: Auditoría desacoplada.\n  - EDH-17: Transactional Outbox.\n  - EDH-21: Arquitectura y convenciones\
+    \ de APIs v1.\n  - EDH-25: Seguridad BFF, sesión y autorización.\n  - EDH-38: Contratos de errores, DTOs y prevención\
+    \ de fugas.\n\nReglas transversales:\n  - React consume exclusivamente los endpoints BFF bajo /api/v1.\n  - Los endpoints\
+    \ internos bajo /internal/v1 no se publican mediante Nginx.\n  - Todos los endpoints requieren sesión ACTIVE y permiso\
+    \ GESTION_ROLES.\n  - El BFF valida la sesión y autorización y emite X-Internal-Context.\n  - Profile/Auth API vuelve\
+    \ a validar estado y autorización.\n  - Una petición rechazada no renueva TTL.\n  - Una petición autenticada y aceptada\
+    \ solicita touch mediante Session API.\n  - Si el touch falla después de aceptar el caso de uso, no se altera el resultado\
+    \ funcional.\n  - Toda modificación auditable persiste el cambio funcional y el outbox_event en la misma transacción.\n\
+    \  - No se exponen entidades ORM ni campos internos.\n"
+servers:
+- url: /
+  description: Rutas relativas del BFF e internas
+tags:
+- name: Roles BFF
+  description: Endpoints consumidos por React.
+- name: Roles Internal
+  description: Endpoints internos de Profile/Auth API.
+paths:
+  /api/v1/roles:
+    get:
+      tags:
+      - Roles BFF
+      summary: Consultar roles
+      operationId: listRoles
+      security:
+      - sessionCookie: []
+      parameters:
+      - $ref: '#/components/parameters/RoleNameFilter'
+      - $ref: '#/components/parameters/RoleDescriptionFilter'
+      - $ref: '#/components/parameters/RoleActiveFilter'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - $ref: '#/components/parameters/RoleSortBy'
+      - $ref: '#/components/parameters/SortDirection'
+      responses:
+        '200':
+          description: Consulta realizada correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RolePage'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/SessionInvalid'
+        '403':
+          $ref: '#/components/responses/BffForbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    post:
+      tags:
+      - Roles BFF
+      summary: Crear rol
+      operationId: createRole
+      security:
+      - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRoleRequest'
+      responses:
+        '201':
+          description: Rol creado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleDetail'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/SessionInvalid'
+        '403':
+          $ref: '#/components/responses/BffForbidden'
+        '409':
+          $ref: '#/components/responses/RoleConflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/roles/permission-options:
+    get:
+      tags:
+      - Roles BFF
+      summary: Consultar módulos y permisos disponibles para nuevas asignaciones
+      description: 'Devuelve únicamente módulos activos y permisos activos.
+
+        No debe utilizarse para reconstruir el detalle completo de un rol existente,
+
+        ya que el detalle debe conservar y mostrar asociaciones históricas que hayan
+
+        quedado inactivas.
+
+        '
+      operationId: getRolePermissionOptions
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          description: Opciones disponibles.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PermissionModuleOption'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '401':
+          $ref: '#/components/responses/SessionInvalid'
+        '403':
+          $ref: '#/components/responses/BffForbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/roles/{roleId}:
+    parameters:
+    - $ref: '#/components/parameters/RoleId'
+    get:
+      tags:
+      - Roles BFF
+      summary: Consultar detalle de rol
+      operationId: getRole
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          description: Detalle del rol.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleDetail'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/SessionInvalid'
+        '403':
+          $ref: '#/components/responses/BffForbidden'
+        '404':
+          $ref: '#/components/responses/RoleNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    patch:
+      tags:
+      - Roles BFF
+      summary: Modificar rol
+      description: 'Permite modificar descripción, estado y conjunto de permisos.
+
+        El nombre no forma parte del contrato de modificación porque es inmutable.
+
+        Si permissionIds se informa, reemplaza el conjunto completo de permisos asociados.
+
+        '
+      operationId: updateRole
+      security:
+      - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateRoleRequest'
+      responses:
+        '200':
+          description: Rol modificado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleDetail'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/SessionInvalid'
+        '403':
+          $ref: '#/components/responses/BffForbidden'
+        '404':
+          $ref: '#/components/responses/RoleNotFound'
+        '409':
+          $ref: '#/components/responses/RoleConflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    delete:
+      tags:
+      - Roles BFF
+      summary: Eliminar rol
+      description: 'La eliminación es definitiva.
+
+        Sólo se permite si el rol no está protegido y no tiene usuarios asignados.
+
+        Al eliminar el rol se eliminan también sus relaciones rol-permiso.
+
+        '
+      operationId: deleteRole
+      security:
+      - sessionCookie: []
+      responses:
+        '204':
+          description: Rol eliminado correctamente.
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/SessionInvalid'
+        '403':
+          $ref: '#/components/responses/BffForbidden'
+        '404':
+          $ref: '#/components/responses/RoleNotFound'
+        '409':
+          $ref: '#/components/responses/RoleConflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /internal/v1/roles:
+    get:
+      tags:
+      - Roles Internal
+      summary: Consultar roles - API interna
+      operationId: listRolesInternal
+      security:
+      - internalContext: []
+      parameters:
+      - $ref: '#/components/parameters/RoleNameFilter'
+      - $ref: '#/components/parameters/RoleDescriptionFilter'
+      - $ref: '#/components/parameters/RoleActiveFilter'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - $ref: '#/components/parameters/RoleSortBy'
+      - $ref: '#/components/parameters/SortDirection'
+      responses:
+        '200':
+          description: Consulta realizada correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RolePage'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/InternalContextInvalid'
+        '403':
+          $ref: '#/components/responses/InternalContextForbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags:
+      - Roles Internal
+      summary: Crear rol - API interna
+      operationId: createRoleInternal
+      security:
+      - internalContext: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRoleRequest'
+      responses:
+        '201':
+          description: Rol creado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleDetail'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/InternalContextInvalid'
+        '403':
+          $ref: '#/components/responses/InternalContextForbidden'
+        '409':
+          $ref: '#/components/responses/RoleConflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /internal/v1/roles/permission-options:
+    get:
+      tags:
+      - Roles Internal
+      summary: Consultar módulos y permisos disponibles - API interna
+      operationId: getRolePermissionOptionsInternal
+      security:
+      - internalContext: []
+      responses:
+        '200':
+          description: Opciones disponibles.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PermissionModuleOption'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '401':
+          $ref: '#/components/responses/InternalContextInvalid'
+        '403':
+          $ref: '#/components/responses/InternalContextForbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /internal/v1/roles/{roleId}:
+    parameters:
+    - $ref: '#/components/parameters/RoleId'
+    get:
+      tags:
+      - Roles Internal
+      summary: Consultar detalle de rol - API interna
+      operationId: getRoleInternal
+      security:
+      - internalContext: []
+      responses:
+        '200':
+          description: Detalle del rol.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleDetail'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/InternalContextInvalid'
+        '403':
+          $ref: '#/components/responses/InternalContextForbidden'
+        '404':
+          $ref: '#/components/responses/RoleNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      tags:
+      - Roles Internal
+      summary: Modificar rol - API interna
+      operationId: updateRoleInternal
+      security:
+      - internalContext: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateRoleRequest'
+      responses:
+        '200':
+          description: Rol modificado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleDetail'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/InternalContextInvalid'
+        '403':
+          $ref: '#/components/responses/InternalContextForbidden'
+        '404':
+          $ref: '#/components/responses/RoleNotFound'
+        '409':
+          $ref: '#/components/responses/RoleConflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags:
+      - Roles Internal
+      summary: Eliminar rol - API interna
+      operationId: deleteRoleInternal
+      security:
+      - internalContext: []
+      responses:
+        '204':
+          description: Rol eliminado correctamente.
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/InternalContextInvalid'
+        '403':
+          $ref: '#/components/responses/InternalContextForbidden'
+        '404':
+          $ref: '#/components/responses/RoleNotFound'
+        '409':
+          $ref: '#/components/responses/RoleConflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: session
+      description: Cookie opaca de sesión. Debe ser HttpOnly, Secure, SameSite=Strict y Path=/.
+    internalContext:
+      type: apiKey
+      in: header
+      name: X-Internal-Context
+      description: 'JWT/JWS RS256 emitido exclusivamente por el BFF, con vigencia máxima de 60 segundos
+
+        y audience profile-auth-api. Debe incluir permiso GESTION_ROLES y sessionStatus ACTIVE.
+
+        '
+  parameters:
+    RoleId:
+      name: roleId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Identificador UUID del rol.
+    RoleNameFilter:
+      name: name
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 100
+      description: Coincidencia parcial case-insensitive. Se aplica trim antes de buscar.
+    RoleDescriptionFilter:
+      name: description
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 100
+      description: Coincidencia parcial case-insensitive. Se aplica trim antes de buscar.
+    RoleActiveFilter:
+      name: active
+      in: query
+      required: false
+      schema:
+        type: boolean
+      description: Si no se informa, se consultan roles activos e inactivos.
+    Page:
+      name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PageSize:
+      name: pageSize
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    RoleSortBy:
+      name: sortBy
+      in: query
+      required: false
+      schema:
+        $ref: '#/components/schemas/RoleSortField'
+      description: Campo de ordenamiento permitido por allowlist.
+    SortDirection:
+      name: sortDirection
+      in: query
+      required: false
+      schema:
+        $ref: '#/components/schemas/SortDirection'
+  schemas:
+    RoleSortField:
+      type: string
+      enum:
+      - name
+      - description
+      - active
+      - userCount
+      - permissionCount
+      default: name
+    SortDirection:
+      type: string
+      enum:
+      - ASC
+      - DESC
+      default: ASC
+    PageMetadata:
+      type: object
+      additionalProperties: false
+      required:
+      - page
+      - pageSize
+      - totalItems
+      - totalPages
+      properties:
+        page:
+          type: integer
+          minimum: 1
+        pageSize:
+          type: integer
+          minimum: 1
+        totalItems:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+    RoleListItem:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - name
+      - description
+      - active
+      - protected
+      - userCount
+      - permissionCount
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 100
+        active:
+          type: boolean
+        protected:
+          type: boolean
+          description: Indica que el rol posee restricciones especiales de modificación/eliminación.
+        userCount:
+          type: integer
+          minimum: 0
+          description: Cantidad de usuarios actualmente asociados.
+        permissionCount:
+          type: integer
+          minimum: 0
+          description: 'Cantidad total de relaciones rol-permiso, incluyendo permisos actualmente inactivos
+
+            o pertenecientes a módulos actualmente inactivos.
+
+            '
+    RolePage:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - pagination
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleListItem'
+        pagination:
+          $ref: '#/components/schemas/PageMetadata'
+    RolePermission:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - code
+      - description
+      - active
+      - module
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 100
+        active:
+          type: boolean
+          description: Estado actual del permiso.
+        module:
+          $ref: '#/components/schemas/PermissionModuleReference'
+    PermissionModuleReference:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - code
+      - name
+      - active
+      - displayOrder
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 50
+        name:
+          type: string
+          maxLength: 100
+        active:
+          type: boolean
+          description: Estado actual del módulo.
+        displayOrder:
+          type: integer
+    RoleDetail:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - name
+      - description
+      - active
+      - protected
+      - userCount
+      - permissionCount
+      - permissions
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 100
+          readOnly: true
+          description: Nombre normalizado e inmutable luego de la creación.
+        description:
+          type: string
+          maxLength: 100
+        active:
+          type: boolean
+        protected:
+          type: boolean
+        userCount:
+          type: integer
+          minimum: 0
+        permissionCount:
+          type: integer
+          minimum: 0
+        permissions:
+          type: array
+          description: 'Incluye todas las asociaciones actuales del rol, incluso cuando el permiso
+
+            o su módulo hayan quedado inactivos con posterioridad a la asignación.
+
+            '
+          items:
+            $ref: '#/components/schemas/RolePermission'
+    CreateRoleRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - name
+      - description
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: 'Obligatorio y único sin distinguir mayúsculas/minúsculas.
+
+            El backend aplica trim y reduce secuencias de espacios internos a un único espacio.
+
+            '
+        description:
+          type: string
+          minLength: 1
+          maxLength: 100
+        active:
+          type: boolean
+          default: true
+        permissionIds:
+          type: array
+          uniqueItems: true
+          default: []
+          items:
+            type: string
+            format: uuid
+          description: 'Puede ser vacío. Sólo pueden asignarse permisos activos pertenecientes a módulos activos.
+
+            '
+    UpdateRoleRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        description:
+          type: string
+          minLength: 1
+          maxLength: 100
+        active:
+          type: boolean
+        permissionIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+          description: 'Cuando se informa, reemplaza completamente las asociaciones rol-permiso.
+
+            Sólo admite nuevas asociaciones a permisos activos de módulos activos.
+
+            Las asociaciones existentes inactivas pueden mantenerse únicamente si no se reemplaza
+
+            el conjunto o si la regla de negocio valida expresamente su conservación.
+
+            '
+      description: 'El nombre no es modificable y por eso no forma parte del schema.
+
+        Un rol protegido no admite ninguna modificación.
+
+        '
+    PermissionOption:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - code
+      - description
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 100
+    PermissionModuleOption:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - code
+      - name
+      - description
+      - displayOrder
+      - permissions
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 50
+        name:
+          type: string
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 100
+        displayOrder:
+          type: integer
+        permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/PermissionOption'
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - message
+      - traceId
+      properties:
+        code:
+          type: string
+          description: Código lógico estable.
+          examples:
+          - ROLE_NOT_FOUND
+        message:
+          type: string
+          description: Mensaje seguro para el consumidor.
+        traceId:
+          type: string
+          description: Identificador técnico de correlación distribuida de la operación (UUID v4).
+          format: uuid
+  responses:
+    InvalidRequest:
+      description: Request inválido.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            invalidRequest:
+              value:
+                code: INVALID_REQUEST
+                message: La solicitud no es válida.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    SessionInvalid:
+      description: Cookie ausente, sesión inexistente o expirada.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            sessionInvalid:
+              value:
+                code: SESSION_INVALID
+                message: La sesión no es válida o expiró.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    BffForbidden:
+      description: 'La sesión es válida pero no se encuentra en estado ACTIVE, o el usuario no posee
+
+        el permiso GESTION_ROLES.
+
+        '
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            invalidSessionState:
+              value:
+                code: INVALID_SESSION_STATE
+                message: El estado de la sesión no permite realizar esta operación.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+            forbidden:
+              value:
+                code: FORBIDDEN
+                message: No posee permisos para realizar esta operación.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    InternalContextInvalid:
+      description: Contexto interno ausente, inválido o expirado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            invalidContext:
+              value:
+                code: INVALID_INTERNAL_CONTEXT
+                message: El contexto interno no es válido.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    InternalContextForbidden:
+      description: Contexto válido pero estado de sesión o permiso insuficiente.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            forbidden:
+              value:
+                code: INTERNAL_CONTEXT_FORBIDDEN
+                message: El contexto interno no autoriza esta operación.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    RoleNotFound:
+      description: No existe el rol solicitado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            roleNotFound:
+              value:
+                code: ROLE_NOT_FOUND
+                message: No se encontró el rol solicitado.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    RoleConflict:
+      description: Conflicto funcional que impide completar la operación.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            duplicateName:
+              summary: Nombre de rol duplicado
+              value:
+                code: ROLE_NAME_ALREADY_EXISTS
+                message: Ya existe un rol con ese nombre.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+            protectedRole:
+              summary: Rol protegido
+              value:
+                code: PROTECTED_ROLE
+                message: El rol protegido no puede modificarse ni eliminarse.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+            assignedUsers:
+              summary: Rol con usuarios asignados
+              value:
+                code: ROLE_HAS_ASSIGNED_USERS
+                message: El rol no puede eliminarse mientras tenga usuarios asignados.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+            permissionNotAssignable:
+              summary: Permiso no asignable
+              value:
+                code: PERMISSION_NOT_ASSIGNABLE
+                message: Uno o más permisos no existen, están inactivos o pertenecen a módulos inactivos.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    InternalError:
+      description: Error inesperado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            internalError:
+              value:
+                code: INTERNAL_ERROR
+                message: Ocurrió un error inesperado.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    ServiceUnavailable:
+      description: Dependencia necesaria no disponible antes de aceptar la petición.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            unavailable:
+              value:
+                code: SERVICE_UNAVAILABLE
+                message: El servicio no se encuentra disponible temporalmente.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+  headers:
+    TraceId:
+      description: Identificador técnico de correlación distribuida de la operación. UUID v4 generado en el borde y propagado
+        sin cambios.
+      schema:
+        type: string
+        format: uuid
+      example: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41

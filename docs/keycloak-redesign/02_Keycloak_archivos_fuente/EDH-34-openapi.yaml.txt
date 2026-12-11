@@ -1,0 +1,599 @@
+openapi: 3.1.0
+info:
+  title: EDH-34 - BFF - Opciones de filtro de auditoría
+  version: 1.0.0
+  description: 'Contrato OpenAPI para las opciones de filtro de la consulta de auditoría.
+
+
+    Referencias funcionales/técnicas:
+
+    - EDH-11: Consulta de auditoría.
+
+    - EDH-16: Auditoría desacoplada y referencias históricas.
+
+    - EDH-21: Arquitectura y convenciones de APIs v1.
+
+    - EDH-24: Gestión de sesiones Redis y touch.
+
+    - EDH-25: Seguridad BFF, sesión, autorización y X-Internal-Context.
+
+    - EDH-26: Modelo de opciones de usuario/rol existente, sin reutilizar sus permisos.
+
+    - EDH-30: Modelo de roles existente, sin reutilizar sus permisos.
+
+    - EDH-33: Consulta de auditoría y nombres de filtros.
+
+    - EDH-38: Errores, DTOs y prevención de fugas.
+
+
+    El BFF compone información de Profile/Auth API y Audit API.
+
+    React invoca exclusivamente el endpoint BFF público.
+
+    '
+servers:
+- url: https://bff.example.invalid
+  description: BFF (referencia lógica)
+- url: https://internal.example.invalid
+  description: APIs internas (referencia lógica; no publicadas por Nginx)
+tags:
+- name: Audit Filter Options
+  description: Opciones para los filtros de la pantalla de auditoría.
+- name: Internal Profile
+  description: Contrato interno mínimo de Profile/Auth API para opciones de auditoría.
+- name: Internal Audit
+  description: Contrato interno de Audit API para catálogos de auditoría.
+paths:
+  /api/v1/audit/filter-options:
+    get:
+      tags:
+      - Audit Filter Options
+      operationId: getAuditFilterOptions
+      summary: Obtiene las opciones de filtro para la consulta de auditoría
+      description: "Endpoint consumido exclusivamente por React.\n\nRequiere:\n- cookie de sesión válida;\n- sesión ACTIVE;\n\
+        - permiso CONSULTA_AUDITORIA.\n\nFlujo:\n1. El BFF valida sesión, estado y permiso según EDH-25.\n2. El BFF genera\
+        \ contextos internos independientes, con audience específica,\n   para Profile/Auth API y Audit API.\n3. El BFF consulta\
+        \ en paralelo:\n   - GET /internal/v1/profile/audit-filter-options\n   - GET /internal/v1/audit/filter-options\n4.\
+        \ El BFF compone una única respuesta para React.\n5. Al ser una petición autenticada y aceptada, solicita touch mediante\
+        \ Session API.\n\nNo se devuelve una respuesta parcial: si una dependencia necesaria falla antes\nde completar la\
+        \ composición, el BFF responde SERVICE_UNAVAILABLE.\n\nLos userOptions se utilizan tanto para el selector actorId\
+        \ como para\naffectedUserId. Los roleOptions incluyen roles activos e inactivos.\n"
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          description: Opciones obtenidas correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditFilterOptionsResponse'
+              examples:
+                success:
+                  value:
+                    actorTypeOptions:
+                    - code: USER
+                      label: Usuario
+                    - code: SYSTEM
+                      label: Sistema
+                    - code: UNIDENTIFIED
+                      label: No identificado
+                    userOptions:
+                    - id: d1547509-56bb-4ac1-9728-b35a756f048c
+                      display: Juan Pérez - usuario@empresa.com
+                      active: true
+                      historicalOnly: false
+                    roleOptions:
+                    - id: 95d8afe8-c339-4c3a-a877-f289885d7328
+                      name: Administrador
+                      active: true
+                      historicalOnly: false
+                    - id: afe3892c-f848-45ac-9799-38566a85834e
+                      name: Rol histórico
+                      active: null
+                      historicalOnly: true
+                    entityTypeOptions:
+                    - code: USER
+                      label: Usuario
+                    - code: ROLE
+                      label: Rol
+                    - code: DOMAIN
+                      label: Dominio
+                    - code: AUTHENTICATION
+                      label: Autenticación
+                    - code: SESSION
+                      label: Sesión
+                    actionOptions:
+                    - code: CREATE
+                      label: Alta
+                    - code: UPDATE
+                      label: Modificación
+                    - code: LOGIN
+                      label: Inicio de sesión
+                    - code: LOGOUT
+                      label: Cierre de sesión
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '401':
+          description: Cookie ausente, sesión inexistente o expirada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: SESSION_INVALID
+                message: La sesión no es válida o expiró.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '403':
+          description: Sesión válida pero estado no permitido o permiso CONSULTA_AUDITORIA insuficiente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidSessionState:
+                  value:
+                    code: INVALID_SESSION_STATE
+                    message: La sesión no habilita esta operación.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+                forbidden:
+                  value:
+                    code: FORBIDDEN
+                    message: No posee permisos para realizar la operación.
+                    traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '500':
+          description: Error inesperado en el BFF.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: INTERNAL_ERROR
+                message: Ocurrió un error inesperado.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '503':
+          description: Profile/Auth API, Audit API u otra dependencia necesaria no disponible.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: SERVICE_UNAVAILABLE
+                message: El servicio no se encuentra disponible temporalmente.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+  /internal/v1/profile/audit-filter-options:
+    get:
+      tags:
+      - Internal Profile
+      operationId: getInternalProfileAuditFilterOptions
+      summary: Obtiene opciones mínimas de usuarios y roles para filtros de auditoría
+      description: 'Endpoint interno propiedad de Profile/Auth API.
+
+
+        Este contrato es específico para la composición de EDH-34 y NO reutiliza
+
+        los endpoints de EDH-26 o EDH-30, ya que aquellos exigen respectivamente
+
+        GESTION_USUARIOS y GESTION_ROLES.
+
+
+        Requiere X-Internal-Context válido, dirigido a profile-auth-api, con:
+
+        - sessionStatus = ACTIVE
+
+        - permiso CONSULTA_AUDITORIA
+
+
+        Devuelve sólo los datos mínimos requeridos por los selectores:
+
+        - usuarios activos e inactivos;
+
+        - roles activos e inactivos.
+
+
+        No devuelve credenciales, permisos, hashes, contadores de login, ORM ni
+
+        otros datos administrativos.
+
+        '
+      security:
+      - internalContext: []
+      responses:
+        '200':
+          description: Opciones de perfilado obtenidas correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileAuditFilterOptions'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '401':
+          description: Contexto interno ausente, inválido o expirado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: INVALID_INTERNAL_CONTEXT
+                message: El contexto interno no es válido.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '403':
+          description: Contexto válido pero estado o permiso insuficiente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: INTERNAL_CONTEXT_FORBIDDEN
+                message: El contexto interno no autoriza la operación.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '500':
+          description: Error inesperado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '503':
+          description: PostgreSQL Perfilado u otra dependencia necesaria no disponible.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: PROFILE_STORAGE_UNAVAILABLE
+                message: El almacenamiento de perfilado no se encuentra disponible.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+  /internal/v1/audit/filter-options:
+    get:
+      tags:
+      - Internal Audit
+      operationId: getInternalAuditFilterOptions
+      summary: Obtiene tipos de entidad y acciones válidas para filtrar auditoría
+      description: 'Endpoint interno propiedad de Audit API.
+
+
+        Requiere X-Internal-Context válido, dirigido a audit-api, con:
+
+        - sessionStatus = ACTIVE
+
+        - permiso CONSULTA_AUDITORIA
+
+
+        Devuelve catálogos explícitos para actorType, entityType y action. El BFF no debe
+
+        inferir estos valores a partir de la UI ni exponer nombres físicos de
+
+        columnas o valores internos no soportados por el contrato.
+
+
+        Las opciones deben ser compatibles con los valores aceptados por
+
+        GET /internal/v1/audit/events de EDH-33.
+
+        '
+      security:
+      - internalContext: []
+      responses:
+        '200':
+          description: Catálogos de auditoría obtenidos correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalAuditFilterOptions'
+              example:
+                actorTypeOptions:
+                - code: USER
+                  label: Usuario
+                - code: SYSTEM
+                  label: Sistema
+                - code: UNIDENTIFIED
+                  label: No identificado
+                historicalUserOptions:
+                - id: d1547509-56bb-4ac1-9728-b35a756f048c
+                  display: Juan Pérez - usuario@empresa.com
+                  active: null
+                  historicalOnly: true
+                historicalRoleOptions:
+                - id: afe3892c-f848-45ac-9799-38566a85834e
+                  name: Rol histórico
+                  active: null
+                  historicalOnly: true
+                entityTypeOptions:
+                - code: USER
+                  label: Usuario
+                actionOptions:
+                - code: UPDATE
+                  label: Modificación
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '401':
+          description: Contexto interno ausente, inválido o expirado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: INVALID_INTERNAL_CONTEXT
+                message: El contexto interno no es válido.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '403':
+          description: Contexto válido pero estado o permiso insuficiente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: INTERNAL_CONTEXT_FORBIDDEN
+                message: El contexto interno no autoriza la operación.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '500':
+          description: Error inesperado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '503':
+          description: PostgreSQL Auditoría u otra dependencia necesaria no disponible.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: AUDIT_STORAGE_UNAVAILABLE
+                message: El almacenamiento de auditoría no se encuentra disponible.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: session
+      description: 'Cookie opaca de sesión. El BFF resuelve el sessionId y valida el snapshot
+
+        mediante Session API según EDH-24/EDH-25.
+
+        '
+    internalContext:
+      type: apiKey
+      in: header
+      name: X-Internal-Context
+      description: 'JWT/JWS RS256 emitido por el BFF, con vida máxima de 60 segundos y audience
+
+        específica para la API interna destinataria, según EDH-25.
+
+        '
+  schemas:
+    AuditFilterOptionsResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - actorTypeOptions
+      - userOptions
+      - roleOptions
+      - entityTypeOptions
+      - actionOptions
+      properties:
+        actorTypeOptions:
+          type: array
+          description: Opciones para actorType de EDH-33.
+          items:
+            $ref: '#/components/schemas/AuditActorTypeOption'
+        userOptions:
+          type: array
+          description: Unión por UUID de usuarios actuales e históricos usados por actorId/affectedUserId. Nunca se deduplica
+            por display.
+          items:
+            $ref: '#/components/schemas/AuditUserOption'
+        roleOptions:
+          type: array
+          description: Unión por UUID de roles actuales e históricos. Una referencia sólo histórica usa historicalOnly=true
+            y active=null.
+          items:
+            $ref: '#/components/schemas/AuditRoleOption'
+        entityTypeOptions:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditCodeOption'
+        actionOptions:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditCodeOption'
+    ProfileAuditFilterOptions:
+      type: object
+      additionalProperties: false
+      required:
+      - userOptions
+      - roleOptions
+      properties:
+        userOptions:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditUserOption'
+          description: Usuarios actuales de Profile/Auth; historicalOnly=false y active boolean.
+        roleOptions:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditRoleOption'
+          description: Roles actuales de Profile/Auth; historicalOnly=false y active boolean.
+    InternalAuditFilterOptions:
+      type: object
+      additionalProperties: false
+      required:
+      - actorTypeOptions
+      - entityTypeOptions
+      - actionOptions
+      - historicalUserOptions
+      - historicalRoleOptions
+      properties:
+        actorTypeOptions:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditActorTypeOption'
+        entityTypeOptions:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditCodeOption'
+        actionOptions:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditCodeOption'
+        historicalUserOptions:
+          type: array
+          description: Referencias históricas de actores USER y usuarios afectados presentes en auditoría.
+          items:
+            $ref: '#/components/schemas/AuditUserOption'
+        historicalRoleOptions:
+          type: array
+          description: Referencias históricas de roles presentes en eventos de auditoría.
+          items:
+            $ref: '#/components/schemas/AuditRoleOption'
+    AuditUserOption:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - display
+      - active
+      - historicalOnly
+      properties:
+        id:
+          type: string
+          format: uuid
+        display:
+          type: string
+          minLength: 1
+          maxLength: 320
+          description: Representación legible para el selector, por ejemplo nombre y email.
+        active:
+          type:
+          - boolean
+          - 'null'
+          description: Estado actual cuando la entidad aún existe en Profile/Auth; null si la referencia es sólo histórica.
+        historicalOnly:
+          type: boolean
+          description: true cuando la referencia existe en auditoría pero ya no existe actualmente en Profile/Auth.
+    AuditRoleOption:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - name
+      - active
+      - historicalOnly
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        active:
+          type:
+          - boolean
+          - 'null'
+          description: Estado actual cuando la entidad aún existe en Profile/Auth; null si la referencia es sólo histórica.
+        historicalOnly:
+          type: boolean
+          description: true cuando la referencia existe en auditoría pero ya no existe actualmente en Profile/Auth.
+    AuditCodeOption:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - label
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 80
+          pattern: ^[A-Z][A-Z0-9_]*$
+          description: Código estable utilizado por los filtros de EDH-33.
+        label:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: Etiqueta legible para la UI.
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - message
+      - traceId
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 80
+        message:
+          type: string
+          minLength: 1
+          maxLength: 500
+        traceId:
+          type: string
+          format: uuid
+          description: Identificador técnico de correlación distribuida de la operación (UUID v4).
+    AuditActorTypeOption:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - label
+      properties:
+        code:
+          type: string
+          enum:
+          - USER
+          - SYSTEM
+          - UNIDENTIFIED
+        label:
+          type: string
+          minLength: 1
+          maxLength: 120
+  headers:
+    TraceId:
+      description: Identificador técnico de correlación distribuida de la operación. UUID v4 generado en el borde y propagado
+        sin cambios.
+      schema:
+        type: string
+        format: uuid
+      example: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41

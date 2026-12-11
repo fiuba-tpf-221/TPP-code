@@ -1,0 +1,286 @@
+openapi: 3.1.0
+info:
+  title: EDH-25 - BFF Security, Session and Authorization
+  version: 1.0.0
+  description: "Contrato transversal de seguridad para los endpoints protegidos del BFF y\npara el contexto interno firmado\
+    \ emitido por el BFF hacia APIs internas.\n\nEsta especificación no define endpoints de negocio propios. Sus componentes\n\
+    deben reutilizarse en los contratos OpenAPI de las APIs que implementan\nfuncionalidades protegidas.\n\nReglas principales:\n\
+    \  - React consume únicamente endpoints /api/v1 del BFF.\n  - El BFF valida la cookie de sesión consultando Session API.\n\
+    \  - Una sesión inexistente o expirada se expone a React como 401 SESSION_INVALID.\n  - El BFF verifica estado de sesión\
+    \ y permiso requerido según una allowlist explícita.\n  - No existe proxy genérico.\n  - Si la petición es aceptada, el\
+    \ BFF emite un contexto interno firmado.\n  - La API interna valida firma, vigencia, audiencia, estado y permiso.\n  -\
+    \ Una petición rechazada no renueva TTL.\n  - Una petición autenticada y aceptada renueva TTL mediante Session API.\n\
+    \  - Si el touch posterior falla, no se revierte ni se oculta un resultado de negocio\n    que ya fue aceptado por la\
+    \ API de dominio; el fallo debe trazarse/monitorizarse.\n  - BFF no accede directamente a Redis ni PostgreSQL.\n"
+servers: []
+paths: {}
+x-edh25-security-policy:
+  protectedBffFlow:
+  - read-session-cookie
+  - validate-session-through-session-api
+  - validate-session-state
+  - resolve-explicit-route-allowlist
+  - validate-required-permission
+  - issue-short-lived-signed-internal-context
+  - invoke-explicit-internal-endpoint
+  - internal-api-revalidates-context-and-authorization
+  - touch-session-only-after-accepted-request
+  rejectedRequestsRenewTtl: false
+  acceptedRequestsRenewTtl: true
+  touchFailureAfterBusinessSuccess:
+    preservesBusinessResponse: true
+    rollbackBusinessOperation: false
+    mustBeTraced: true
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: session
+      description: 'Cookie opaca de sesión creada por el BFF.
+
+        Debe configurarse como HttpOnly, Secure, SameSite=Strict y Path=/.
+
+        El valor representa un sessionId UUID almacenado en Redis a través de Session API.
+
+        '
+    internalContext:
+      type: apiKey
+      in: header
+      name: X-Internal-Context
+      description: "JWT/JWS firmado por el BFF y enviado exclusivamente a APIs internas.\nNo es aceptado desde React ni desde\
+        \ clientes externos.\n\nEl token debe:\n  - estar firmado con RS256;\n  - tener una vida máxima de 60 segundos;\n\
+        \  - incluir issuer, audience, issued-at y expiration;\n  - incluir sessionId, userId, estado de sesión y snapshot\
+        \ de permisos;\n  - incluir traceId para correlación;\n  - ser validado completamente por la API interna antes de\
+        \ autorizar.\n\nLas APIs internas deben rechazar tokens ausentes, inválidos, expirados,\ncon issuer/audience incorrectos\
+        \ o con permisos/estado insuficientes.\n\nEl header JWS debe incluir `kid` para rotación de claves. El claim traceId\
+        \ debe coincidir con el X-Trace-Id propagado en el mismo flujo."
+  schemas:
+    SessionStatus:
+      type: string
+      enum:
+      - ACTIVE
+      - PASSWORD_CHANGE_REQUIRED
+      description: Estado lógico actual de la sesión.
+    PermissionCode:
+      type: string
+      minLength: 1
+      maxLength: 100
+      pattern: ^[A-Z][A-Z0-9_]*$
+      examples:
+      - GESTION_USUARIOS
+    InternalSecurityContextClaims:
+      type: object
+      additionalProperties: false
+      required:
+      - iss
+      - aud
+      - iat
+      - exp
+      - sid
+      - sub
+      - sessionStatus
+      - permissions
+      - traceId
+      properties:
+        iss:
+          type: string
+          const: bff
+          description: Emisor del contexto.
+        aud:
+          type: string
+          minLength: 1
+          description: Identificador lógico de la API interna destinataria.
+          examples:
+          - profile-auth-api
+        iat:
+          type: integer
+          format: int64
+          description: Fecha/hora de emisión en NumericDate JWT.
+        exp:
+          type: integer
+          format: int64
+          description: 'Fecha/hora de expiración en NumericDate JWT.
+
+            Debe cumplirse exp - iat <= 60 segundos.
+
+            '
+        sid:
+          type: string
+          format: uuid
+          description: Identificador de la sesión validada por Session API.
+        sub:
+          type: string
+          format: uuid
+          description: Identificador del usuario autenticado.
+        sessionStatus:
+          $ref: '#/components/schemas/SessionStatus'
+        permissions:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/PermissionCode'
+          description: Snapshot de permisos efectivos de la sesión.
+        traceId:
+          type: string
+          description: Identificador técnico de correlación distribuida de la operación (UUID v4).
+          format: uuid
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - message
+      - traceId
+      properties:
+        code:
+          type: string
+          minLength: 1
+          examples:
+          - SESSION_INVALID
+        message:
+          type: string
+          minLength: 1
+          examples:
+          - La sesión no es válida o expiró.
+        traceId:
+          type: string
+          examples:
+          - 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+          format: uuid
+          description: Identificador técnico de correlación distribuida de la operación (UUID v4).
+  responses:
+    InvalidRequest:
+      description: Request inválido.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            invalidRequest:
+              value:
+                code: INVALID_REQUEST
+                message: La solicitud no cumple el contrato esperado.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    SessionInvalid:
+      description: Cookie ausente, sesión inexistente o sesión expirada.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            sessionInvalid:
+              value:
+                code: SESSION_INVALID
+                message: La sesión no es válida o expiró.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    InvalidSessionState:
+      description: La sesión es válida pero su estado no permite ejecutar la operación.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            invalidSessionState:
+              value:
+                code: INVALID_SESSION_STATE
+                message: El estado actual de la sesión no permite ejecutar la operación.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    Forbidden:
+      description: Usuario autenticado sin el permiso requerido.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            forbidden:
+              value:
+                code: FORBIDDEN
+                message: No posee permisos para ejecutar la operación.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    InvalidInternalContext:
+      description: Contexto interno ausente, inválido, expirado o destinado a otra API.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            invalidInternalContext:
+              value:
+                code: INVALID_INTERNAL_CONTEXT
+                message: El contexto de seguridad interno no es válido.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    InternalContextForbidden:
+      description: Contexto interno válido pero sin estado o permiso suficiente.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            internalContextForbidden:
+              value:
+                code: INTERNAL_CONTEXT_FORBIDDEN
+                message: El contexto de seguridad no autoriza la operación.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    InternalError:
+      description: Error inesperado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            internalError:
+              value:
+                code: INTERNAL_ERROR
+                message: Ocurrió un error interno.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    ServiceUnavailable:
+      description: Session API o dependencia requerida no disponible.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            serviceUnavailable:
+              value:
+                code: SERVICE_UNAVAILABLE
+                message: El servicio no se encuentra disponible temporalmente.
+                traceId: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+  headers:
+    TraceId:
+      description: Identificador técnico de correlación distribuida de la operación. UUID v4 generado en el borde y propagado
+        sin cambios.
+      schema:
+        type: string
+        format: uuid
+      example: 2f1c8a60-3f3a-4b8b-9d1d-8ac7b55c2a41
+x-trace-id-policy:
+  format: uuid-v4
+  generatedBy: BFF
+  responseHeader: X-Trace-Id
+  propagation: immutable-end-to-end
+  clientSuppliedTraceIdTrusted: false
