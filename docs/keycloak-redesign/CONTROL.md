@@ -381,3 +381,65 @@ I09-GATE-01 seguridad/entrada pública I01–I05; GATE-02 persistencia, migracio
 A15 45 escenarios pendientes de certificación integral (V1=1,V2=5,V3=37,V4=2), 75 controles nominales SEC9/DB12/API14/CON14/FE14/AUD12, 30 CA y decisiones transversales. V1 parcial documental; V2 parcial: parseo YAML/JSON/CSV, tres metaschemas Draft2020-12 y cinco positivos/18 negativos ramas nuevas I09, correspondencia A14/A01, controles estructurales SQL/Mermaid/HTML, no certificación integral. Pendientes OpenAPI formal y referencias transitivas completas, regresión 8 tipos I06 + 4 I08, sanitización real, canonicalización interoperable, PostgreSQL/ICU/ACL/Alembic, Mermaid y navegador, router efectivo, pruebas de integración y recuperación; V3/V4 no ejecutadas. No declarar tests de aceptación aprobados por evidencia parcial/fixtures. Trazabilidad individual decisiones históricas 1–52 pendiente, igualdad binaria wireframe histórico y descarga adjuntos Jira no certificadas, equivalencia íntegra EDH-36/11/154 pendiente según arriba. No ejecutar DDL candidato en instalación existente. No cambios operativos ni merge.
 
 **I09 cerrado documentalmente con salvedades; R01–R09 completos en alcance documental.** 102 decisiones/precisiones, 16 anexos publicados y adjuntados por metadatos, 8 descripciones principales, 9 CT externos, 19 Relates, 45 escenarios pendientes. Próximo incremento: recuperar alcance exacto de versiones US-14 EDH-59 y tareas asociadas (paquete F5-P09-A_Versiones) y resolver numeración/alcance de siguientes incrementos con CONTROL y fuentes vigentes antes de modificar Jira; no presumir que versiones quedan cerradas por I09 ni que el siguiente incremento es necesariamente el publicador. Conciliar EDH-83/88/89/92 con I09, EDH-71, contratos de ejecución, artefactos y auditoría; conservar rama exclusiva redisenio-keycloak, bloques numerados y aprobación expresa, nuevos vínculos sólo Relates salvo excepción aprobada. Mantener limpieza histórica para I17.
+## I10 — Gestión y publicación de versiones de modelos — CIERRE DOCUMENTAL
+
+**Fecha de cierre documental:** 2026-12-12. **Alcance:** US-14 / EDH-59; EDH-82 (diseño integral) y EDH-83–92 (diez tareas de implementación). **Estado:** CERRADO DOCUMENTALMENTE CON SALVEDADES; NO IMPLEMENTADO NI CERTIFICADO OPERATIVAMENTE. Continuidad I01–I09 conservada y sin reaperturas implícitas.
+
+### Aprobación y línea base
+
+Responsable aprobó **399 decisiones técnicas** de I10 y **11 aprobaciones editoriales independientes**. Aprobado posteriormente el paquete de cierre conciliado con los cinco anexos originales de EDH-94, seguido de autorización explícita por fase P1–P6. La conciliación con EDH-94 conserva contratos propietarios INPUT/OUTPUT, expectedRevision y 409 CONTRACT_MODIFIED; sus mecanismos históricos de transporte/seguridad (SessionCookie, X-Internal-Context, traceId UUID) no prevalecen sobre I02/I05: Keycloak Bearer, tpp_security, React/EDH-158 y traceId W3C. Los cinco anexos EDH-94 se conservan como evidencia histórica en expediente de conciliación, no se duplicaron como nuevos anexos I10.
+
+La línea base documental publicada tiene **30 archivos** bajo \`docs/keycloak-redesign/I10/\` en la rama exclusiva \`redisenio-keycloak\`: **11 descripciones integrales** (\`descripciones/EDH-82\` a \`EDH-92\`), **10 anexos** (\`anexos/A01\`–\`A10\`) y **9 complementos** (\`complementos/CT-01\`–\`CT-09\`). **Commit fijo de publicación:** \`2df978b81567a579b8fb5976f67b4aa2c13176d1\` (tras rebase no destructivo sobre cierre I09 \`90a64377619c225d925bc0ec0cd35180e27deaa2\`). P1: publicación GitHub confirmada por lectura de rama y árbol remoto, 30/30 archivos, sin archivos adicionales dentro de I10. P2: cotejo aprobado SHA-256 local/manifiesto y Git blob SHA remotos, 30/30 coincidentes; árbol no truncado y rama en commit fijo durante verificación. Ningún código operativo, migración, privilegio, infraestructura ni otras ramas fueron publicados por este incremento.
+
+**Salvedad de etiquetado histórico en los bytes aprobados:** algunos archivos y encabezados contienen todavía las leyendas \`CANDIDATO\`, \`REVISION\`, \`no publicado\`, \`P1–P6 no autorizados\` u otros estados anteriores a su aprobación, porque la línea base fue congelada y publicada sin reescritura posterior de esos bytes. **Esta sección y la aprobación expresa registran su estado documental efectivo a 2026-12-12**; esas leyendas no constituyen evidencia de despliegue ni certificación técnica. Resolver cualquier errata editorial futura mediante cambio documental separado y trazable; no modificar silenciosamente los hashes de línea base.
+
+### P3 — Jira: descripciones integrales
+
+Las **11 descripciones** de EDH-82–92 fueron reemplazadas exclusivamente en el campo descripción por su Markdown publicado en el commit fijo y releídas tras guardar (**11/11**). La representación Markdown de Jira normaliza viñetas, espacios, saltos y en algún caso delimitadores de énfasis; la equivalencia del contenido textual se verificó tras normalización, no se afirma igualdad byte a byte del ADF de Jira. No se cambiaron estados, responsables ni prioridades en P3. Los Markdown de descripciones no se cargaron como adjuntos duplicados.
+
+### P4 — Relaciones Jira
+
+Consultados vínculos previos con JQL \`linkedIssues\`, preservados los existentes y creadas **9 relaciones nuevas \`Relates\`**, reconsultadas y encontradas (**9/9**):
+- EDH-82 ↔ EDH-112 (diseño de versiones/inferencias);
+- EDH-83 ↔ EDH-112 (persistencia/manifiestos);
+- EDH-88 ↔ EDH-112 (publicación/aceptación);
+- EDH-92 ↔ EDH-112 (retiro/inferencias históricas);
+- EDH-90 ↔ EDH-158 (frontend/httpClient/Keycloak);
+- EDH-90 ↔ EDH-94 (editor/contratos INPUT-OUTPUT);
+- EDH-91 ↔ EDH-112 (pruebas de integración);
+- EDH-88 ↔ EDH-93 (outbox);
+- EDH-82 ↔ EDH-71 (concurrencia).
+
+**Cero \`Blocks\` nuevos**; no se borraron enlaces preexistentes. Verificación por presencia de pares en Jira; no se afirma auditoría global de grafo ni ausencia de relaciones ajenas a este alcance.
+
+### P5 — Distribución y comprobación de adjuntos Jira
+
+El responsable cargó los paquetes por tarjeta. La auditoría de Jira el **2026-12-12** verificó **57/57 adjuntos** por nombre, tamaño y ubicación, que representan **19 documentos distintos** (10 anexos + 9 CT) asignados así:
+
+| Tarjeta | Documentos I10 adjuntos | Total |
+|---|---|---:|
+| EDH-82 | A01,A03,A06,A10; CT-01,CT-03,CT-05,CT-06 | 8 |
+| EDH-83 | A02,A04,A09; CT-03,CT-07 | 5 |
+| EDH-84 | A01,A08; CT-01,CT-02 | 4 |
+| EDH-85 | A01,A03,A08; CT-01,CT-03 | 5 |
+| EDH-86 | A01,A07; CT-04,CT-06 | 4 |
+| EDH-87 | A02,A04,A09; CT-05,CT-07 | 5 |
+| EDH-88 | A01,A03,A05,A06; CT-03,CT-04 | 6 |
+| EDH-89 | A02,A03,A04,A06; CT-03,CT-07 | 6 |
+| EDH-90 | A01,A08; CT-01,CT-02,CT-04 | 5 |
+| EDH-91 | A07,A10; CT-08,CT-09 | 4 |
+| EDH-92 | A03,A06; CT-03,CT-05,CT-06 | 5 |
+| **Total** | **57 asignaciones; 19 documentos distintos** | **57** |
+
+Se comprobaron 11/11 tarjetas, cero faltantes, cero duplicados de igual nombre entre los nuevos de una misma tarjeta y cero adjuntos nuevos adicionales A/CT fuera de la matriz. Tamaños cotejados con los blobs GitHub de la línea base (19/19 tamaños de referencia coincidentes). Se constataron adjuntos históricos de EDH-82; **no se ha certificado una auditoría exhaustiva ni hashes binarios de descargas Jira de los 57 archivos**. Los históricos deben preservarse hasta revisión transversal I17; no eliminar o sustituir silenciosamente.
+
+### Reglas normativas y límites de implementación
+
+Prevalecen decisiones aprobadas I02/I05/I07/I09/I10 sobre narrativas históricas BFF/Session. Flujo React → Nginx \`/api/v1\` → backend FastAPI modular → Catálogo/PostgreSQL propio; no BFF autónomo, Session API ni \`X-Internal-Context\`. Bearer JWT Keycloak por \`tpp_security\`, propiedad inmutable \`sub\`, permisos según I02/I09, ErrorResponse y \`X-Trace-Id\` W3C. Trece operaciones públicas de versiones en ocho paths; contratos INPUT/OUTPUT separados y propietarios EDH-94/99. Estados BORRADOR → PUBLICADA → RETIRADA, SemVer publicado inmutable, recomendación única o null, idempotencia CREATE/CLONE obligatoria (UUIDv4), PUBLISH/RETIRE opcional, retiro y CONFIRMED históricos protegidos. Orden de locks EDH-71, no IO externo bajo locks, outbox transaccional propietario EDH-93. No duplicar tablas, endpoints o contratos ajenos.
+
+**No se dan por subsanados**: \`artifact_ref\` versus \`artifact_id\`/\`storage_key\`; exclusión durable antes de limpieza destructiva de MinIO; ejecución runtime por digest y allowlist/adaptadores; transición incompatible \`artifact\` → \`executionManifest\` con rollout expand/migrate/restrict y compatibilidad histórica EDH-112; inventario de consumidores/SDK del esquema \`Contract\` provisional de A01; validación formal OpenAPI 3.1 y matriz de códigos HTTP; permisos y audiencias del cliente técnico; migración/backfill/grants físicos y restauración; trazabilidad I09 EDH-36/11/154.
+
+**Control de pruebas:** 382 registros documentales brutos (60 históricos, 322 adicionales), **322 sin normalización individual**, por lo que no se atribuyen 382 pruebas independientes certificadas. Los 55 escenarios recuperados de EDH-94 son evidencia del propietario, no ejecución ni suma automática a 322 sin deduplicación. \`QA-P09A-09\` permanece \`BLOQUEADO_CLIENTE_AUDIENCIA\`. **G01–G07 siguen OPEN/PENDING (0/7 certificados)**. Permanecen todas las incidencias, restricciones y salvedades previas R09/P0 (CR, INC y equivalencias históricas): ninguna queda cerrada por edición documental, publicación de archivos o presencia de adjuntos. No se ejecutaron ni certificaron PostgreSQL, Keycloak, RabbitMQ, MinIO, frontend, migraciones o pruebas CI/runtime como consecuencia de este cierre.
+
+**Criterio de salida:** P1–P5 terminados en sus respectivos alcances documentales; P6 se limita a este registro de continuidad en CONTROL.md y su verificación GitHub. **I10 cerrado documentalmente con salvedades**, no cerrado funcionalmente ni apto para habilitar cambios productivos sin gates y propietarios. El incremento siguiente deberá recuperar alcance y fuentes propios sin modificar las decisiones I10 aprobadas ni confundir documentación publicada con software probado. No merge, no despliegue, no escrituras en Jira en P6.
+
