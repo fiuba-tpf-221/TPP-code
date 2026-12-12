@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:edh:112:execution-metrics-event:2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "eventId",
+    "eventType",
+    "schemaVersion",
+    "aggregateId",
+    "sequence",
+    "occurredAt",
+    "data",
+    "position"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "eventType": {
+      "enum": [
+        "ExecutionCreated",
+        "ExecutionStatusChanged"
+      ]
+    },
+    "schemaVersion": {
+      "const": 2
+    },
+    "aggregateId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "executionId",
+        "modelId",
+        "modelVersionId",
+        "requestedAt",
+        "status",
+        "actor",
+        "statusOccurredAt"
+      ],
+      "properties": {
+        "executionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "modelId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "modelVersionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "requestedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "status": {
+          "enum": [
+            "PENDIENTE",
+            "EN_EJECUCION",
+            "EXITOSA",
+            "FALLIDA",
+            "RECHAZADA"
+          ]
+        },
+        "actor": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "issuer",
+            "sub"
+          ],
+          "properties": {
+            "issuer": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "sub": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            }
+          },
+          "description": "Identidad exacta, sin trim/casefold/coerción UUID. Validar issuer objetivo y UTF-8 representable por PostgreSQL; rechazo cerrado si no representable."
+        },
+        "statusOccurredAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "position": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$",
+      "description": "Posición bigint positiva en decimal canónico, límite 9223372036854775807 verificado por productor."
+    }
+  },
+  "title": "I15 — Execution metrics event v2",
+  "description": "PR07: evolución incompatible del v1 histórico, coordinación I16 obligatoria. Estado persistido y cursor commit-order, no evento por CONFIRMED sin materialización ni resultado tardío.",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "ExecutionCreated"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sequence": {
+            "const": 1
+          },
+          "data": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "PENDIENTE",
+                  "RECHAZADA"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "sequence": {
+            "minimum": 2
+          },
+          "data": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "EN_EJECUCION",
+                  "EXITOSA",
+                  "FALLIDA"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

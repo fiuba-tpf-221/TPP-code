@@ -1,0 +1,1464 @@
+openapi: 3.1.0
+info:
+  title: Inferencias — interfaces técnicas EDH-115/117/121
+  version: 2.0.0-I15-R3
+  description: 'Candidato documental I15-R3, decisiones R2 aprobadas, precisiones PR pendientes de R4.
+    No habilita runtime. Interno: interfaces locales autorizadas preferidas. Sólo operaciones técnicas
+    históricas si frontera real certificada. Sin /internal/v1 público.'
+servers:
+- url: /internal/v1
+security:
+- technicalBearer: []
+paths:
+  /inferences/{id}/claim:
+    post:
+      operationId: claimExecution
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Claim CAS ganado y durable; no reemitir permiso de predict para claim duplicado.
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimResult'
+        '400':
+          description: 'INVALID_REQUEST: estructura, parámetros o transporte inválidos'
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '401':
+          description: AUTHENTICATION_REQUIRED o INVALID_ACCESS_TOKEN; WWW-Authenticate conforme I02
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+              description: Bearer según I02.
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '403':
+          description: INSUFFICIENT_PERMISSIONS o ACCESS_DENIED
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '404':
+          description: Recurso inexistente/no visible al caller autorizado
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '409':
+          description: Conflicto de estado, retiro, IDEMPOTENCY_CONFLICT o RESOURCE_BUSY según operación
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '500':
+          description: INTERNAL_ERROR, sin afirmar rollback de resultado incierto
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '503':
+          description: Dependencia indispensable o confianza no verificable; no representar ausencia ficticia
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+      security:
+      - technicalBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClaimRequest'
+      x-authorization:
+        caller: authorized execution worker, attempt ownership for heartbeat/complete
+        httpActivation: DENY_UNTIL_I15-G01/G04/G07
+      description: CAS PENDIENTE→EN_EJECUCION, evento verificado, claim único, lease/fencing durables;
+        capacidades staging sólo después de claim. Respuesta perdida no permite un segundo predict. Tras
+        commit ganador, el propietario obtiene capacidad de lectura del artefacto ML y las capacidades
+        acotadas; verifica fence/lease antes de devolver 200. Si falla después del commit, 503 y recuperación
+        supervisada; no predict ni nuevo claim ganador.
+      x-reject-unknown-query-parameters: true
+  /inferences/{id}/heartbeat:
+    post:
+      operationId: heartbeat
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Commit local confirmado; no cambio por fencing vencido, respuesta obsoleta 409.
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '400':
+          description: 'INVALID_REQUEST: estructura, parámetros o transporte inválidos'
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '401':
+          description: AUTHENTICATION_REQUIRED o INVALID_ACCESS_TOKEN; WWW-Authenticate conforme I02
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+              description: Bearer según I02.
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '403':
+          description: INSUFFICIENT_PERMISSIONS o ACCESS_DENIED
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '404':
+          description: Recurso inexistente/no visible al caller autorizado
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '409':
+          description: Conflicto de estado, retiro, IDEMPOTENCY_CONFLICT o RESOURCE_BUSY según operación
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '500':
+          description: INTERNAL_ERROR, sin afirmar rollback de resultado incierto
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '503':
+          description: Dependencia indispensable o confianza no verificable; no representar ausencia ficticia
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+      security:
+      - technicalBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaseRequest'
+      x-authorization:
+        caller: authorized execution worker, attempt ownership for heartbeat/complete
+        httpActivation: DENY_UNTIL_I15-G01/G04/G07
+      description: Sólo status EN_EJECUCION, attempt y fencing vigentes, identidad técnica e instancia
+        correctas, lease no vencido según reloj DB; no renovar fuera de deadline.
+      x-reject-unknown-query-parameters: true
+  /inferences/{id}/complete:
+    post:
+      operationId: completeExecution
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Commit local confirmado; no cambio por fencing vencido, respuesta obsoleta 409.
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '400':
+          description: 'INVALID_REQUEST: estructura, parámetros o transporte inválidos'
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '401':
+          description: AUTHENTICATION_REQUIRED o INVALID_ACCESS_TOKEN; WWW-Authenticate conforme I02
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+              description: Bearer según I02.
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '403':
+          description: INSUFFICIENT_PERMISSIONS o ACCESS_DENIED
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '404':
+          description: Recurso inexistente/no visible al caller autorizado
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '409':
+          description: Conflicto de estado, retiro, IDEMPOTENCY_CONFLICT o RESOURCE_BUSY según operación
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '500':
+          description: INTERNAL_ERROR, sin afirmar rollback de resultado incierto
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '503':
+          description: Dependencia indispensable o confianza no verificable; no representar ausencia ficticia
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+      security:
+      - technicalBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompleteRequest'
+      x-authorization:
+        caller: authorized execution worker, attempt ownership for heartbeat/complete
+        httpActivation: DENY_UNTIL_I15-G01/G04/G07
+      description: Revalidar attempt/fence/deadline, comprobar resultado y artefacto propietario, transacción
+        terminal + referencias + eventos. Late/duplicate 409 sin nueva transición; no repetir ML.
+      x-reject-unknown-query-parameters: true
+  /inferences/rating-eligibility:
+    get:
+      operationId: ratingEligibility
+      parameters:
+      - name: issuer
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          pattern: \S
+      - name: sub
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          pattern: \S
+      - name: modelId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Elegibilidad por intento terminal formal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RatingEligibility'
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '400':
+          description: 'INVALID_REQUEST: estructura, parámetros o transporte inválidos'
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '401':
+          description: AUTHENTICATION_REQUIRED o INVALID_ACCESS_TOKEN; WWW-Authenticate conforme I02
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+              description: Bearer según I02.
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '403':
+          description: INSUFFICIENT_PERMISSIONS o ACCESS_DENIED
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '500':
+          description: INTERNAL_ERROR, sin afirmar rollback de resultado incierto
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '503':
+          description: Dependencia indispensable o confianza no verificable; no representar ausencia ficticia
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+      security:
+      - technicalBearer: []
+      description: Contrato histórico conservado, campo eligible único y obligatorio. No CONFIRMED ni
+        estados no terminales. No consultar para modificación/no-op de rating vigente según I13.
+      x-authorization:
+        caller: Rating owner EDH-140; exact delegated identity authorized; no public endpoint
+        httpActivation: DENY_UNTIL_I15-G01/G04/G11
+        queryLogging: suppress issuer/sub and token; no coercion
+      x-reject-unknown-query-parameters: true
+  /inferences/moderation:
+    get:
+      operationId: moderationMetadata
+      responses:
+        '200':
+          description: Metadatos operativos únicamente
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModerationPage'
+        '400':
+          description: 'INVALID_REQUEST: estructura, parámetros o transporte inválidos'
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '401':
+          description: AUTHENTICATION_REQUIRED o INVALID_ACCESS_TOKEN; WWW-Authenticate conforme I02
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+              description: Bearer según I02.
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '403':
+          description: INSUFFICIENT_PERMISSIONS o ACCESS_DENIED
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '500':
+          description: INTERNAL_ERROR, sin afirmar rollback de resultado incierto
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '503':
+          description: Dependencia indispensable o confianza no verificable; no representar ausencia ficticia
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+      security:
+      - technicalBearer: []
+      parameters:
+      - name: modelId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: versionId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      description: Metadatos operativos de EDH-67; principal moderador humano con models.moderate en interfaz
+        local. HTTP sólo si caller certificado transmite delegación verificada (no identidad arbitraria
+        ni JWT humano reenviado). No incluye artefactos, errores privados, tokens ni enlaces de descarga.
+      x-authorization:
+        local: verified human models.moderate and owner moderation scope EDH-67
+        httpActivation: DENY_UNTIL_DELEGATION_PROFILE_CERTIFIED_I15-G01/G04
+      x-reject-unknown-query-parameters: true
+  /metrics-export/executions-snapshot:
+    get:
+      operationId: exportMetricsExecutionSnapshot
+      summary: Exportación consistente de ejecuciones para Metrics API
+      description: Snapshot materializado V2 de ejecuciones persistidas, corte durable, cursor opaco vinculado
+        a snapshotId, limit default500 max1000, 410 si expirado. watermark decimal commit-order, no fecha/delivery
+        tag. READY interno sólo snapshot íntegro; I16 es dueño de READY de proyección, asOf, lag y reconciliación.
+        No habilitar HTTP hasta perfil certificado.
+      parameters:
+      - name: snapshotId
+        in: query
+        required: false
+        description: Obligatorio si cursor presente; repetir en todas las páginas
+        schema:
+          type: string
+          format: uuid
+      - name: cursor
+        in: query
+        required: false
+        description: Token opaco ligado al snapshotId
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        description: Máximo 1000, default 500
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          default: 500
+      responses:
+        '200':
+          description: Página de snapshot consistente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetricsSnapshotPage'
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '400':
+          description: Cursor, límite o snapshot inválido
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '401':
+          description: Servicio no autenticado
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+              description: Bearer según I02.
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '403':
+          description: Sin permiso alcance lógico de bootstrap de métricas autorizado (no nuevo permiso
+            Keycloak)
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '410':
+          description: Snapshot expirado; reiniciar exportación
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '500':
+          description: INTERNAL_ERROR, sin afirmar rollback de resultado incierto
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '503':
+          description: Fuente temporalmente indisponible
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          headers:
+            X-Trace-Id:
+              required: true
+              description: Trace W3C no nulo y coincidente con el error.
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+      security:
+      - technicalBearer: []
+      x-authorization:
+        caller: Metrics owner EDH-144/150 with bootstrap scope from certified service contract
+        httpActivation: DENY_UNTIL_I15-G01/G04/G11; not a new Keycloak permission
+      x-reject-unknown-query-parameters: true
+components:
+  securitySchemes:
+    technicalBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Perfil técnico específico de operación, audiencia y allowlist aún no certificados.
+        HTTP denegado hasta I15-G01/G04. No token humano ni tpp-admin.
+  schemas:
+    Error:
+      $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+    ActorIdentity:
+      type: object
+      additionalProperties: false
+      required:
+      - issuer
+      - sub
+      properties:
+        issuer:
+          type: string
+          minLength: 1
+          pattern: \S
+        sub:
+          type: string
+          minLength: 1
+          pattern: \S
+      description: Identidad exacta, sin trim/casefold/coerción UUID. Validar issuer objetivo y UTF-8
+        representable por PostgreSQL; rechazo cerrado si no representable.
+    TraceId:
+      $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+    Status:
+      type: string
+      enum:
+      - PENDIENTE
+      - EN_EJECUCION
+      - EXITOSA
+      - FALLIDA
+      - RECHAZADA
+    ArtifactAccess:
+      type: object
+      additionalProperties: false
+      properties:
+        artifactId:
+          type: string
+          format: uuid
+        url:
+          type: string
+          format: uri
+        expiresAt:
+          type: string
+          format: date-time
+        sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        sizeBytes:
+          type: integer
+          minimum: 0
+        mediaType:
+          type: string
+          minLength: 1
+          pattern: \S
+      required:
+      - artifactId
+      - url
+      - expiresAt
+      - sha256
+      - sizeBytes
+      - mediaType
+      description: Acceso técnico temporal a INPUT verificado; restringir método, objeto y credenciales;
+        nunca loguear URL.
+    OutputUpload:
+      type: object
+      additionalProperties: false
+      properties:
+        artifactId:
+          type: string
+          format: uuid
+        url:
+          type: string
+          format: uri
+        expiresAt:
+          type: string
+          format: date-time
+        maxBytes:
+          type: integer
+          minimum: 1
+      required:
+      - artifactId
+      - url
+      - expiresAt
+      - maxBytes
+      description: Capacidad PUT staging acotada al intento y deadline; promoción de objeto definitivo
+        exclusiva de propietario. Nunca clave final escribible por runtime.
+    ClaimRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        workerInstanceId:
+          type: string
+          minLength: 1
+          pattern: \S
+        eventId:
+          type: string
+          format: uuid
+      required:
+      - workerInstanceId
+      - eventId
+      description: Identidad técnica del caller se valida independientemente de workerInstanceId; eventId
+        del comando durable EXECUTION_REQUESTED.
+    ClaimResult:
+      type: object
+      additionalProperties: false
+      properties:
+        executionId:
+          type: string
+          format: uuid
+        requestId:
+          type: string
+          format: uuid
+        authorizationId:
+          type: string
+          format: uuid
+        modelId:
+          type: string
+          format: uuid
+        versionId:
+          type: string
+          format: uuid
+        attemptId:
+          type: string
+          format: uuid
+        fencing:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        leaseExpiresAt:
+          type: string
+          format: date-time
+        deadlineAt:
+          type: string
+          format: date-time
+        inputAccess:
+          $ref: '#/components/schemas/ArtifactAccess'
+        outputUpload:
+          $ref: '#/components/schemas/OutputUpload'
+        inputContract:
+          $ref: A03-catalog-acceptance-integration.openapi.yaml#/components/schemas/CatalogContract
+        outputContract:
+          $ref: A03-catalog-acceptance-integration.openapi.yaml#/components/schemas/CatalogContract
+        executionManifest:
+          $ref: A03-catalog-acceptance-integration.openapi.yaml#/components/schemas/ExecutionManifest
+        validatorVersion:
+          type: string
+          minLength: 1
+          pattern: \S
+        parserVersion:
+          type: string
+          minLength: 1
+          pattern: \S
+        modelArtifactAccess:
+          $ref: A03-catalog-acceptance-integration.openapi.yaml#/components/schemas/ArtifactAccess
+      required:
+      - executionId
+      - requestId
+      - authorizationId
+      - modelId
+      - versionId
+      - attemptId
+      - fencing
+      - leaseExpiresAt
+      - deadlineAt
+      - inputAccess
+      - outputUpload
+      - inputContract
+      - outputContract
+      - executionManifest
+      - validatorVersion
+      - parserVersion
+      - modelArtifactAccess
+      description: Entrega una sola concesión ganadora. Vincular attempt a identidad técnica + instancia.
+        Sin predict si respuesta de claim incierta; no reasignar ML. El propietario obtiene de Catálogo
+        capacidad de lectura del artefacto ML para la autorización CONFIRMED del claim ganador, verifica
+        vigencia de la concesión y la entrega al worker sin credenciales Catálogo. Si no puede obtenerla
+        después del commit del claim, no entrega concesión de predict; supervisor recupera sin segundo
+        claim.
+    LeaseRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        attemptId:
+          type: string
+          format: uuid
+        fencing:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        workerInstanceId:
+          type: string
+          minLength: 1
+          pattern: \S
+      required:
+      - attemptId
+      - fencing
+      - workerInstanceId
+    StagedOutput:
+      type: object
+      additionalProperties: false
+      properties:
+        artifactId:
+          type: string
+          format: uuid
+        sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        sizeBytes:
+          type: integer
+          minimum: 0
+        mediaType:
+          type: string
+          minLength: 1
+          pattern: \S
+        kind:
+          enum:
+          - OUTPUT
+          - OUTPUT_PARTIAL
+      required:
+      - artifactId
+      - sha256
+      - sizeBytes
+      - mediaType
+      - kind
+      description: Identificador de staging asignado al attempt, no storage_key. Dueño verifica hash/tamaño/validez
+        y promueve objeto antes de commit; no confiar en declaración worker.
+    CompleteRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        attemptId:
+          type: string
+          format: uuid
+        fencing:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        workerInstanceId:
+          type: string
+          minLength: 1
+          pattern: \S
+        status:
+          enum:
+          - EXITOSA
+          - FALLIDA
+        output:
+          oneOf:
+          - $ref: '#/components/schemas/StagedOutput'
+          - type: 'null'
+        errorCode:
+          oneOf:
+          - type: string
+            enum:
+            - MODEL_LOAD_FAILED
+            - PREDICT_FAILED
+            - OUTPUT_INVALID
+            - ENCODE_FAILED
+            - STORAGE_ERROR
+            - RUNTIME_TIMEOUT
+            - RUNTIME_LIMIT_EXCEEDED
+            - CLEANUP_FAILED
+            - WORKER_LOST
+            - ARTIFACT_INTEGRITY_FAILED
+            - RUNTIME_NOT_ALLOWED
+            - INTERNAL_ERROR
+          - type: 'null'
+      required:
+      - attemptId
+      - fencing
+      - workerInstanceId
+      - status
+      - output
+      - errorCode
+      allOf:
+      - if:
+          properties:
+            status:
+              const: EXITOSA
+          required:
+          - status
+        then:
+          properties:
+            output:
+              allOf:
+              - $ref: '#/components/schemas/StagedOutput'
+              - properties:
+                  kind:
+                    const: OUTPUT
+            errorCode:
+              type: 'null'
+        else:
+          properties:
+            output:
+              oneOf:
+              - allOf:
+                - $ref: '#/components/schemas/StagedOutput'
+                - properties:
+                    kind:
+                      const: OUTPUT_PARTIAL
+              - type: 'null'
+            errorCode:
+              type: string
+              minLength: 1
+    RatingEligibility:
+      type: object
+      additionalProperties: false
+      properties:
+        eligible:
+          type: boolean
+      required:
+      - eligible
+      description: Booleano obligatorio; true sólo intento formal EXITOSA/FALLIDA/RECHAZADA registrado
+        para actor exacto y modelo de cualquier versión; false ausencia confirmada; dependencia fallida
+        503.
+    ModerationItem:
+      type: object
+      additionalProperties: false
+      properties:
+        executionId:
+          type: string
+          format: uuid
+        actor:
+          $ref: '#/components/schemas/ActorIdentity'
+        modelId:
+          type: string
+          format: uuid
+        versionId:
+          type: string
+          format: uuid
+        requestedAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+          - PENDIENTE
+          - EN_EJECUCION
+          - EXITOSA
+          - FALLIDA
+          - RECHAZADA
+      required:
+      - executionId
+      - actor
+      - modelId
+      - versionId
+      - requestedAt
+      - status
+    ModerationPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModerationItem'
+          maxItems: 20
+        page:
+          type: integer
+          minimum: 1
+        pageSize:
+          const: 20
+        totalItems:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+      required:
+      - items
+      - page
+      - pageSize
+      - totalItems
+      - totalPages
+    MetricsSnapshotItem:
+      type: object
+      additionalProperties: false
+      properties:
+        executionId:
+          type: string
+          format: uuid
+        modelId:
+          type: string
+          format: uuid
+        modelVersionId:
+          type: string
+          format: uuid
+        actor:
+          $ref: '#/components/schemas/ActorIdentity'
+        requestedAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+          - PENDIENTE
+          - EN_EJECUCION
+          - EXITOSA
+          - FALLIDA
+          - RECHAZADA
+        statusOccurredAt:
+          type: string
+          format: date-time
+        sequence:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+      required:
+      - executionId
+      - modelId
+      - modelVersionId
+      - actor
+      - requestedAt
+      - status
+      - statusOccurredAt
+      - sequence
+    MetricsSnapshotPage:
+      type: object
+      additionalProperties: false
+      properties:
+        schemaVersion:
+          const: 2
+        snapshotId:
+          type: string
+          format: uuid
+        watermark:
+          type: string
+          pattern: ^(0|[1-9][0-9]*)$
+        items:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/MetricsSnapshotItem'
+        complete:
+          type: boolean
+        nextCursor:
+          oneOf:
+          - type: string
+            minLength: 1
+            pattern: \S
+          - type: 'null'
+      required:
+      - schemaVersion
+      - snapshotId
+      - watermark
+      - items
+      - complete
+      - nextCursor
+      allOf:
+      - if:
+          properties:
+            complete:
+              const: true
+          required:
+          - complete
+        then:
+          properties:
+            nextCursor:
+              type: 'null'
+        else:
+          properties:
+            nextCursor:
+              type: string
+              minLength: 1
+              pattern: \S
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+x-local-human-operations:
+- method: GET
+  relativePath: /inferences/prepare
+  operationId: prepareInference
+  contract: A01-inferences-public.openapi.yaml
+  transport: local application service receives validated Principal; no duplicate HTTP route
+- method: POST
+  relativePath: /inferences
+  operationId: createInference
+  contract: A01-inferences-public.openapi.yaml
+  transport: local application service receives validated Principal; no duplicate HTTP route
+- method: GET
+  relativePath: /inferences/{id}
+  operationId: getInference
+  contract: A01-inferences-public.openapi.yaml
+  transport: local application service receives validated Principal; no duplicate HTTP route
+- method: GET
+  relativePath: /inferences/{id}/input
+  operationId: getOriginalInput
+  contract: A01-inferences-public.openapi.yaml
+  transport: local application service receives validated Principal; no duplicate HTTP route
+- method: GET
+  relativePath: /inferences/{id}/download
+  operationId: downloadInferenceOutput
+  contract: A01-inferences-public.openapi.yaml
+  transport: local application service receives validated Principal; no duplicate HTTP route
+- method: GET
+  relativePath: /inferences/search
+  operationId: searchOwnInferences
+  contract: A01-inferences-public.openapi.yaml
+  transport: local application service receives validated Principal; no duplicate HTTP route
+- method: GET
+  relativePath: /inferences/{id}/rerun-context
+  operationId: getInferenceRerunContext
+  contract: A01-inferences-public.openapi.yaml
+  transport: local application service receives validated Principal; no duplicate HTTP route
+x-disabled-legacy-operations:
+- path: /internal/v1/inferences/metrics
+  method: POST
+  operationId: batchMetrics
+  status: NOT_ACTIVATED_IN_I15
+  owner: I16 EDH-144/148
+  reason: No agregar proyección ni agregados duplicados; compatibilidad histórica a conciliar por I16.

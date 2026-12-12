@@ -1,0 +1,1150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "I15 — Variante explícita de auditoría de inferencias",
+  "description": "PR12, candidato de extensión I06/I13. No sustituye el registro desplegado ni cierra coexistencia I10; validar semántica A13. Identidad completa owner en snapshot, actor humano o SYSTEM canónico.",
+  "oneOf": [
+    {
+      "allOf": [
+        {
+          "$ref": "../../I13/anexos/A06-rating-audit.schema.json"
+        },
+        {
+          "not": {
+            "properties": {
+              "eventType": {
+                "enum": [
+                  "INFERENCE_EXECUTION_CREATED",
+                  "INFERENCE_EXECUTION_STATUS_CHANGED"
+                ]
+              }
+            },
+            "required": [
+              "eventType"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "$ref": "#/$defs/InferenceEnvelope"
+    }
+  ],
+  "$defs": {
+    "OwnerIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "issuer",
+        "sub"
+      ],
+      "properties": {
+        "issuer": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "sub": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      }
+    },
+    "Actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "USER",
+            "SYSTEM"
+          ]
+        },
+        "id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "display": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "displayOrigin": {
+          "type": "string",
+          "enum": [
+            "HISTORICAL",
+            "UNAVAILABLE"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "display",
+        "displayOrigin"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "displayOrigin": {
+                "const": "UNAVAILABLE"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "display": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "display": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "USER"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "id": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Entity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "INFERENCE_EXECUTION"
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "display": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "displayOrigin": {
+          "type": "string",
+          "enum": [
+            "HISTORICAL",
+            "UNAVAILABLE"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "display",
+        "displayOrigin"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "displayOrigin": {
+                "const": "UNAVAILABLE"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "display": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "display": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ResourceRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "display": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "displayOrigin": {
+          "type": "string",
+          "enum": [
+            "HISTORICAL",
+            "UNAVAILABLE"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "display",
+        "displayOrigin"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "displayOrigin": {
+                "const": "UNAVAILABLE"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "display": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "display": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "References": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "models",
+        "versions"
+      ],
+      "properties": {
+        "models": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/ResourceRef"
+          }
+        },
+        "versions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/ResourceRef"
+          }
+        }
+      }
+    },
+    "Snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "executionId",
+        "requestId",
+        "modelId",
+        "versionId",
+        "originExecutionId",
+        "owner",
+        "status",
+        "requestedAt",
+        "statusOccurredAt"
+      ],
+      "properties": {
+        "executionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "requestId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "modelId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "versionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "originExecutionId": {
+          "oneOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "owner": {
+          "$ref": "#/$defs/OwnerIdentity"
+        },
+        "status": {
+          "enum": [
+            "PENDIENTE",
+            "EN_EJECUCION",
+            "EXITOSA",
+            "FALLIDA",
+            "RECHAZADA"
+          ]
+        },
+        "requestedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "statusOccurredAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "InferencePayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actor",
+        "affectedUser",
+        "entity",
+        "action",
+        "result",
+        "reason",
+        "before",
+        "after",
+        "references"
+      ],
+      "properties": {
+        "actor": {
+          "$ref": "#/$defs/Actor"
+        },
+        "affectedUser": {
+          "type": "null"
+        },
+        "entity": {
+          "$ref": "#/$defs/Entity"
+        },
+        "action": {
+          "enum": [
+            "INFERENCE_EXECUTION_CREATED",
+            "INFERENCE_EXECUTION_STATUS_CHANGED"
+          ]
+        },
+        "result": {
+          "enum": [
+            "SUCCESS",
+            "FAILURE"
+          ]
+        },
+        "reason": {
+          "oneOf": [
+            {
+              "enum": [
+                "INPUT_INVALID",
+                "MODEL_LOAD_FAILED",
+                "PREDICT_FAILED",
+                "OUTPUT_INVALID",
+                "ENCODE_FAILED",
+                "STORAGE_ERROR",
+                "RUNTIME_TIMEOUT",
+                "RUNTIME_LIMIT_EXCEEDED",
+                "CLEANUP_FAILED",
+                "WORKER_LOST",
+                "ARTIFACT_INTEGRITY_FAILED",
+                "RUNTIME_NOT_ALLOWED",
+                "INTERNAL_ERROR"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "before": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Snapshot"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "after": {
+          "$ref": "#/$defs/Snapshot"
+        },
+        "references": {
+          "$ref": "#/$defs/References"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "INFERENCE_EXECUTION_CREATED"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "properties": {
+              "action": {
+                "const": "INFERENCE_EXECUTION_CREATED"
+              },
+              "actor": {
+                "properties": {
+                  "type": {
+                    "const": "USER"
+                  }
+                }
+              },
+              "before": {
+                "type": "null"
+              },
+              "after": {
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "PENDIENTE",
+                      "RECHAZADA"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "action": {
+                "const": "INFERENCE_EXECUTION_STATUS_CHANGED"
+              },
+              "actor": {
+                "properties": {
+                  "type": {
+                    "const": "SYSTEM"
+                  },
+                  "id": {
+                    "type": "null"
+                  },
+                  "display": {
+                    "type": "null"
+                  },
+                  "displayOrigin": {
+                    "const": "UNAVAILABLE"
+                  }
+                }
+              },
+              "before": {
+                "$ref": "#/$defs/Snapshot"
+              }
+            },
+            "oneOf": [
+              {
+                "properties": {
+                  "before": {
+                    "properties": {
+                      "status": {
+                        "const": "PENDIENTE"
+                      }
+                    }
+                  },
+                  "after": {
+                    "properties": {
+                      "status": {
+                        "const": "EN_EJECUCION"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "before": {
+                    "properties": {
+                      "status": {
+                        "const": "EN_EJECUCION"
+                      }
+                    }
+                  },
+                  "after": {
+                    "properties": {
+                      "status": {
+                        "enum": [
+                          "EXITOSA",
+                          "FALLIDA"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "after": {
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "FALLIDA",
+                      "RECHAZADA"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              }
+            },
+            "required": [
+              "after"
+            ]
+          },
+          "then": {
+            "properties": {
+              "result": {
+                "const": "FAILURE"
+              },
+              "reason": {
+                "enum": [
+                  "INPUT_INVALID",
+                  "MODEL_LOAD_FAILED",
+                  "PREDICT_FAILED",
+                  "OUTPUT_INVALID",
+                  "ENCODE_FAILED",
+                  "STORAGE_ERROR",
+                  "RUNTIME_TIMEOUT",
+                  "RUNTIME_LIMIT_EXCEEDED",
+                  "CLEANUP_FAILED",
+                  "WORKER_LOST",
+                  "ARTIFACT_INTEGRITY_FAILED",
+                  "RUNTIME_NOT_ALLOWED",
+                  "INTERNAL_ERROR"
+                ]
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "result": {
+                "const": "SUCCESS"
+              },
+              "reason": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "after": {
+                "properties": {
+                  "status": {
+                    "const": "RECHAZADA"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              }
+            },
+            "required": [
+              "after"
+            ]
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "const": "INPUT_INVALID"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "after": {
+                "properties": {
+                  "status": {
+                    "const": "FALLIDA"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              }
+            },
+            "required": [
+              "after"
+            ]
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "enum": [
+                  "MODEL_LOAD_FAILED",
+                  "PREDICT_FAILED",
+                  "OUTPUT_INVALID",
+                  "ENCODE_FAILED",
+                  "STORAGE_ERROR",
+                  "RUNTIME_TIMEOUT",
+                  "RUNTIME_LIMIT_EXCEEDED",
+                  "CLEANUP_FAILED",
+                  "WORKER_LOST",
+                  "ARTIFACT_INTEGRITY_FAILED",
+                  "RUNTIME_NOT_ALLOWED",
+                  "INTERNAL_ERROR"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "InferenceEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "eventType",
+        "schemaVersion",
+        "occurredAt",
+        "operationId",
+        "traceId",
+        "producer",
+        "payload"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "eventType": {
+          "enum": [
+            "INFERENCE_EXECUTION_CREATED",
+            "INFERENCE_EXECUTION_STATUS_CHANGED"
+          ]
+        },
+        "schemaVersion": {
+          "const": 1
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operationId": {
+          "type": "null"
+        },
+        "traceId": {
+          "type": "string",
+          "pattern": "^(?!0{32}$)[0-9a-f]{32}$"
+        },
+        "producer": {
+          "const": "inference"
+        },
+        "payload": {
+          "$ref": "#/$defs/InferencePayload"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "eventType": {
+                "const": "INFERENCE_EXECUTION_CREATED"
+              }
+            },
+            "required": [
+              "eventType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "payload": {
+                "properties": {
+                  "action": {
+                    "const": "INFERENCE_EXECUTION_CREATED"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "eventType": {
+                "const": "INFERENCE_EXECUTION_STATUS_CHANGED"
+              }
+            },
+            "required": [
+              "eventType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "payload": {
+                "properties": {
+                  "action": {
+                    "const": "INFERENCE_EXECUTION_STATUS_CHANGED"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "InferenceAuditRead": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "eventType",
+        "schemaVersion",
+        "occurredAt",
+        "operationId",
+        "traceId",
+        "source",
+        "recordedAt",
+        "actor",
+        "affectedUser",
+        "entity",
+        "action",
+        "result",
+        "reason",
+        "before",
+        "after",
+        "references",
+        "detailAvailable"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "eventType": {
+          "enum": [
+            "INFERENCE_EXECUTION_CREATED",
+            "INFERENCE_EXECUTION_STATUS_CHANGED"
+          ]
+        },
+        "schemaVersion": {
+          "const": 1
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operationId": {
+          "type": "null"
+        },
+        "traceId": {
+          "type": "string",
+          "pattern": "^(?!0{32}$)[0-9a-f]{32}$"
+        },
+        "source": {
+          "const": "PLATFORM"
+        },
+        "recordedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "actor": {
+          "$ref": "#/$defs/InferencePayload/properties/actor"
+        },
+        "affectedUser": {
+          "$ref": "#/$defs/InferencePayload/properties/affectedUser"
+        },
+        "entity": {
+          "$ref": "#/$defs/InferencePayload/properties/entity"
+        },
+        "action": {
+          "$ref": "#/$defs/InferencePayload/properties/action"
+        },
+        "result": {
+          "$ref": "#/$defs/InferencePayload/properties/result"
+        },
+        "reason": {
+          "$ref": "#/$defs/InferencePayload/properties/reason"
+        },
+        "before": {
+          "$ref": "#/$defs/InferencePayload/properties/before"
+        },
+        "after": {
+          "$ref": "#/$defs/InferencePayload/properties/after"
+        },
+        "references": {
+          "$ref": "#/$defs/InferencePayload/properties/references"
+        },
+        "detailAvailable": {
+          "const": true
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "INFERENCE_EXECUTION_CREATED"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "properties": {
+              "action": {
+                "const": "INFERENCE_EXECUTION_CREATED"
+              },
+              "actor": {
+                "properties": {
+                  "type": {
+                    "const": "USER"
+                  }
+                }
+              },
+              "before": {
+                "type": "null"
+              },
+              "after": {
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "PENDIENTE",
+                      "RECHAZADA"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "action": {
+                "const": "INFERENCE_EXECUTION_STATUS_CHANGED"
+              },
+              "actor": {
+                "properties": {
+                  "type": {
+                    "const": "SYSTEM"
+                  },
+                  "id": {
+                    "type": "null"
+                  },
+                  "display": {
+                    "type": "null"
+                  },
+                  "displayOrigin": {
+                    "const": "UNAVAILABLE"
+                  }
+                }
+              },
+              "before": {
+                "$ref": "#/$defs/Snapshot"
+              }
+            },
+            "oneOf": [
+              {
+                "properties": {
+                  "before": {
+                    "properties": {
+                      "status": {
+                        "const": "PENDIENTE"
+                      }
+                    }
+                  },
+                  "after": {
+                    "properties": {
+                      "status": {
+                        "const": "EN_EJECUCION"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "before": {
+                    "properties": {
+                      "status": {
+                        "const": "EN_EJECUCION"
+                      }
+                    }
+                  },
+                  "after": {
+                    "properties": {
+                      "status": {
+                        "enum": [
+                          "EXITOSA",
+                          "FALLIDA"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "after": {
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "FALLIDA",
+                      "RECHAZADA"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              }
+            },
+            "required": [
+              "after"
+            ]
+          },
+          "then": {
+            "properties": {
+              "result": {
+                "const": "FAILURE"
+              },
+              "reason": {
+                "enum": [
+                  "INPUT_INVALID",
+                  "MODEL_LOAD_FAILED",
+                  "PREDICT_FAILED",
+                  "OUTPUT_INVALID",
+                  "ENCODE_FAILED",
+                  "STORAGE_ERROR",
+                  "RUNTIME_TIMEOUT",
+                  "RUNTIME_LIMIT_EXCEEDED",
+                  "CLEANUP_FAILED",
+                  "WORKER_LOST",
+                  "ARTIFACT_INTEGRITY_FAILED",
+                  "RUNTIME_NOT_ALLOWED",
+                  "INTERNAL_ERROR"
+                ]
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "result": {
+                "const": "SUCCESS"
+              },
+              "reason": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "after": {
+                "properties": {
+                  "status": {
+                    "const": "RECHAZADA"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              }
+            },
+            "required": [
+              "after"
+            ]
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "const": "INPUT_INVALID"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "after": {
+                "properties": {
+                  "status": {
+                    "const": "FALLIDA"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              }
+            },
+            "required": [
+              "after"
+            ]
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "enum": [
+                  "MODEL_LOAD_FAILED",
+                  "PREDICT_FAILED",
+                  "OUTPUT_INVALID",
+                  "ENCODE_FAILED",
+                  "STORAGE_ERROR",
+                  "RUNTIME_TIMEOUT",
+                  "RUNTIME_LIMIT_EXCEEDED",
+                  "CLEANUP_FAILED",
+                  "WORKER_LOST",
+                  "ARTIFACT_INTEGRITY_FAILED",
+                  "RUNTIME_NOT_ALLOWED",
+                  "INTERNAL_ERROR"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "eventType": {
+                "const": "INFERENCE_EXECUTION_CREATED"
+              }
+            },
+            "required": [
+              "eventType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "action": {
+                "const": "INFERENCE_EXECUTION_CREATED"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "eventType": {
+                "const": "INFERENCE_EXECUTION_STATUS_CHANGED"
+              }
+            },
+            "required": [
+              "eventType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "action": {
+                "const": "INFERENCE_EXECUTION_STATUS_CHANGED"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "AuditReadRegistryI15": {
+      "oneOf": [
+        {
+          "allOf": [
+            {
+              "$ref": "../../I13/anexos/A06-rating-audit.schema.json#/$defs/AuditReadRegistryI13"
+            },
+            {
+              "not": {
+                "properties": {
+                  "source": {
+                    "const": "PLATFORM"
+                  },
+                  "eventType": {
+                    "enum": [
+                      "INFERENCE_EXECUTION_CREATED",
+                      "INFERENCE_EXECUTION_STATUS_CHANGED"
+                    ]
+                  }
+                },
+                "required": [
+                  "source",
+                  "eventType"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "$ref": "#/$defs/InferenceAuditRead"
+        }
+      ]
+    }
+  }
+}
