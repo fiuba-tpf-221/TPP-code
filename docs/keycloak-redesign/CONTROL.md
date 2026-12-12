@@ -443,3 +443,69 @@ Prevalecen decisiones aprobadas I02/I05/I07/I09/I10 sobre narrativas históricas
 
 **Criterio de salida:** P1–P5 terminados en sus respectivos alcances documentales; P6 se limita a este registro de continuidad en CONTROL.md y su verificación GitHub. **I10 cerrado documentalmente con salvedades**, no cerrado funcionalmente ni apto para habilitar cambios productivos sin gates y propietarios. El incremento siguiente deberá recuperar alcance y fuentes propios sin modificar las decisiones I10 aprobadas ni confundir documentación publicada con software probado. No merge, no despliegue, no escrituras en Jira en P6.
 
+## I11 — Catálogo y descubrimiento de modelos — CIERRE DOCUMENTAL
+
+**Fecha de cierre documental:** 2026-12-12. **Alcance:** US-16 / EDH-61; EDH-103 (diseño integral), EDH-104–111 (ocho tareas de implementación). **Estado:** CERRADO DOCUMENTALMENTE CON SALVEDADES; NO IMPLEMENTADO NI CERTIFICADO OPERATIVAMENTE. Continuidad I01–I10 íntegra; no reabrir ni certificar implícitamente decisiones anteriores.
+
+### Línea base y aprobaciones
+
+R1 diagnóstico, R2 28 decisiones I11-D01–D28 aprobadas, R3 consolidación, R4 aprobación expresa del paquete completo, incluidas precisiones de DTO, siete anexos, diez descripciones, once Relates y títulos EDH-106/107. R5 P1–P6 con autorización expresa del responsable. Se recuperó F5-P09-C1_Catalogo_descripciones_y_anexos.zip (blob e4116b714ad78b3a83dcd589a12159808067890f); CRC 49/49 entradas, SHA-256 30/30 del manifiesto histórico y diez huellas de descripciones Jira originales verificadas. Se conservaron 29 CA funcionales y 80 CA técnicos. Corrección histórica T-1: filtros INPUT/OUTPUT por tipos lógicos TABULAR/TEXT/IMAGE, no por tipos internos STRING/INTEGER/DECIMAL. No constituye nueva decisión funcional.
+
+### Decisiones normativas
+
+D01–04: cuatro GET públicos de catálogo en backend modular FastAPI; único OpenAPI público, interfaz de aplicación local con Principal validado, sin rutas HTTP internas duplicadas ni BFF autónomo. EDH-106 servicios de aplicación, EDH-107 router público, autenticación y DTO; contratos semánticos de EDH-94/96 referenciados, no sustituidos. Lectura para usuario humano autenticado, incluso sin permisos funcionales; predictions.use sólo para iniciar inferencias, con revalidación del propietario EDH-112. React/Nginx, Bearer Keycloak, tpp_security I02, issuer exacto + sub opaco, W3C traceId obligatorio no nulo, ErrorResponse común; sin Session API, cookies propias, X-Internal-Context ni headers de identidad no confiables. UUID recursos, no sujetos.
+
+D05–08: resolver nombre visible actual del propietario mediante adaptador Keycloak restringido, deduplicar identidades necesarias sólo para respuesta final; ausencia histórica confirmada: «Propietario no disponible»; indisponibilidad técnica que impide construir DTO obligatorio: 503. No usar nombre para filtro/orden, ni exponer email/roles/atributos administrativos; no directorio paralelo ni acceso directo BD Keycloak. Privilegios mínimos y mapeo histórico sujetos a G03.
+
+D09–13: PUBLICADO con alguna versión PUBLICADA elegible, contratos completos, filtros de versión simultáneamente sobre misma versión; búsqueda literal trim/case-insensitive en nombre, descripción corta y tags, máximo 200 tras trim, SQL parametrizado y escape LIKE; AND dimensiones, OR selecciones. Filtros del universo visible. Página fija 20, 1-based, vacío/fuera de rango 200 con metadatos reales. MOST_RECENT por publicación más reciente de versión actualmente publicada DESC/id ASC; NAME_ASC por nombre case-insensitive/id; MOST_USED por éxitos DESC, favoritos asc/desc, rating asc/desc con no calificados al final y count DESC en empates; desempates nombre/id según A01/A02. Snapshot local sólo lectura para múltiples consultas; sin IO remoto bajo transacciones/locks. Revalidar visibilidad, recalcular una vez ante cambio; si persiste, excluir inelegibles detectados y mantener metadatos del último cálculo. Sin garantía snapshot global o entre páginas; sin eventos funcionales ni Outbox por GET.
+
+D14–19: favoritos locales del propietario EDH-130/133 (vigentes, EXISTS por subject antes de count/rank/page); ratings EDH-137/141 y métricas EDH-144/148 por contratos propietarios, no bases ajenas. Ranking global antes de página, lotes hasta 100 IDs, concurrencia hasta 3 por servicio, timeout inicial 2 s/request configurables, sin reintentos automáticos en MVP; cancelar trabajo restante. Validar correspondencia de IDs, duplicados/ausencias/inesperados y cobertura. 503 CATALOG_METRICS_UNAVAILABLE si falta agregado indispensable; métricas decorativas null + unavailableMetrics, cero real distinto de desconocido; rating sin votos average null/count 0 y media no redondeada para ranking. Éxitos de versiones actualmente PUBLICADAS, retiradas sólo histórico privado; Metrics READY/cobertura verificada, no ceros ficticios. Identidad técnica con audiencia y autorización específica en HTTP, nunca tpp-admin como cliente de negocio. No nuevos servicios, tablas espejo, caché distribuida, buscador externo ni publisher.
+
+D20–24: CatalogPage compartida con Mis favoritos (onlyFavorites), httpClient I05/EDH-158; cancelación de lecturas obsoletas, debounce 300 ms, reinicio página al cambiar filtros, aislamiento de sesión y usuario, no logout por 403/503. Recomendación opcional única, sin recomendada no preseleccionar ni mostrar algoritmo/framework de recomendación; selección explícita para usar modelo. Mutaciones favoritas y rating sólo propietarios EDH-130/137; inferencia EDH-62/112, preservar precedencia CONFIRMED. Precisiones R4: version alias público de semver, colaboradores declarativos texto, documentación opcional, contratos INPUT/OUTPUT proyección canónica EDH-94 sin duplicar validador, excluir artefactos y executionManifest del catálogo. No trasladar Contract provisional I10 como schema normativo.
+
+D25–28: sin índices nuevos inicialmente ni pg_trgm; inventario DDL/ACL real appdb.model_catalog y EXPLAIN (ANALYZE, BUFFERS) antes de proponer migración independiente. Objetivos experimentales p95 <1s búsqueda simple y <4s ranking por métricas, cargas 100/1000/10000; no SLA certificado. Trazabilidad histórica preservada. Diez tarjetas existentes, sólo Relates indispensables, cero Blocks nuevos. No CT externos independientes en I11; traspasos propietarios en A02–A04/A07.
+
+### P1–P2 — Publicación GitHub y verificación
+
+Commit fijo normativo ca4e747625f8a99f192f3ab3cb2925da8ffaedc5, padre ec487a694e489264641967ca09bd9e844669d15f (cierre I10), rama exclusiva redisenio-keycloak. Publicación local controlada por responsable con script v2: alias SSH github-fiuba autorizado y fast-forward del checkout local; sin force/merge commit. 17 altas, 2216 líneas agregadas, cero eliminadas, único directorio docs/keycloak-redesign/I11/. P2 lectura remota de HEAD, padre y diff, 17/17 blobs Git coincidentes con manifiesto aprobado; CRC y SHA-256 locales 17/17. No cambios fuera I11, ni código operativo. Siete anexos en anexos/ y diez descripciones EDH-61/103–111 en descripciones/. Anexos: A01-catalog-public.openapi.yaml, A02-consultas-consistencia.md, A03-integraciones.md, A04-frontend.md, A05-flujos.md, A06-aceptacion.csv, A07-dependencias-gates.md.
+
+**Estado documental efectivo:** las leyendas históricas «candidato», «sin publicar», «para aprobación R4» o «no autorizado» conservadas en los bytes aprobados no invalidan el cierre aquí registrado. No cambiar hashes congelados por correcciones editoriales silenciosas. Las referencias relativas en Git son válidas en repositorio; en Jira se sustituyeron por enlaces al commit fijo, con adecuación de la frase explicativa. No implican certificación runtime.
+
+### P3 — Jira: descripciones y títulos
+
+10/10 descripciones integrales EDH-61, EDH-103–111 actualizadas y releídas; equivalencia textual completa 10/10 tras normalizar CRLF, espacios finales, trim y saltos consecutivos de línea. Salvedad provisional P3 resuelta en P4. No igualdad byte a byte del ADF Jira. EDH-106 título «Implementación EDH-61 (3/8) – Backend — servicios de aplicación de catálogo y detalle» y EDH-107 «Implementación EDH-61 (4/8) – Router público — catálogo, autenticación y adaptación de respuestas» aprobados y verificados 2/2. Los otros títulos, estados Backlog, responsables y adjuntos no fueron objeto de modificación. Sin descripciones duplicadas como adjuntos.
+
+### P4 — Relaciones
+
+11 pares ausentes antes de escritura, nuevos Relates creados y reconsultados uno por par:
+- 10760 EDH-104↔EDH-76; 10761 104↔83; 10762 104↔95.
+- 10763 EDH-106↔EDH-22; 10764 107↔25; 10765 107↔38.
+- 10766 EDH-108↔EDH-158; 10767 109↔158; 10768 110↔112.
+- 10769 EDH-111↔EDH-143; 10770 111↔150.
+
+Siete Blocks históricos conservados con IDs 10595–10601, cero nuevos Blocks y cero duplicados en los pares comprobados. Sin nuevas tarjetas. Verificación localizada en extremos I11, no auditoría global del grafo.
+
+### P5 — Adjuntos
+
+Carga manual confirmada por responsable; verificación Jira 2026-12-12 por nombre/tamaño/ID/propietario, sin duplicar anexos:
+| Tarjeta | Anexo | ID Jira | Bytes |
+|---|---|---|---:|
+| EDH-103 | A01 | 10575 | 20334 |
+| EDH-103 | A03 | 10578 | 13968 |
+| EDH-103 | A05 | 10577 | 6520 |
+| EDH-103 | A07 | 10576 | 10236 |
+| EDH-104 | A02 | 10579 | 12442 |
+| EDH-108 | A04 | 10580 | 7727 |
+| EDH-111 | A06 | 10581 | 100240 |
+
+7/7 nuevos, 4/4 tarjetas propietarias, seis históricos preservados: EDH-61 imagen 10081 y EDH-103 10266–10270. 13 adjuntos totales en las cinco tarjetas inspeccionadas; ningún faltante ni duplicado nuevo. Hash binario de descargas Jira no certificado (históricos ni nuevos); fuente GitHub normativa con blobs verificados, SHA-256 local previo a carga. No eliminar históricos hasta I17; no subir expediente, descripciones ni ZIP como adjuntos.
+
+### Gates y salvedades
+
+A06: 169 registros documentales de trazabilidad = 29 CA funcionales + 80 CA técnicos + 46 escenarios históricos adicionales + 14 controles I11; hay solapamientos, no 169 pruebas independientes. Todos pendientes de ejecución. Validación parcial local: parseo y 49/49 referencias locales OpenAPI, 12/12 fixtures estructurales positivos y 21/21 negativos; no certificación formal OpenAPI 3.1, referencias transitivas/SDK ni Mermaid renderizado. No afirmar pruebas SQL/Keycloak/RabbitMQ/MinIO/CI/frontend/E2E/rendimiento ejecutadas.
+
+I11-G01 seguridad/entrada; G02 SQL/contratos; G03 identidad/privilegios; G04 favoritos; G05 rating; G06 métricas públicas; G07 consistencia/retiro; G08 aceptación/frontend/rendimiento. 0/8 certificados, todos OPEN. Aplicar condiciones de habilitación por gate de A07; no declarar aceptación integral antes de certificarlas. CAT-01 resuelto normativamente D05–D08, G03 pendiente; CAT-02 G04 identidad UUID histórica de favoritos incompatible con subject opaco, migración a cargo de su propietario, no conversión por email ni acceso con esquema incompatible. CAT-03 G05 y CAT-04 G06 batch, S2S, cobertura y proveedores reales pendientes; CAT-05 traceId resuelto por I02, runtime pendiente G01; CAT-06 G03; CAT-07 G02/G07/G08. Imagen histórica EDH-61 preservada, no revisada visualmente.
+
+Mantener íntegramente salvedades I01–I10, en particular I10 CT-04/Contract provisional y SDK, artifact_ref vs artifact_id/storage_key, exclusión durable antes de limpieza MinIO, runtime digest/allowlist, executionManifest y rollout expand/migrate/restrict, EDH-112 y CONFIRMED, QA-P09A-09 BLOQUEADO_CLIENTE_AUDIENCIA, 322 registros no normalizados, CR/INC y G01–G07 I10 (0/7); I09 equivalencia EDH-36/11/154, persistencia/ICU/ACL y concurrencia, I08 consulta real de categorías, I07 migraciones/grants/restore, I02/I05 seguridad/transportes y I06 auditoría. No subsanar por inferencia. No modificar migraciones, realm, infraestructura, código productivo, estados Jira ni otras ramas.
+
+**I11 cerrado documentalmente con salvedades.** R1–R4 y R5-P1–P5 completos; P6 registra este cierre, sujeto a verificación de escritura GitHub. Balance: 28 decisiones, aprobación R4, 17 archivos, 10 descripciones, 2 títulos, 11 Relates, 0 nuevos Blocks, 7 anexos adjuntados por metadatos, 169 registros pendientes, 0/8 gates certificados. Próximo incremento propuesto I12 — Favoritos de modelos (EDH-64; numeración US a verificar): recuperar alcance exacto EDH-130 y tareas asociadas, fuentes F5-P09-C.2, contratos de identidad/persistencia y CAT-02, antes de modificar Jira. Mantener método R1–R5 abreviado, aprobación expresa por fase de escritura, rama exclusiva y preservación histórica hasta I17. No merge ni despliegue.
