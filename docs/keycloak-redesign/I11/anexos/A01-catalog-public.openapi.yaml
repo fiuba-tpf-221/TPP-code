@@ -1,0 +1,675 @@
+openapi: 3.1.0
+info:
+  title: I11 / EDH-103 — Catálogo y descubrimiento de modelos
+  version: 1.0.0
+  description: Contrato de diseño de las cuatro consultas públicas. FastAPI modular, Bearer Keycloak I02, sin rutas
+    HTTP internas duplicadas. Usuario autenticado sin permiso funcional. No acredita implementación. Contratos semánticos
+    de EDH-94 y mutaciones de EDH-130/137/112 son externos.
+servers:
+- url: /api/v1
+security:
+- bearerAuth: []
+tags:
+- name: Catalog
+paths:
+  /catalog/models:
+    get:
+      tags:
+      - Catalog
+      operationId: searchCatalogModels
+      summary: Buscar, filtrar, ordenar y paginar modelos elegibles
+      parameters:
+      - name: search
+        in: query
+        schema:
+          type: string
+        description: Trim Unicode antes de medir 200 caracteres; vacío equivale a ausente. Más de 200 tras trim
+          -> 400. Coincidencia parcial literal sin distinción de mayúsculas.
+      - name: categoryId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: inputTypes
+        in: query
+        style: form
+        explode: true
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/LogicalTypeFilter'
+        description: Array por parámetros repetidos, OR dentro de dimensión, AND con otras; todos los filtros de
+          versión se satisfacen en una única versión PUBLICADA. No CSV.
+      - name: outputTypes
+        in: query
+        style: form
+        explode: true
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/LogicalTypeFilter'
+        description: Array por parámetros repetidos, OR dentro de dimensión, AND con otras; todos los filtros de
+          versión se satisfacen en una única versión PUBLICADA. No CSV.
+      - name: algorithms
+        in: query
+        style: form
+        explode: true
+        schema:
+          type: array
+          items:
+            type: string
+        description: Array por parámetros repetidos, OR dentro de dimensión, AND con otras; todos los filtros de
+          versión se satisfacen en una única versión PUBLICADA. No CSV.
+      - name: frameworks
+        in: query
+        style: form
+        explode: true
+        schema:
+          type: array
+          items:
+            type: string
+        description: Array por parámetros repetidos, OR dentro de dimensión, AND con otras; todos los filtros de
+          versión se satisfacen en una única versión PUBLICADA. No CSV.
+      - name: onlyFavorites
+        in: query
+        schema:
+          type: boolean
+          default: false
+      - name: sort
+        in: query
+        schema:
+          $ref: '#/components/schemas/Sort'
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      responses:
+        '200':
+          description: Página de resultados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogPage'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+      security:
+      - bearerAuth: []
+      x-required-permissions: []
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: Usuario autenticado; visibilidad pública; identidad personal solo desde Principal.subject.
+        Sin permisos funcionales requeridos.
+      description: Principal humano validado I02. No se acepta identidad del request. Rechazar parámetros desconocidos
+        y escalares duplicados con 400. Aplicar A02/A03.
+  /catalog/filters:
+    get:
+      tags:
+      - Catalog
+      operationId: getCatalogFilters
+      summary: Opciones de filtros originadas en modelos y versiones visibles
+      responses:
+        '200':
+          description: Opciones de filtrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogFilters'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+      security:
+      - bearerAuth: []
+      x-required-permissions: []
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: Usuario autenticado; visibilidad pública; identidad personal solo desde Principal.subject.
+        Sin permisos funcionales requeridos.
+      description: Principal humano validado I02. No se acepta identidad del request. Rechazar parámetros desconocidos
+        y escalares duplicados con 400. Aplicar A02/A03.
+  /catalog/models/{modelId}:
+    get:
+      tags:
+      - Catalog
+      operationId: getCatalogModel
+      parameters:
+      - $ref: '#/components/parameters/modelId'
+      responses:
+        '200':
+          description: Modelo visible y sus versiones publicadas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelDetail'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+      security:
+      - bearerAuth: []
+      x-required-permissions: []
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: Usuario autenticado; visibilidad pública; identidad personal solo desde Principal.subject.
+        Sin permisos funcionales requeridos.
+      description: Principal humano validado I02. No se acepta identidad del request. Rechazar parámetros desconocidos
+        y escalares duplicados con 400. Aplicar A02/A03.
+  /catalog/models/{modelId}/versions/{versionId}:
+    get:
+      tags:
+      - Catalog
+      operationId: getCatalogVersion
+      parameters:
+      - $ref: '#/components/parameters/modelId'
+      - $ref: '#/components/parameters/versionId'
+      responses:
+        '200':
+          description: Versión publicada y su contrato
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VersionDetail'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+      security:
+      - bearerAuth: []
+      x-required-permissions: []
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: Usuario autenticado; visibilidad pública; identidad personal solo desde Principal.subject.
+        Sin permisos funcionales requeridos.
+      description: Principal humano validado I02. No se acepta identidad del request. Rechazar parámetros desconocidos
+        y escalares duplicados con 400. Aplicar A02/A03.
+components:
+  securitySchemes:
+    bearerAuth:
+      $ref: ../../I02/01-security-common.openapi.yaml#/components/securitySchemes/bearerAuth
+  parameters:
+    modelId:
+      name: modelId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Tipo definitivo según fuente EDH-58
+    versionId:
+      name: versionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Tipo definitivo según fuente EDH-59
+  schemas:
+    Sort:
+      type: string
+      default: MOST_RECENT
+      enum:
+      - MOST_RECENT
+      - NAME_ASC
+      - MOST_USED
+      - FAVORITES_DESC
+      - FAVORITES_ASC
+      - RATING_DESC
+      - RATING_ASC
+    NamedRef:
+      type: object
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      additionalProperties: false
+    Owner:
+      type: object
+      required:
+      - id
+      - displayName
+      properties:
+        id:
+          type: string
+          minLength: 1
+          description: Subject opaco del issuer controlado; no UUID ni email.
+        displayName:
+          type: string
+          minLength: 1
+          description: 'Nombre actual autorizado; ausencia histórica confirmada o nombre definitivamente no disponible:
+            Propietario no disponible. Fallo técnico o ausencia ambigua: 503 SERVICE_UNAVAILABLE. No inferir email
+            ni subject.'
+      additionalProperties: false
+    RecommendedVersion:
+      type: object
+      required:
+      - id
+      - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: string
+          pattern: ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$
+          description: Alias público histórico de semver de I10; partes 0..2147483647 verificadas por propietario;
+            no columna adicional.
+        algorithm:
+          type:
+          - string
+          - 'null'
+        framework:
+          type:
+          - string
+          - 'null'
+      additionalProperties: false
+    Metrics:
+      type: object
+      required:
+      - successfulExecutions
+      - favorites
+      - ratingAverage
+      - ratingCount
+      properties:
+        successfulExecutions:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+        favorites:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+        ratingAverage:
+          type:
+          - number
+          - 'null'
+          minimum: 1
+          maximum: 5
+          description: Promedio sin redondeo para orden; presentación a una decimal. null y ratingCount=0 sin RATINGS
+            = sin valoraciones; null y count null con RATINGS = indisponible.
+        ratingCount:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+      additionalProperties: false
+    CatalogItem:
+      allOf:
+      - $ref: '#/components/schemas/CatalogItemFields'
+      unevaluatedProperties: false
+    Pagination:
+      type: object
+      required:
+      - page
+      - pageSize
+      - totalItems
+      - totalPages
+      properties:
+        page:
+          type: integer
+          minimum: 1
+        pageSize:
+          type: integer
+          enum:
+          - 20
+        totalItems:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+      additionalProperties: false
+    CatalogPage:
+      type: object
+      required:
+      - items
+      - pagination
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogItem'
+          maxItems: 20
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+      additionalProperties: false
+    CatalogFilters:
+      type: object
+      required:
+      - categories
+      - inputTypes
+      - outputTypes
+      - algorithms
+      - frameworks
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/NamedRef'
+        inputTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/LogicalTypeFilter'
+        outputTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/LogicalTypeFilter'
+        algorithms:
+          type: array
+          items:
+            type: string
+        frameworks:
+          type: array
+          items:
+            type: string
+      additionalProperties: false
+    PublishedVersionSummary:
+      type: object
+      required:
+      - id
+      - version
+      - publishedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: string
+          pattern: ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$
+          description: Alias público histórico de semver de I10; partes 0..2147483647 verificadas por propietario;
+            no columna adicional.
+        publishedAt:
+          type: string
+          format: date-time
+      additionalProperties: false
+    ModelDetail:
+      allOf:
+      - $ref: '#/components/schemas/CatalogItemFields'
+      - type: object
+        required:
+        - detailedDescription
+        - documentation
+        - collaborators
+        - publishedVersions
+        properties:
+          documentation:
+            type:
+            - string
+            - 'null'
+            maxLength: 20000
+            description: Texto opcional del modelo I09; no URL firmada ni archivo de inferencia.
+          collaborators:
+            type: array
+            maxItems: 50
+            items:
+              type: string
+              minLength: 1
+              maxLength: 150
+            description: Nombres declarativos I09, no identidades Keycloak.
+          publishedVersions:
+            type: array
+            items:
+              $ref: '#/components/schemas/PublishedVersionSummary'
+            minItems: 1
+          detailedDescription:
+            type: string
+            minLength: 1
+            maxLength: 10000
+      unevaluatedProperties: false
+    VersionDetail:
+      type: object
+      required:
+      - modelId
+      - versionId
+      - version
+      - algorithm
+      - framework
+      - declaredMetrics
+      - inputContract
+      - outputContract
+      - publishedAt
+      - trainingDate
+      - datasetDescription
+      - expectedUsage
+      - knownLimitations
+      - preprocessing
+      - postprocessing
+      properties:
+        modelId:
+          type: string
+          format: uuid
+        versionId:
+          type: string
+          format: uuid
+        version:
+          type: string
+          pattern: ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$
+          description: Alias público histórico de semver de I10; partes 0..2147483647 verificadas por propietario;
+            no columna adicional.
+        algorithm:
+          type:
+          - string
+          - 'null'
+          description: Valor publicado de I10; null si permitido por su contrato propietario.
+        framework:
+          type:
+          - string
+          - 'null'
+          description: Valor publicado de I10; null si permitido por su contrato propietario.
+        declaredMetrics:
+          type: array
+          items:
+            $ref: ../../I10/anexos/A01-versiones-public.openapi.CANDIDATO.yaml#/components/schemas/Metric
+        inputContract:
+          allOf:
+          - $ref: '#/components/schemas/PublishedContractReference'
+          - properties:
+              contractType:
+                const: INPUT
+        outputContract:
+          allOf:
+          - $ref: '#/components/schemas/PublishedContractReference'
+          - properties:
+              contractType:
+                const: OUTPUT
+        publishedAt:
+          type: string
+          format: date-time
+        trainingDate:
+          type:
+          - string
+          - 'null'
+          format: date
+        datasetDescription:
+          type:
+          - string
+          - 'null'
+        expectedUsage:
+          type:
+          - string
+          - 'null'
+        knownLimitations:
+          type:
+          - string
+          - 'null'
+        preprocessing:
+          type:
+          - string
+          - 'null'
+        postprocessing:
+          type:
+          - string
+          - 'null'
+      additionalProperties: false
+    ApiError:
+      $ref: '#/components/schemas/ErrorResponse'
+    PublishedContractReference:
+      type: object
+      description: Proyección de sólo lectura de contrato publicado EDH-94; definition debe validarse contra schemaVersion
+        del dueño EDH-94/96. No es el Contract provisional I10. No habilita PUT ni expectedRevision.
+      required:
+      - id
+      - versionId
+      - contractType
+      - logicalType
+      - schemaVersion
+      - revision
+      - definition
+      properties:
+        versionId:
+          type: string
+          format: uuid
+        contractType:
+          type: string
+          enum:
+          - INPUT
+          - OUTPUT
+        logicalType:
+          type: string
+          enum:
+          - TABULAR
+          - TEXT
+          - IMAGE
+        schemaVersion:
+          type: integer
+          minimum: 1
+        revision:
+          type: integer
+          minimum: 1
+        definition:
+          type: object
+          description: Objeto JSONB conforme a EDH-94; schema de dominio canónico externo
+          x-semantic-schema-owner: EDH-94/96; Contract.definition según logicalType y schemaVersion; ver A03.
+        id:
+          type: string
+          format: uuid
+      additionalProperties: false
+    LogicalTypeFilter:
+      type: string
+      enum:
+      - TABULAR
+      - TEXT
+      - IMAGE
+      description: Tipo lógico del contrato INPUT/OUTPUT de la misma versión PUBLICADA; EDH-61 T-1.
+    TraceId:
+      $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/TraceId
+    Violation:
+      $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/Violation
+    ErrorResponse:
+      $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+    CatalogItemFields:
+      type: object
+      required:
+      - modelId
+      - name
+      - shortDescription
+      - category
+      - tags
+      - owner
+      - metrics
+      - isFavorite
+      - unavailableMetrics
+      properties:
+        modelId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        shortDescription:
+          type: string
+        category:
+          $ref: '#/components/schemas/NamedRef'
+        tags:
+          type: array
+          items:
+            type: string
+          maxItems: 50
+        owner:
+          $ref: '#/components/schemas/Owner'
+        recommendedVersion:
+          anyOf:
+          - $ref: '#/components/schemas/RecommendedVersion'
+          - type: 'null'
+          description: Ausente o null cuando no hay recomendada PUBLICADA; sin sustitución automática. La UI trata
+            ambas representaciones como sin recomendada.
+        metrics:
+          $ref: '#/components/schemas/Metrics'
+        unavailableMetrics:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            enum:
+            - EXECUTIONS
+            - FAVORITES
+            - RATINGS
+        isFavorite:
+          type:
+          - boolean
+          - 'null'
+          description: null sólo si estado personalizado no disponible y FAVORITES marcado; no false por indisponibilidad.
+            Si onlyFavorites o ranking por favoritos necesita dato faltante, 503.
+  responses:
+    BadRequest:
+      $ref: ../../I02/01-security-common.openapi.yaml#/components/responses/InvalidRequest
+    Unauthorized:
+      $ref: ../../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+    NotFound:
+      $ref: ../../I02/01-security-common.openapi.yaml#/components/responses/NotFound
+    Unavailable:
+      description: AUTH_SERVICE_UNAVAILABLE si JWKS indispensable falla; CATALOG_METRICS_UNAVAILABLE para ranking
+        requerido; SERVICE_UNAVAILABLE para otra dependencia indispensable.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/TraceId'
+    InternalError:
+      $ref: ../../I02/01-security-common.openapi.yaml#/components/responses/InternalError
+  headers:
+    TraceId:
+      $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
