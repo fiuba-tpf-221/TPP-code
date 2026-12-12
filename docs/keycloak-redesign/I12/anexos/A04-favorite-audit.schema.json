@@ -1,0 +1,635 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "I12 A04 — Extensión de auditoría de favoritos",
+  "description": "Diseño I12-D24–D28. Root EnvelopeRegistryI12 amplía registro cerrado I09 con dos variantes schemaVersion=1 sin modificar las anteriores. AuditReadRegistryI12 extiende proyección I09. No sustituye variantes de otros incrementos ni despliegues previos: registrar coexistencia con propietario EDH-93/36 e I06 antes de habilitar; reconciliar cualquier variante I10 existente. No modificar esquemas previos en sitio. Invariantes semánticas obligatorias A03; JSON Schema no demuestra igualdad cruzada ni sanitización. Actor USER subject opaco, no identidad por email. Reutilizar transporte, hash, proyección y consulta I06/I09. Eventos nativos Keycloak no pasan por Outbox. Registro de acciones: FAVORITE_ADDED (Alta de favorito), FAVORITE_REMOVED (Baja de favorito), entity MODEL_FAVORITE; action=eventType, source PLATFORM, productor model-catalog, propietario EDH-132. Leer con audit.view, actualizar opciones/filtros y dispatch sin perder variantes existentes. No crear evento de dominio de métricas ni reescribir registros históricos. Los discriminantes excluyen explícitamente FAVORITE_ADDED/REMOVED de la rama de envelope previa, y sólo los FAVORITE_* de source PLATFORM de la rama de lectura previa; no excluyen eventos nativos de Keycloak por nombre. El dispatch evita solapamiento de oneOf con esquemas previos de lectura abiertos.",
+  "oneOf": [
+    {
+      "allOf": [
+        {
+          "$ref": "../../I09/08-audit-event-envelope.schema.json"
+        },
+        {
+          "not": {
+            "properties": {
+              "eventType": {
+                "enum": [
+                  "FAVORITE_ADDED",
+                  "FAVORITE_REMOVED"
+                ]
+              }
+            },
+            "required": [
+              "eventType"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "$ref": "#/$defs/FavoriteEnvelope"
+    }
+  ],
+  "$defs": {
+    "FavoriteEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "eventType": {
+          "enum": [
+            "FAVORITE_ADDED",
+            "FAVORITE_REMOVED"
+          ]
+        },
+        "schemaVersion": {
+          "const": 1
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operationId": {
+          "type": "null"
+        },
+        "traceId": {
+          "type": "string",
+          "pattern": "^(?!0{32}$)[0-9a-f]{32}$"
+        },
+        "producer": {
+          "const": "model-catalog"
+        },
+        "payload": {
+          "$ref": "#/$defs/FavoritePayload"
+        }
+      },
+      "required": [
+        "eventId",
+        "eventType",
+        "schemaVersion",
+        "occurredAt",
+        "operationId",
+        "traceId",
+        "producer",
+        "payload"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "eventType": {
+                "const": "FAVORITE_ADDED"
+              }
+            },
+            "required": [
+              "eventType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "payload": {
+                "properties": {
+                  "action": {
+                    "const": "FAVORITE_ADDED"
+                  },
+                  "before": {
+                    "type": "null"
+                  },
+                  "after": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/Snapshot"
+                      },
+                      {
+                        "properties": {
+                          "isFavorite": {
+                            "const": true
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "eventType": {
+                "const": "FAVORITE_REMOVED"
+              }
+            },
+            "required": [
+              "eventType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "payload": {
+                "properties": {
+                  "action": {
+                    "const": "FAVORITE_REMOVED"
+                  },
+                  "before": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/Snapshot"
+                      },
+                      {
+                        "properties": {
+                          "isFavorite": {
+                            "const": true
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "after": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/Snapshot"
+                      },
+                      {
+                        "properties": {
+                          "isFavorite": {
+                            "const": false
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "FavoritePayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "actor": {
+          "$ref": "../../I09/09-model-events.schema.json#/$defs/Actor"
+        },
+        "affectedUser": {
+          "type": "null"
+        },
+        "entity": {
+          "$ref": "#/$defs/FavoriteEntity"
+        },
+        "action": {
+          "enum": [
+            "FAVORITE_ADDED",
+            "FAVORITE_REMOVED"
+          ]
+        },
+        "result": {
+          "const": "SUCCESS"
+        },
+        "reason": {
+          "type": "null"
+        },
+        "before": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/Snapshot"
+            }
+          ]
+        },
+        "after": {
+          "$ref": "#/$defs/Snapshot"
+        },
+        "references": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "models": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 1,
+              "items": {
+                "$ref": "#/$defs/ModelReference"
+              }
+            }
+          },
+          "required": [
+            "models"
+          ]
+        }
+      },
+      "required": [
+        "actor",
+        "affectedUser",
+        "entity",
+        "action",
+        "result",
+        "reason",
+        "before",
+        "after",
+        "references"
+      ]
+    },
+    "FavoriteEntity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "MODEL_FAVORITE"
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "display": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "displayOrigin": {
+          "enum": [
+            "HISTORICAL",
+            "UNAVAILABLE"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "display",
+        "displayOrigin"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "displayOrigin": {
+                "const": "UNAVAILABLE"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "display": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "displayOrigin": {
+                "const": "HISTORICAL"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "display": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "modelId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "isFavorite": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "modelId",
+        "isFavorite"
+      ]
+    },
+    "ModelReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "display": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "displayOrigin": {
+          "enum": [
+            "HISTORICAL",
+            "UNAVAILABLE"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "display",
+        "displayOrigin"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "displayOrigin": {
+                "const": "UNAVAILABLE"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "display": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "displayOrigin": {
+                "const": "HISTORICAL"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "display": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "FavoriteAuditRead": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "eventType": {
+          "enum": [
+            "FAVORITE_ADDED",
+            "FAVORITE_REMOVED"
+          ]
+        },
+        "schemaVersion": {
+          "const": 1
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operationId": {
+          "type": "null"
+        },
+        "traceId": {
+          "type": "string",
+          "pattern": "^(?!0{32}$)[0-9a-f]{32}$"
+        },
+        "source": {
+          "const": "PLATFORM"
+        },
+        "recordedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "actor": {
+          "$ref": "../../I09/09-model-events.schema.json#/$defs/Actor"
+        },
+        "affectedUser": {
+          "type": "null"
+        },
+        "entity": {
+          "$ref": "#/$defs/FavoriteEntity"
+        },
+        "action": {
+          "enum": [
+            "FAVORITE_ADDED",
+            "FAVORITE_REMOVED"
+          ]
+        },
+        "result": {
+          "const": "SUCCESS"
+        },
+        "reason": {
+          "type": "null"
+        },
+        "before": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/Snapshot"
+            }
+          ]
+        },
+        "after": {
+          "$ref": "#/$defs/Snapshot"
+        },
+        "references": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "models": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 1,
+              "items": {
+                "$ref": "#/$defs/ModelReference"
+              }
+            }
+          },
+          "required": [
+            "models"
+          ]
+        },
+        "detailAvailable": {
+          "const": true
+        }
+      },
+      "required": [
+        "eventId",
+        "eventType",
+        "schemaVersion",
+        "occurredAt",
+        "operationId",
+        "traceId",
+        "source",
+        "recordedAt",
+        "actor",
+        "affectedUser",
+        "entity",
+        "action",
+        "result",
+        "reason",
+        "before",
+        "after",
+        "references",
+        "detailAvailable"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "eventType": {
+                "const": "FAVORITE_ADDED"
+              }
+            },
+            "required": [
+              "eventType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "action": {
+                "const": "FAVORITE_ADDED"
+              },
+              "before": {
+                "type": "null"
+              },
+              "after": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Snapshot"
+                  },
+                  {
+                    "properties": {
+                      "isFavorite": {
+                        "const": true
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "eventType": {
+                "const": "FAVORITE_REMOVED"
+              }
+            },
+            "required": [
+              "eventType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "action": {
+                "const": "FAVORITE_REMOVED"
+              },
+              "before": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Snapshot"
+                  },
+                  {
+                    "properties": {
+                      "isFavorite": {
+                        "const": true
+                      }
+                    }
+                  }
+                ]
+              },
+              "after": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Snapshot"
+                  },
+                  {
+                    "properties": {
+                      "isFavorite": {
+                        "const": false
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "AuditReadRegistryI12": {
+      "oneOf": [
+        {
+          "allOf": [
+            {
+              "$ref": "../../I09/10-audit-event.schema.json"
+            },
+            {
+              "not": {
+                "properties": {
+                  "source": {
+                    "const": "PLATFORM"
+                  },
+                  "eventType": {
+                    "enum": [
+                      "FAVORITE_ADDED",
+                      "FAVORITE_REMOVED"
+                    ]
+                  }
+                },
+                "required": [
+                  "source",
+                  "eventType"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "$ref": "#/$defs/FavoriteAuditRead"
+        }
+      ]
+    }
+  }
+}

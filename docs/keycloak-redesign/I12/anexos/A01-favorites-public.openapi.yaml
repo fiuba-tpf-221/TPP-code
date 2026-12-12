@@ -1,0 +1,247 @@
+openapi: 3.1.0
+info:
+  title: I12 / EDH-130–134 — Favoritos de modelos
+  version: 1.0.0
+  description: Contrato de diseño I12-D01–D38. Únicas mutaciones públicas; las cuatro consultas y CatalogPage son propiedad
+    I11. No rutas HTTP internas de favoritos. Estado documental sujeto a aprobación R4 y publicación; no certifica runtime.
+servers:
+- url: /api/v1
+security:
+- bearerAuth: []
+tags:
+- name: Favorites
+paths:
+  /catalog/models/{modelId}/favorite:
+    parameters:
+    - $ref: ../../I11/anexos/A01-catalog-public.openapi.yaml#/components/parameters/modelId
+    put:
+      tags:
+      - Favorites
+      operationId: addModelFavorite
+      summary: Establecer favorito propio
+      description: 'Usuario humano autenticado. Sin permiso funcional adicional, también propietario. Sin body, query
+        ni identificador de usuario de cliente; rechazar parámetros ajenos a contrato con 400. Identidad exclusiva del
+        Principal validado. Rechazar 404 si modelo inexistente y 409 si no elegible; verificar seguridad antes de existencia.
+        PUT/DELETE idempotentes respecto del estado vigente; no-op no actualiza ni audita. No Idempotency-Key, no replay
+        automático. Responder tras commit confirmado; contador y estado calculados conjuntamente dentro de la transacción,
+        sin garantía de permanencia después. Resultado incierto de commit: si puede responderse, 503 SERVICE_UNAVAILABLE
+        con mensaje seguro de incertidumbre; nunca afirmar rollback ni reenviar automáticamente. 403 ACCESS_DENIED sólo
+        si aplica política independiente, no por falta de permiso funcional. 409 RESOURCE_BUSY si contención conocida
+        agotó presupuesto EDH-71. Ver A02/A03.'
+      security:
+      - bearerAuth: []
+      x-required-permissions: []
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: Principal humano autenticado por tpp_security; sólo favorito propio; sin permiso funcional
+        requerido.
+      responses:
+        '200':
+          description: Estado confirmado del par y contador vigente
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/FavoriteState'
+                - properties:
+                    isFavorite:
+                      const: true
+              example:
+                modelId: 73a95fc1-14c4-4f74-9c0f-17bb491ca814
+                isFavorite: true
+                favoritesCount: 12
+        '400':
+          $ref: ../../I02/01-security-common.openapi.yaml#/components/responses/InvalidRequest
+        '401':
+          $ref: ../../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: '#/components/responses/AccessDenied'
+        '404':
+          $ref: '#/components/responses/ModelNotFound'
+        '409':
+          $ref: '#/components/responses/FavoriteConflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    delete:
+      tags:
+      - Favorites
+      operationId: removeModelFavorite
+      summary: Quitar favorito propio
+      description: 'Usuario humano autenticado. Sin permiso funcional adicional, también propietario. Sin body, query
+        ni identificador de usuario de cliente; rechazar parámetros ajenos a contrato con 400. Identidad exclusiva del
+        Principal validado. Rechazar 404 si modelo inexistente y 409 si no elegible; verificar seguridad antes de existencia.
+        PUT/DELETE idempotentes respecto del estado vigente; no-op no actualiza ni audita. No Idempotency-Key, no replay
+        automático. Responder tras commit confirmado; contador y estado calculados conjuntamente dentro de la transacción,
+        sin garantía de permanencia después. Resultado incierto de commit: si puede responderse, 503 SERVICE_UNAVAILABLE
+        con mensaje seguro de incertidumbre; nunca afirmar rollback ni reenviar automáticamente. 403 ACCESS_DENIED sólo
+        si aplica política independiente, no por falta de permiso funcional. 409 RESOURCE_BUSY si contención conocida
+        agotó presupuesto EDH-71. Ver A02/A03.'
+      security:
+      - bearerAuth: []
+      x-required-permissions: []
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: Principal humano autenticado por tpp_security; sólo favorito propio; sin permiso funcional
+        requerido.
+      responses:
+        '200':
+          description: Estado confirmado del par y contador vigente
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/FavoriteState'
+                - properties:
+                    isFavorite:
+                      const: false
+              example:
+                modelId: 73a95fc1-14c4-4f74-9c0f-17bb491ca814
+                isFavorite: false
+                favoritesCount: 11
+        '400':
+          $ref: ../../I02/01-security-common.openapi.yaml#/components/responses/InvalidRequest
+        '401':
+          $ref: ../../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: '#/components/responses/AccessDenied'
+        '404':
+          $ref: '#/components/responses/ModelNotFound'
+        '409':
+          $ref: '#/components/responses/FavoriteConflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+components:
+  securitySchemes:
+    bearerAuth:
+      $ref: ../../I02/01-security-common.openapi.yaml#/components/securitySchemes/bearerAuth
+  schemas:
+    FavoriteState:
+      type: object
+      additionalProperties: false
+      required:
+      - modelId
+      - isFavorite
+      - favoritesCount
+      properties:
+        modelId:
+          type: string
+          format: uuid
+        isFavorite:
+          type: boolean
+        favoritesCount:
+          type: integer
+          minimum: 0
+      description: No nullable. Estado confirmado del solicitante y COUNT de relaciones vigentes, calculados en la misma
+        transacción.
+      allOf:
+      - if:
+          properties:
+            isFavorite:
+              const: true
+          required:
+          - isFavorite
+        then:
+          properties:
+            favoritesCount:
+              minimum: 1
+  responses:
+    ModelNotFound:
+      description: Modelo inexistente después de autenticar
+      headers:
+        X-Trace-Id:
+          $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+      content:
+        application/json:
+          schema:
+            $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          examples:
+            MODEL_NOT_FOUND:
+              value:
+                code: MODEL_NOT_FOUND
+                message: El modelo no existe.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    FavoriteConflict:
+      description: Modelo no disponible o contención conocida agotada
+      headers:
+        X-Trace-Id:
+          $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+      content:
+        application/json:
+          schema:
+            $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          examples:
+            MODEL_NOT_AVAILABLE:
+              value:
+                code: MODEL_NOT_AVAILABLE
+                message: El modelo no está disponible para favoritos.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+            RESOURCE_BUSY:
+              value:
+                code: RESOURCE_BUSY
+                message: El recurso está ocupado temporalmente.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    AccessDenied:
+      description: Política de acceso independiente; no exige permiso funcional
+      headers:
+        X-Trace-Id:
+          $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+      content:
+        application/json:
+          schema:
+            $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          examples:
+            ACCESS_DENIED:
+              value:
+                code: ACCESS_DENIED
+                message: No tenés acceso al recurso.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    InternalError:
+      description: Fallo interno inesperado; no afirmar rollback si no está confirmado
+      headers:
+        X-Trace-Id:
+          $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+      content:
+        application/json:
+          schema:
+            $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          examples:
+            INTERNAL_ERROR:
+              value:
+                code: INTERNAL_ERROR
+                message: Ocurrió un error interno.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    Unavailable:
+      description: Indisponibilidad de autenticación, dependencia indispensable o resultado de commit incierto
+      headers:
+        X-Trace-Id:
+          $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+      content:
+        application/json:
+          schema:
+            $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+          examples:
+            AUTH_SERVICE_UNAVAILABLE:
+              value:
+                code: AUTH_SERVICE_UNAVAILABLE
+                message: No se puede verificar la autenticación temporalmente.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+            SERVICE_UNAVAILABLE:
+              value:
+                code: SERVICE_UNAVAILABLE
+                message: Una dependencia no está disponible temporalmente.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+            COMMIT_UNCERTAIN:
+              value:
+                code: SERVICE_UNAVAILABLE
+                message: No se pudo confirmar el resultado. Volvé a consultar el estado antes de realizar otra acción.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
