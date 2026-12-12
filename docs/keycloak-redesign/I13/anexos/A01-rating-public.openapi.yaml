@@ -1,0 +1,251 @@
+openapi: 3.1.0
+info:
+  title: I13 Rating API pública
+  version: 1.0.0
+  description: Diseño I13 R4 candidato a aprobación. Rutas y operationId históricos;
+    extensión explícita de outcome de PUT (PR08). No implementación certificada.
+servers:
+- url: /api/v1
+paths:
+  /models/{modelId}/rating/mine:
+    parameters:
+    - $ref: ../../I11/anexos/A01-catalog-public.openapi.yaml#/components/parameters/modelId
+    get:
+      operationId: getMyRating
+      description: Lectura propia autorizada. Modelo no visible o inexistente 404;
+        si existencia y visibilidad autorizadas, devolver estado propio aun si no
+        disponible para modificar; ausencia confirmada value=null y updatedAt=null.
+        No validar intento, escribir ni auditar. No identidad desde cliente.
+      security:
+      - bearerAuth: []
+      x-required-permissions: []
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: Principal humano validado, exclusivamente propio
+      responses:
+        '200':
+          description: Resultado confirmado
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyRating'
+        '400': &id001
+          $ref: ../../I02/01-security-common.openapi.yaml#/components/responses/InvalidRequest
+        '401': &id002
+          $ref: ../../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '500': &id003
+          $ref: ../../I02/01-security-common.openapi.yaml#/components/responses/InternalError
+        '503': &id004
+          $ref: ../../I02/01-security-common.openapi.yaml#/components/responses/ServiceUnavailable
+        '403': &id006
+          description: ACCESS_DENIED por política de seguridad independiente.
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+        '404': &id005
+          description: MODEL_NOT_FOUND o no visible según política propietaria
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+    put:
+      operationId: putMyRating
+      description: 'Alta o modificación; precondiciones verificadas incluso para no-op.
+        200 ConfirmedRating tras commit confirmado, outcome CREATED/UPDATED/UNCHANGED
+        real. 403 propietario/sin intento; 409 no disponible/contención; 404 inexistente/no
+        visible. Commit incierto 503 si posible, no replay. Validación estricta de
+        tipo entero JSON: rechazar booleanos, decimales incluso 1.0, fracciones, string
+        y campos ajenos antes del bind; JSON Schema integer no demuestra forma léxica.
+        Identidad exclusiva del Principal.'
+      security:
+      - bearerAuth: []
+      x-required-permissions: []
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: Principal humano validado, exclusivamente propio
+      responses:
+        '200':
+          description: Resultado confirmado
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfirmedRating'
+        '400': *id001
+        '401': *id002
+        '500': *id003
+        '503': *id004
+        '403':
+          description: ACCESS_DENIED; RATING_OWNER_FORBIDDEN; RATING_EXECUTION_REQUIRED
+            según operación
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+        '404': *id005
+        '409':
+          description: MODEL_NOT_AVAILABLE; RESOURCE_BUSY según operación
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RatingInput'
+  /models/{modelId}/rating/eligibility:
+    parameters:
+    - $ref: ../../I11/anexos/A01-catalog-public.openapi.yaml#/components/parameters/modelId
+    get:
+      operationId: getMyRatingEligibility
+      description: 200 con eligible=true/reason=null o eligible=false/reason OWNER,
+        NO_EXECUTION, MODEL_NOT_AVAILABLE. 404 inexistente/no visible según propietario.
+        503 si una dependencia indispensable no permite concluir. No efecto de escritura,
+        resultado informativo no reserva elegibilidad.
+      security:
+      - bearerAuth: []
+      x-required-permissions: []
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: Principal humano validado, exclusivamente propio
+      responses:
+        '200':
+          description: Resultado confirmado
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Eligibility'
+        '400': *id001
+        '401': *id002
+        '500': *id003
+        '503': *id004
+        '403': *id006
+        '404': *id005
+components:
+  securitySchemes:
+    bearerAuth:
+      $ref: ../../I02/01-security-common.openapi.yaml#/components/securitySchemes/bearerAuth
+  schemas:
+    RatingInput:
+      type: object
+      additionalProperties: false
+      required:
+      - value
+      properties:
+        value:
+          type: integer
+          minimum: 1
+          maximum: 5
+    MyRating:
+      description: 'DTO histórico de lectura: sin outcome ni identidad ajena.'
+      allOf:
+      - $ref: '#/components/schemas/RatingStateFields'
+      unevaluatedProperties: false
+    ConfirmedRating:
+      description: 'Extensión candidata PR08: estado comprometido y outcome real de
+        dominio (histórico RatingResult interno). No userId.'
+      allOf:
+      - $ref: '#/components/schemas/RatingStateFields'
+      - required:
+        - outcome
+        properties:
+          value:
+            type: integer
+            minimum: 1
+            maximum: 5
+          updatedAt:
+            type: string
+            format: date-time
+          outcome:
+            type: string
+            enum:
+            - CREATED
+            - UPDATED
+            - UNCHANGED
+      unevaluatedProperties: false
+    Eligibility:
+      type: object
+      additionalProperties: false
+      required:
+      - eligible
+      - reason
+      properties:
+        eligible:
+          type: boolean
+        reason:
+          enum:
+          - null
+          - OWNER
+          - NO_EXECUTION
+          - MODEL_NOT_AVAILABLE
+      allOf:
+      - if:
+          properties:
+            eligible:
+              const: true
+        then:
+          properties:
+            reason:
+              type: 'null'
+        else:
+          properties:
+            reason:
+              type: string
+    RatingStateFields:
+      type: object
+      required:
+      - modelId
+      - value
+      - updatedAt
+      properties:
+        modelId:
+          type: string
+          format: uuid
+        value:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+          maximum: 5
+        updatedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      allOf:
+      - if:
+          properties:
+            value:
+              type: 'null'
+        then:
+          properties:
+            updatedAt:
+              type: 'null'
+        else:
+          properties:
+            updatedAt:
+              type: string
+              format: date-time

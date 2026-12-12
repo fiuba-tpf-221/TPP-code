@@ -1,0 +1,123 @@
+openapi: 3.1.0
+info:
+  title: EDH-141 Rating batch propietario
+  version: 1.0.0
+  description: Contrato de integración; HTTP condicional, preferir interfaz local
+    autorizada.
+servers:
+- url: /internal/v1
+paths:
+  /ratings/metrics:batch:
+    post:
+      operationId: getRatingMetricsBatch
+      description: 'Una fila por cada modelId solicitado, aun sin ratings. IDs canónicos
+        UUID; rechazar duplicados tras parsear UUID (incluidas variantes de mayúsculas).
+        No lookup de existencia de modelo: null/0 certifica ausencia de filas de rating,
+        no existencia de modelo. Sólo caller de catálogo autorizado. No exponer en
+        Nginx. HTTP denegado hasta certificar frontera y perfil técnico; sin JWT humano.'
+      security:
+      - technicalBearerAuth: []
+      x-required-permissions: []
+      x-allowed-client-ids: []
+      x-resource-authorization: 'DENY_UNTIL_CERTIFIED: cliente técnico, audiencia
+        y permiso específicos; no token humano'
+      responses:
+        '200':
+          description: Resultado confirmado
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetricsBatch'
+        '400':
+          $ref: ../../I02/01-security-common.openapi.yaml#/components/responses/InvalidRequest
+        '401':
+          $ref: ../../I02/01-security-common.openapi.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ../../I02/01-security-common.openapi.yaml#/components/responses/InternalError
+        '503':
+          $ref: ../../I02/01-security-common.openapi.yaml#/components/responses/ServiceUnavailable
+        '403':
+          description: ACCESS_DENIED para identidad técnica no autorizada, caller
+            o audiencia no permitidos conforme perfil efectivo; denegar hasta certificación.
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchInput'
+      x-authorization-status: DENY_UNTIL_CERTIFIED
+components:
+  securitySchemes:
+    technicalBearerAuth:
+      $ref: ../../I02/01-security-common.openapi.yaml#/components/securitySchemes/bearerAuth
+  schemas:
+    Metric:
+      type: object
+      additionalProperties: false
+      required:
+      - modelId
+      - ratingAverage
+      - ratingCount
+      properties:
+        modelId: &id001
+          type: string
+          format: uuid
+        ratingAverage:
+          type:
+          - number
+          - 'null'
+          minimum: 1
+          maximum: 5
+        ratingCount:
+          type: integer
+          minimum: 0
+      allOf:
+      - if:
+          properties:
+            ratingCount:
+              const: 0
+        then:
+          properties:
+            ratingAverage:
+              type: 'null'
+        else:
+          properties:
+            ratingAverage:
+              type: number
+    BatchInput:
+      type: object
+      additionalProperties: false
+      required:
+      - modelIds
+      properties:
+        modelIds:
+          type: array
+          minItems: 1
+          maxItems: 100
+          uniqueItems: true
+          items: *id001
+          description: Unicidad semántica por UUID además de uniqueItems textual.
+    MetricsBatch:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/Metric'
+          description: Cobertura exacta de UUID solicitados, sin extras/duplicados/omisiones,
+            no depende del orden. Verificar semánticamente fuera de JSON Schema.

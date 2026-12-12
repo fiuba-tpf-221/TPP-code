@@ -1,0 +1,503 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "I13 Rating audit extension candidate",
+  "description": "EDH-139: extensión del envelope y de la proyección de lectura I12, schemaVersion 1, producer rating. Igualdad actor/id/modelId, timestamps del cambio y valores distintos en UPDATE son invariantes semánticas. Mantener variantes previas; registro global I10 coexistencia pendiente G05. No modificar schemas previos.",
+  "oneOf": [
+    {
+      "allOf": [
+        {
+          "$ref": "../../I12/anexos/A04-favorite-audit.schema.json"
+        },
+        {
+          "not": {
+            "properties": {
+              "eventType": {
+                "enum": [
+                  "RATING_CREATED",
+                  "RATING_UPDATED"
+                ]
+              }
+            },
+            "required": [
+              "eventType"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "$ref": "#/$defs/RatingEnvelope"
+    }
+  ],
+  "$defs": {
+    "Snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "userId",
+        "modelId",
+        "ratingValue"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "modelId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "ratingValue": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        }
+      }
+    },
+    "RatingEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "eventType",
+        "schemaVersion",
+        "occurredAt",
+        "operationId",
+        "traceId",
+        "producer",
+        "payload"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "eventType": {
+          "enum": [
+            "RATING_CREATED",
+            "RATING_UPDATED"
+          ]
+        },
+        "schemaVersion": {
+          "const": 1
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operationId": {
+          "type": "null"
+        },
+        "traceId": {
+          "type": "string",
+          "pattern": "^(?!0{32}$)[0-9a-f]{32}$"
+        },
+        "producer": {
+          "const": "rating"
+        },
+        "payload": {
+          "$ref": "#/$defs/RatingPayload"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "eventType": {
+                "const": "RATING_CREATED"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "payload": {
+                "properties": {
+                  "action": {
+                    "const": "RATING_CREATED"
+                  },
+                  "before": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "eventType": {
+                "const": "RATING_UPDATED"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "payload": {
+                "properties": {
+                  "action": {
+                    "const": "RATING_UPDATED"
+                  },
+                  "before": {
+                    "$ref": "#/$defs/Snapshot"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "RatingAuditRead": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "eventType",
+        "schemaVersion",
+        "occurredAt",
+        "operationId",
+        "traceId",
+        "source",
+        "recordedAt",
+        "actor",
+        "affectedUser",
+        "entity",
+        "action",
+        "result",
+        "reason",
+        "before",
+        "after",
+        "references",
+        "detailAvailable"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "eventType": {
+          "enum": [
+            "RATING_CREATED",
+            "RATING_UPDATED"
+          ]
+        },
+        "schemaVersion": {
+          "const": 1
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operationId": {
+          "type": "null"
+        },
+        "traceId": {
+          "type": "string",
+          "pattern": "^(?!0{32}$)[0-9a-f]{32}$"
+        },
+        "source": {
+          "const": "PLATFORM"
+        },
+        "recordedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "actor": {
+          "$ref": "#/$defs/RatingPayload/properties/actor"
+        },
+        "affectedUser": {
+          "$ref": "#/$defs/RatingPayload/properties/affectedUser"
+        },
+        "entity": {
+          "$ref": "#/$defs/RatingPayload/properties/entity"
+        },
+        "action": {
+          "$ref": "#/$defs/RatingPayload/properties/action"
+        },
+        "result": {
+          "$ref": "#/$defs/RatingPayload/properties/result"
+        },
+        "reason": {
+          "$ref": "#/$defs/RatingPayload/properties/reason"
+        },
+        "before": {
+          "$ref": "#/$defs/RatingPayload/properties/before"
+        },
+        "after": {
+          "$ref": "#/$defs/RatingPayload/properties/after"
+        },
+        "references": {
+          "$ref": "#/$defs/RatingPayload/properties/references"
+        },
+        "detailAvailable": {
+          "const": true
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "eventType": {
+                "const": "RATING_CREATED"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "action": {
+                "const": "RATING_CREATED"
+              },
+              "before": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "eventType": {
+                "const": "RATING_UPDATED"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "action": {
+                "const": "RATING_UPDATED"
+              },
+              "before": {
+                "$ref": "#/$defs/Snapshot"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "RatingPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actor",
+        "affectedUser",
+        "entity",
+        "action",
+        "result",
+        "reason",
+        "before",
+        "after",
+        "references"
+      ],
+      "properties": {
+        "actor": {
+          "allOf": [
+            {
+              "$ref": "../../I09/09-model-events.schema.json#/$defs/Actor"
+            },
+            {
+              "properties": {
+                "type": {
+                  "const": "USER"
+                }
+              }
+            }
+          ]
+        },
+        "affectedUser": {
+          "type": "null"
+        },
+        "entity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "id",
+            "display",
+            "displayOrigin"
+          ],
+          "properties": {
+            "type": {
+              "const": "MODEL_RATING"
+            },
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "display": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1
+            },
+            "displayOrigin": {
+              "enum": [
+                "HISTORICAL",
+                "UNAVAILABLE"
+              ]
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "displayOrigin": {
+                    "const": "UNAVAILABLE"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "display": {
+                    "type": "null"
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "display": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "action": {
+          "enum": [
+            "RATING_CREATED",
+            "RATING_UPDATED"
+          ]
+        },
+        "result": {
+          "const": "SUCCESS"
+        },
+        "reason": {
+          "type": "null"
+        },
+        "before": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/Snapshot"
+            }
+          ]
+        },
+        "after": {
+          "$ref": "#/$defs/Snapshot"
+        },
+        "references": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "models"
+          ],
+          "properties": {
+            "models": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "display",
+                  "displayOrigin"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "display": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1
+                  },
+                  "displayOrigin": {
+                    "enum": [
+                      "HISTORICAL",
+                      "UNAVAILABLE"
+                    ]
+                  }
+                },
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "displayOrigin": {
+                          "const": "UNAVAILABLE"
+                        }
+                      }
+                    },
+                    "then": {
+                      "properties": {
+                        "display": {
+                          "type": "null"
+                        }
+                      }
+                    },
+                    "else": {
+                      "properties": {
+                        "display": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "AuditReadRegistryI13": {
+      "description": "Extiende el registro de lectura I12. Excluye sólo eventos PLATFORM de Rating de la rama previa; no excluye por nombre eventos nativos Keycloak. Coexistencia I10 y consumidores reales es G05.",
+      "oneOf": [
+        {
+          "allOf": [
+            {
+              "$ref": "../../I12/anexos/A04-favorite-audit.schema.json#/$defs/AuditReadRegistryI12"
+            },
+            {
+              "not": {
+                "properties": {
+                  "source": {
+                    "const": "PLATFORM"
+                  },
+                  "eventType": {
+                    "enum": [
+                      "RATING_CREATED",
+                      "RATING_UPDATED"
+                    ]
+                  }
+                },
+                "required": [
+                  "source",
+                  "eventType"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "$ref": "#/$defs/RatingAuditRead"
+        }
+      ]
+    }
+  }
+}
