@@ -649,3 +649,70 @@ A09 contiene 209 registros de trazabilidad: 30 CA funcionales, 48 CA técnicos, 
 I13-G01 seguridad/identidad; G02 migración histórica; G03 DDL/ACL/índices/recuperación; G04 elegibilidad/contratos/concurrencia/TOCTOU; G05 auditoría/Outbox; G06 batch/ranking/S2S; G07 frontend/sesión/incertidumbre; G08 aceptación/regresión/rendimiento. 0/8 certificados, todos OPEN. CAT-03 resuelto normativamente; I11-G05 OPEN hasta integración real. RAT-P01 y P02 requieren contratos proveedores, I15 adapta intento; P03 batch remoto denegado hasta certificación; P04 variante audit explícita pendiente coexistencia/consumidor; P05 errores conciliados; P06 inventario histórico/ACL/Outbox; P07 pruebas reales pendientes. Mantener todas las salvedades I01–I12, especialmente I10 CT-04/Contract provisional, SDK, artifact_ref, MinIO/runtime/manifest, EDH-112 CONFIRMED y audiencia, I09 equivalencia EDH-36/11/154 y persistencia, I07 migraciones/ACL/restore, I06 auditoría, I02/I05 seguridad/transportes, I11–I12 gates y métricas/identidad. No subsanar por inferencia ni reabrir incrementos cerrados.
 
 **I13 cerrado documentalmente con salvedades.** R1–R4 y R5-P1–P5 completos; P6 registra este cierre sujeto a verificación remota del commit de CONTROL.md. Balance: 60 decisiones, 11 precisiones, 18 archivos normativos, ocho descripciones, un título, diez anexos, ocho Relates nuevos, cero Blocks nuevos, 209 registros pendientes, 0/8 gates certificados. P6 exclusivamente CONTROL.md, sin escritura Jira, cambio productivo, merge ni despliegue. Próximo incremento I14: recuperar alcance exacto, fuentes y propietarios según planificación vigente antes de decisiones; mantener R1–R5 abreviado, autorizaciones expresas por fase de escritura, rama exclusiva y preservación histórica hasta I17.
+
+
+## I14 — Integración transversal del catálogo — CIERRE DOCUMENTAL
+
+**Fecha de cierre documental:** 2026-12-12. **Alcance:** US-16 / EDH-61; EDH-110 integración transversal; complementos aditivos EDH-105 y EDH-111. **Estado:** CERRADO DOCUMENTALMENTE CON SALVEDADES; NO CERTIFICADO OPERATIVAMENTE. I01–I13 permanecen íntegros.
+
+### Línea base, fuentes y aprobaciones
+
+Base cierre I13 4c329aa988a5e695c9f85d4d800d2bce34f42bef. R1 recuperó fuentes y concilió alcance con salvedades; no existió paquete histórico F5-P09-C4 (la conversación original terminó después de C3), por lo que I14 es especificación transversal original, reutilizando fuentes I11–I13 previamente certificadas, sin atribuir certificación a un C4 inexistente ni repetir su certificación histórica. R2 aprobación integral D01–D40, G01–G08, cinco anexos, descripción/título EDH-110, complementos EDH-105/111 y único Relates EDH-110↔EDH-158. R3 consolidación, materialización local de matrices desde commit fijo y contraste de seis campos principales de 510 filas por huellas comparativas independientes; siete documentos narrativos y 36 escenarios nuevos preservados. R4 aprobación expresa PR01–PR05 y ocho archivos congelados, 546 registros, alcance Jira y gates abiertos. ZIP R4 81355 bytes, SHA-256 85617d1ba311decade62b5fe22e1319a2429c00ec88d378691a7bac81550b4ff. R5 autorizaciones expresas por fase de escritura. Leyendas de propuesta R4 en bytes congelados no invalidan aprobación; no modificarlas silenciosamente.
+
+### Decisiones normativas y precisiones
+
+D01–D05: EDH-110 coordinación transversal en componentes existentes; reutilizar nueve operaciones públicas I11–I13; no nuevo BFF, microservicio, contenedor, base, orquestador, ruta, DTO, tabla, evento o permiso. Mutaciones bajo propietarios I12/I13, interfaz local autorizada preferida; HTTP interproceso condicionado a contrato y perfil técnico certificado por ambas partes.
+
+D06–D10: estado por issuer exacto, sub opaco y generación de sesión; refresh misma sesión no cambia generación, logout/cambio de actor/nueva sesión/invalidez limpia estado personalizado, selección, consultas y pendientes, rechaza tardías; predictions.use dinámico sólo condiciona navegación a inferencia. Transporte EDH-158, sin cookie/token persistente alternativo, Session API, X-Internal-Context ni JWT humano reenviado.
+
+D11–D15: conservar DTO I11, proyectar FavoriteState a campos existentes, distinguir confirmado, ausencia confirmada, indisponible y desactualizado; datos propios no inferidos de agregados. Dependencia indispensable falla cerrada; sólo informativa degrada explícitamente. Validar estructura, IDs, cobertura, rangos e invariantes antes de incorporar datos.
+
+D16–D23: invalidación lógica compartida por actor/sesión/operación/parámetros/secuencia; comprobar generación de invalidación antes de aplicar respuesta/datos/errores, descartar lecturas anteriores a mutación confirmada. Exclusión por tipo/modelo/sesión entre componentes, favorito y rating concurrentes sin reemplazar DTO completo, coalescencia sin perder invalidación. Éxito confirmado separado de recarga; no revertir ni repetir escritura automáticamente; incertidumbre reconciliada por propietario, lectura no atribuye autoría.
+
+D24–D28: ranking/total/página exclusivamente servidor; conservar filtros/orden/página válida, una corrección de página automática máxima; retiro detectado invalida selección sin sustitución; revalidación acotada I11, una recomputación y supresión final, sin snapshot distribuido.
+
+D29–D32: EDH-105 consume contratos propietarios, sin persistencia agregada/caché/API unificada ni tablas ajenas. Lotes máximo 100 UUID únicos, máximo inicial tres concurrentes por proveedor, timeout inicial configurable 2 s por llamada, sin retry automático, cancelación cuando viable, sin transacciones SQL durante HTTP. Cobertura exacta, extras/omisiones/cualquier duplicado o valor inválido rechazan lote; cero confirmado distinto de falla. Ranking indispensable incompleto 503 CATALOG_METRICS_UNAVAILABLE, informativo null+enum conforme I11. Favoritos set-based local; rating AVG sin redondeo para ranking, null último, count DESC, nombre CI/UUID; una decimal sólo UI. Activación por gate real, no mock runtime.
+
+D33–D37: Usar modelo sólo con predictions.use vigente y versión publicada elegible seleccionada; sin recomendada, detalle y elección explícita. Navegar sólo modelId/versionId; EDH-112/I15 dueño de preparación/autorización/reserva/aceptación durable/recuperación, catálogo no ejecuta ni crea/revoca CONFIRMED. Sin duplicar eventos funcionales propietarios; trazabilidad W3C y latencias/errores sanitizados, sin datos privados ni sujetos en etiquetas de alta cardinalidad.
+
+D38–D40: EDH-111 matriz individual con responsables/gates de origen, históricos vs nuevos; EDH-110 integral, EDH-105/111 aditivos, cinco anexos con propietario único, único Relates faltante, preservar Blocks y adjuntos, gates abiertos.
+
+PR01–PR05: comprobar vigencia e invalidación antes de aplicar respuesta; invalidar listados cuyo universo/orden pueda cambiar aun si modelo fuera de página; UNCHANGED de rating refresca mine/eligibility/agregados/listados afectados sin evento ni cambio artificial de timestamp; distinguir selección inicial recomendada válida de elección explícita cuando ausente y retiro sin sustitución; distinguir cuatro GET catálogo de GET propietarios rating y lotes informativos después de determinar página. Detalles normativos en A01–A05 y descripciones congeladas; no reinterpretar contratos propietarios.
+
+### P1–P2 — Publicación y verificación GitHub
+
+Commit normativo de7927f9dfa8e9c09b02ca433d6b57b79205fb1f, padre único 4c329aa988a5e695c9f85d4d800d2bce34f42bef, rama redisenio-keycloak. Script local P1 autorizado: origin SSH, árbol limpio, destino ausente, fast-forward únicamente, paquete 8/8 CRC/tamaño/SHA-256/Git blob SHA-1, 546 registros; push confirmado. P2 independiente: HEAD coincide, ahead=1 behind=0, ocho altas exclusivamente docs/keycloak-redesign/I14/, 845 inserciones, cero eliminaciones, CONTROL.md intacto blob ef94427296c243bc0f093b16160046f5b3c8b010. Bytes remotos recuperados Base64, SHA-256 recalculado, tamaño y Git blob SHA-1 conformes 8/8 contra manifiesto R4. Cinco anexos y tres descripciones. [Documentación normativa fija](https://github.com/fiuba-tpf-221/TPP-code/tree/de7927f9dfa8e9c09b02ca433d6b57b79205fb1f/docs/keycloak-redesign/I14).
+
+### P3 — Jira
+
+EDH-110 descripción integral y título «Implementación EDH-61 (7/8) – Integración transversal del catálogo»; EDH-105 complemento adaptadores batch y EDH-111 complemento aceptación/regresión, ambos aditivos, descripciones anteriores preservadas tras normalización. Tres descripciones releídas, equivalencia textual 3/3 tras normalizar espacios, saltos e indentación Markdown; no igualdad byte a byte ADF ni certificación de render visual. Referencias relativas convertidas a absolutos al commit normativo fijo. Títulos restantes, estados Backlog, prioridad, responsables, etiquetas, jerarquía, tipos, adjunto histórico y 19 relaciones directas previas preservados. Sin cambios de otras descripciones.
+
+### P4 — Relaciones
+
+Único par EDH-110↔EDH-158 ausente en ambos extremos antes de escritura, creado tipo Relates ID 10791, releído una vez en ambos extremos. EDH-110 9→10 (6 Relates, cuatro Blocks históricos 10598–10601); EDH-158 15→16, todas las relaciones previas de ambos preservadas, cero nuevos Blocks, cero duplicados, cero eliminaciones. EDH-105 y EDH-111 conservan cinco relaciones cada una; no auditoría global del grafo.
+
+### P5 — Adjuntos
+
+Carga manual del responsable; verificación Jira 2026-12-12 por nombre, tamaño, ID, unicidad y propietario:
+
+| Tarjeta | Anexo | ID Jira | Bytes |
+|---|---|---:|---:|
+| EDH-110 | A01-contratos-integracion.md | 10600 | 9952 |
+| EDH-110 | A02-frontend-coordinacion-estado.md | 10601 | 8953 |
+| EDH-110 | A03-flujos-integracion.md | 10602 | 5015 |
+| EDH-110 | A05-dependencias-gates.md | 10599 | 6171 |
+| EDH-111 | A04-aceptacion-regresion.csv | 10603 | 386997 |
+
+5/5 nuevos en 2/2 propietarias; EDH-105 sin nuevos adjuntos. EDH-111 histórico A06-aceptacion.csv ID 10581, 100240 bytes preservado. Seis adjuntos totales en las dos receptoras, cero faltantes/duplicados/inesperados. Estados Backlog y relaciones de las tres tarjetas verificados. Igualdad binaria de adjuntos Jira no certificada; conector entrega metadatos/enlaces temporales, no bytes directamente. Paquetes extraídos de R4 y GitHub verificados binariamente. No eliminar históricos hasta I17; no adjuntar ZIP, scripts, descripciones ni manifiestos.
+
+### Gates, aceptación y salvedades
+
+A04 546 registros PENDIENTE_EJECUCION: I11 169, I12 132, I13 209 (510 históricos), I14 36 nuevos; cuatro escenarios nuevos precisados R4, 510 filas heredadas preservadas respecto de R3. Fuentes de matriz en base I14: I11/A06 blob c0420bef2714f7749c4c6220a3546d911447be3d; I12/A06 bdb66fa5736010d795382ea063239d47668eed92; I13/A09 869f50a185ec503199824f9a73b9f89d4c7434cc. Comparación R3 de ID, criterio histórico, esperado, responsable, gate y estado de origen; 14 criterios históricos vacíos I11 son controles propios con esperado conservado. No 546 pruebas independientes ni ejecutadas. Validación documental de CSV, referencias internas, manifiesto y ownership; no repetir certificación binaria de referencias externas en R4, no validación formal especializada OpenAPI 3.1 anterior ni refs transitivas completas, no render Mermaid certificado, no pruebas operativas, SQL/migraciones, ACL/restore, Keycloak/JWKS, S2S, RabbitMQ, CI, E2E, carga, rendimiento o aceptación funcional. p95 <1s simple y <4s ranking objetivos experimentales, no SLA.
+
+I14-G01 seguridad/sesión; G02 contratos; G03 coordinación frontend; G04 catálogo/ranking/filtros/retiro; G05 batch/precisión/degradación/S2S; G06 navegación/revalidación/CONFIRMED; G07 auditoría; G08 regresión/CI/rendimiento. 0/8 certificados, todos OPEN. I11-G04/G05/G06 y demás gates I11–I13 sin cambios; CAT-02/CAT-03 resueltos normativamente, no operativamente. HTTP rating denegado hasta I13-G06 y perfil efectivo certificado. Conservar todas las salvedades I01–I13, incluyendo I10 CT-04/Contract provisional, SDK, artifact_ref, MinIO/runtime/manifest, EDH-112 CONFIRMED y audiencia, I09 equivalencia EDH-36/11/154 y persistencia, I07 migraciones/ACL/restore, I06 auditoría, I02/I05 seguridad/transportes. No subsanar por inferencia.
+
+### Traspasos y cierre
+
+I15 EDH-62/112: adaptar BFF/cookie/contexto histórico a Keycloak/EDH-158, revalidación backend, identidad exacta issuer/sub, contratos/manifiesto I10/EDH-94/96, conservar reserva/materialización/recuperación/fencing/idempotencia y precedencia durable CONFIRMED frente a retiro. Conciliar ruta histórica /internal/v1/inferences/rating-eligibility, hasEligibleAttempt narrativo frente a eligible opcional y UUID histórico; booleano obligatorio, intento formal EXITOSA/FALLIDA/RECHAZADA de cualquier versión histórica, no CONFIRMED/PENDIENTE/EN_EJECUCION. No elegir ruta/campo nuevo en I14. I16 EDH-66/144/148/149/150: adaptar BFF histórico, contrato proveedor /internal/v1/metrics/public/batch, cobertura exacta, READY/asOf/reconciliación/lag, versiones actualmente PUBLICADAS y sólo EXITOSAS, cero confirmado, seguridad técnica, sin proyección propia catálogo; CAT-04/I11-G06 pendiente. I17 conciliación global, salvedades y limpieza histórica sólo autorizada expresamente.
+
+**I14 cerrado documentalmente con salvedades.** R1–R4 y R5-P1–P5 completos; P6 registra cierre sujeto a verificación remota del commit de CONTROL.md. Balance: 40 decisiones, cinco precisiones, ocho archivos normativos, tres descripciones (una integral y dos complementos), un título, cinco anexos en dos tarjetas, un Relates nuevo, cero Blocks nuevos, 546 registros pendientes, 0/8 gates certificados. P6 exclusivamente CONTROL.md, sin escritura Jira, cambio productivo, merge ni despliegue. Próximo incremento I15 — Inferencias, EDH-62/112; confirmar alcance y numeración US exactos en R1, recuperar fuentes y contratos propietarios, mantener R1–R5 abreviado, autorizaciones expresas por escritura, rama exclusiva y preservación histórica hasta I17.
