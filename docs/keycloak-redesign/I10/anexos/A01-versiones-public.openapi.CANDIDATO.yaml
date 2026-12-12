@@ -1,0 +1,2200 @@
+openapi: 3.1.0
+info:
+  title: I10 R09-C A01 — Versiones de modelos (candidato de API pública)
+  version: 0.9.0-candidato
+  description: Derivado de las 13 operaciones del contrato EDH-59 histórico. CANDIDATO NO PUBLICADO. API de backend modular FastAPI detrás de Nginx; NO existe 
+    BFF, Session API ni contrato HTTP interno adicional. Seguridad Keycloak Bearer tpp_security según I02, permiso models.manage + owner. La corrección 
+    candidata de traceId conforme I02 se incorpora en P0. La validación exhaustiva de schemas externos, consumidores y DTO continúa pendiente. NO desplegar sin 
+    prueba y autorización. P0-D agrega HTTP 422 candidato sólo a PUT /metrics, pendiente de aprobación contractual de códigos y consumidores. P0-I conserva Contract como componente provisional no referenciado por operaciones; su retiro depende del inventario externo de SDK/consumidores. La transición artifact a executionManifest pertenece a EDH-112 y no agrega ruta publica en A01.
+servers:
+- url: /
+  description: Los paths incluyen /api/v1 explícitamente; no duplicar el prefijo.
+paths:
+  /api/v1/models/{modelId}/versions:
+    get:
+      operationId: get__models_modelId_versions
+      summary: Listar versiones
+      parameters:
+      - name: modelId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum:
+          - BORRADOR
+          - PUBLICADA
+          - RETIRADA
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - name: pageSize
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      - name: sortBy
+        in: query
+        schema:
+          type: string
+          enum:
+          - semver
+          default: semver
+        description: 'I10-R07-C-D04: solo semver, comparación numérica major/minor/patch; desempate por id ASC. Sin agrupación de estado.'
+      - name: sortDirection
+        in: query
+        schema:
+          type: string
+          enum:
+          - ASC
+          - DESC
+          default: DESC
+        description: 'I10-R07-C-D04: DESC predeterminado; UUID id ASC como desempate para ambas direcciones.'
+      responses:
+        '200':
+          description: Éxito
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VersionPage'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          description: Solicitud inválida o precondición de validación incumplida; preservar código funcional y violations cuando corresponda.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '401':
+          description: Unauthorized
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+              example: Bearer
+              description: Bearer; error="invalid_token" cuando corresponda.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTHENTICATION_REQUIRED:
+                  value:
+                    code: AUTHENTICATION_REQUIRED
+                    message: Se requiere autenticación.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                INVALID_ACCESS_TOKEN:
+                  value:
+                    code: INVALID_ACCESS_TOKEN
+                    message: El token no es válido o expiró.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '403':
+          description: Forbidden
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INSUFFICIENT_PERMISSIONS:
+                  value:
+                    code: INSUFFICIENT_PERMISSIONS
+                    message: No tenés permiso para realizar esta operación.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                ACCESS_DENIED:
+                  value:
+                    code: ACCESS_DENIED
+                    message: No tenés acceso al recurso.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '404':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '409':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '500':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '503':
+          description: Error normalizado AUTH_SERVICE_UNAVAILABLE si no puede verificarse el token por indisponibilidad de claves; SERVICE_UNAVAILABLE para 
+            dependencia funcional.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+      security:
+      - bearerAuth: []
+      x-owner: Model Catalog API / EDH-59
+      x-domain-rules: Revalidar permiso, ownership y estado en Model Catalog API; locks EDH-71; errores EDH-38. No efectuar HTTP/S3 bajo locks.
+      x-required-permissions:
+      - models.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: 'Modelo propio: comparar el subject de Principal validado del issuer controlado con owner_id; 404 para recursos ajenos; revalidar
+        propiedad y estado bajo locks cuando corresponda. No aceptar identidad de campos del cliente.'
+      description: 'Flujo I10: JWT Keycloak válido (I02), models.manage y propiedad, sin BFF/Session API. '
+    post:
+      operationId: post__models_modelId_versions
+      summary: Crear borrador
+      parameters:
+      - name: modelId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        description: 'Obligatoria; UUID v4 estable por intención; mismo actor+operación+scope+clave y mismo request_hash devuelve respuesta original durante 24 h
+          configurables. Distinto fingerprint: 409; reautorizar antes de replay.'
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+      responses:
+        '201':
+          description: Éxito
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Version'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          description: Solicitud inválida o precondición de validación incumplida; preservar código funcional y violations cuando corresponda.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '401':
+          description: Unauthorized
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+              example: Bearer
+              description: Bearer; error="invalid_token" cuando corresponda.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTHENTICATION_REQUIRED:
+                  value:
+                    code: AUTHENTICATION_REQUIRED
+                    message: Se requiere autenticación.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                INVALID_ACCESS_TOKEN:
+                  value:
+                    code: INVALID_ACCESS_TOKEN
+                    message: El token no es válido o expiró.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '403':
+          description: Forbidden
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INSUFFICIENT_PERMISSIONS:
+                  value:
+                    code: INSUFFICIENT_PERMISSIONS
+                    message: No tenés permiso para realizar esta operación.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                ACCESS_DENIED:
+                  value:
+                    code: ACCESS_DENIED
+                    message: No tenés acceso al recurso.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '404':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '409':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '500':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '503':
+          description: Error normalizado AUTH_SERVICE_UNAVAILABLE si no puede verificarse el token por indisponibilidad de claves; SERVICE_UNAVAILABLE para 
+            dependencia funcional.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateVersion'
+      security:
+      - bearerAuth: []
+      x-owner: Model Catalog API / EDH-59
+      x-domain-rules: Revalidar permiso, ownership y estado en Model Catalog API; locks EDH-71; errores EDH-38. No efectuar HTTP/S3 bajo locks.
+      description: "Flujo I10: JWT Keycloak válido (I02), models.manage y propiedad, sin BFF/Session API. \nD2: 409 IDEMPOTENCY_KEY_REUSED si la misma clave designa
+        otro payload; 409 OPERATION_IN_PROGRESS si se decide no esperar una ejecución concurrente. Commit de resultado y outbox es atómico. Validación final de permisos/estado
+        en backend, efectos durables y Outbox según I10. No retry ciego por el cliente."
+      x-required-permissions:
+      - models.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: 'Modelo propio: comparar el subject de Principal validado del issuer controlado con owner_id; 404 para recursos ajenos; revalidar
+        propiedad y estado bajo locks cuando corresponda. No aceptar identidad de campos del cliente.'
+  /api/v1/models/{modelId}/versions/{versionId}:
+    get:
+      operationId: get__models_modelId_versions_versionId
+      summary: Detalle de versión
+      parameters:
+      - name: modelId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: versionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Éxito
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Version'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          description: Solicitud inválida o precondición de validación incumplida; preservar código funcional y violations cuando corresponda.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '401':
+          description: Unauthorized
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+              example: Bearer
+              description: Bearer; error="invalid_token" cuando corresponda.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTHENTICATION_REQUIRED:
+                  value:
+                    code: AUTHENTICATION_REQUIRED
+                    message: Se requiere autenticación.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                INVALID_ACCESS_TOKEN:
+                  value:
+                    code: INVALID_ACCESS_TOKEN
+                    message: El token no es válido o expiró.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '403':
+          description: Forbidden
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INSUFFICIENT_PERMISSIONS:
+                  value:
+                    code: INSUFFICIENT_PERMISSIONS
+                    message: No tenés permiso para realizar esta operación.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                ACCESS_DENIED:
+                  value:
+                    code: ACCESS_DENIED
+                    message: No tenés acceso al recurso.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '404':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '409':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '500':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '503':
+          description: Error normalizado AUTH_SERVICE_UNAVAILABLE si no puede verificarse el token por indisponibilidad de claves; SERVICE_UNAVAILABLE para 
+            dependencia funcional.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+      security:
+      - bearerAuth: []
+      x-owner: Model Catalog API / EDH-59
+      x-domain-rules: Revalidar permiso, ownership y estado en Model Catalog API; locks EDH-71; errores EDH-38. No efectuar HTTP/S3 bajo locks.
+      x-required-permissions:
+      - models.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: 'Modelo propio: comparar el subject de Principal validado del issuer controlado con owner_id; 404 para recursos ajenos; revalidar
+        propiedad y estado bajo locks cuando corresponda. No aceptar identidad de campos del cliente.'
+      description: 'Flujo I10: JWT Keycloak válido (I02), models.manage y propiedad, sin BFF/Session API. '
+    patch:
+      operationId: patch__models_modelId_versions_versionId
+      summary: Editar borrador
+      parameters:
+      - name: modelId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: versionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Éxito
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Version'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          description: Solicitud inválida o precondición de validación incumplida; preservar código funcional y violations cuando corresponda.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '401':
+          description: Unauthorized
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+              example: Bearer
+              description: Bearer; error="invalid_token" cuando corresponda.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTHENTICATION_REQUIRED:
+                  value:
+                    code: AUTHENTICATION_REQUIRED
+                    message: Se requiere autenticación.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                INVALID_ACCESS_TOKEN:
+                  value:
+                    code: INVALID_ACCESS_TOKEN
+                    message: El token no es válido o expiró.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '403':
+          description: Forbidden
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INSUFFICIENT_PERMISSIONS:
+                  value:
+                    code: INSUFFICIENT_PERMISSIONS
+                    message: No tenés permiso para realizar esta operación.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                ACCESS_DENIED:
+                  value:
+                    code: ACCESS_DENIED
+                    message: No tenés acceso al recurso.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '404':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '409':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '500':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '503':
+          description: Error normalizado AUTH_SERVICE_UNAVAILABLE si no puede verificarse el token por indisponibilidad de claves; SERVICE_UNAVAILABLE para 
+            dependencia funcional.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionPatch'
+      security:
+      - bearerAuth: []
+      x-owner: Model Catalog API / EDH-59
+      x-domain-rules: Revalidar permiso, ownership y estado en Model Catalog API; locks EDH-71; errores EDH-38. No efectuar HTTP/S3 bajo locks.
+      x-required-permissions:
+      - models.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: 'Modelo propio: comparar el subject de Principal validado del issuer controlado con owner_id; 404 para recursos ajenos; revalidar
+        propiedad y estado bajo locks cuando corresponda. No aceptar identidad de campos del cliente.'
+      description: 'Flujo I10: JWT Keycloak válido (I02), models.manage y propiedad, sin BFF/Session API.  Validación final de permisos/estado en backend, efectos
+        durables y Outbox según I10. No retry ciego por el cliente.'
+    delete:
+      operationId: delete__models_modelId_versions_versionId
+      summary: Eliminar borrador
+      parameters:
+      - name: modelId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: versionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Sin contenido
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          description: Solicitud inválida o precondición de validación incumplida; preservar código funcional y violations cuando corresponda.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '401':
+          description: Unauthorized
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+              example: Bearer
+              description: Bearer; error="invalid_token" cuando corresponda.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTHENTICATION_REQUIRED:
+                  value:
+                    code: AUTHENTICATION_REQUIRED
+                    message: Se requiere autenticación.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                INVALID_ACCESS_TOKEN:
+                  value:
+                    code: INVALID_ACCESS_TOKEN
+                    message: El token no es válido o expiró.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '403':
+          description: Forbidden
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INSUFFICIENT_PERMISSIONS:
+                  value:
+                    code: INSUFFICIENT_PERMISSIONS
+                    message: No tenés permiso para realizar esta operación.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                ACCESS_DENIED:
+                  value:
+                    code: ACCESS_DENIED
+                    message: No tenés acceso al recurso.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '404':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '409':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '500':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '503':
+          description: Error normalizado AUTH_SERVICE_UNAVAILABLE si no puede verificarse el token por indisponibilidad de claves; SERVICE_UNAVAILABLE para 
+            dependencia funcional.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+      security:
+      - bearerAuth: []
+      x-owner: Model Catalog API / EDH-59
+      x-domain-rules: Revalidar permiso, ownership y estado en Model Catalog API; locks EDH-71; errores EDH-38. No efectuar HTTP/S3 bajo locks.
+      x-required-permissions:
+      - models.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: 'Modelo propio: comparar el subject de Principal validado del issuer controlado con owner_id; 404 para recursos ajenos; revalidar
+        propiedad y estado bajo locks cuando corresponda. No aceptar identidad de campos del cliente.'
+      description: 'Flujo I10: JWT Keycloak válido (I02), models.manage y propiedad, sin BFF/Session API.  Validación final de permisos/estado en backend, efectos
+        durables y Outbox según I10. No retry ciego por el cliente.'
+  /api/v1/models/{modelId}/versions/{versionId}/publish:
+    post:
+      operationId: post__models_modelId_versions_versionId_publish
+      summary: Publicar versión
+      parameters:
+      - name: modelId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: versionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: false
+        description: 'Opcional, recomendada; UUID v4 estable por intención; mismo actor+operación+scope+clave y mismo request_hash devuelve respuesta original durante
+          24 h configurables. Distinto fingerprint: 409; reautorizar antes de replay.'
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+      responses:
+        '200':
+          description: Éxito
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Version'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          description: Solicitud inválida o precondición de validación incumplida; preservar código funcional y violations cuando corresponda.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '401':
+          description: Unauthorized
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+              example: Bearer
+              description: Bearer; error="invalid_token" cuando corresponda.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTHENTICATION_REQUIRED:
+                  value:
+                    code: AUTHENTICATION_REQUIRED
+                    message: Se requiere autenticación.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                INVALID_ACCESS_TOKEN:
+                  value:
+                    code: INVALID_ACCESS_TOKEN
+                    message: El token no es válido o expiró.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '403':
+          description: Forbidden
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INSUFFICIENT_PERMISSIONS:
+                  value:
+                    code: INSUFFICIENT_PERMISSIONS
+                    message: No tenés permiso para realizar esta operación.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                ACCESS_DENIED:
+                  value:
+                    code: ACCESS_DENIED
+                    message: No tenés acceso al recurso.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '404':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '409':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '500':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '503':
+          description: Error normalizado AUTH_SERVICE_UNAVAILABLE si no puede verificarse el token por indisponibilidad de claves; SERVICE_UNAVAILABLE para 
+            dependencia funcional.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Confirm'
+      security:
+      - bearerAuth: []
+      x-owner: Model Catalog API / EDH-59
+      x-domain-rules: Revalidar permiso, ownership y estado en Model Catalog API; locks EDH-71; errores EDH-38. No efectuar HTTP/S3 bajo locks.
+      description: 'Flujo I10: JWT Keycloak válido (I02), models.manage y propiedad, sin BFF/Session API. Requiere categoría activa, campos obligatorios, una métrica,
+        contratos INPUT/OUTPUT válidos y artefacto AVAILABLE; recomendación automática solo primera publicación histórica.
+
+        D1: validar INPUT y OUTPUT completos mediante biblioteca EDH-96; integración EDH-100. D3: no interferir con inferencias previamente aceptadas.
+
+        D2: 409 IDEMPOTENCY_KEY_REUSED si la misma clave designa otro payload; 409 OPERATION_IN_PROGRESS si se decide no esperar una ejecución concurrente. Commit
+        de resultado y outbox es atómico. Validación final de permisos/estado en backend, efectos durables y Outbox según I10. No retry ciego por el cliente.'
+      x-required-permissions:
+      - models.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: 'Modelo propio: comparar el subject de Principal validado del issuer controlado con owner_id; 404 para recursos ajenos; revalidar
+        propiedad y estado bajo locks cuando corresponda. No aceptar identidad de campos del cliente.'
+  /api/v1/models/{modelId}/recommended-version:
+    put:
+      operationId: put__models_modelId_recommended-version
+      summary: Cambiar recomendada
+      parameters:
+      - name: modelId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Éxito
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Version'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          description: Solicitud inválida o precondición de validación incumplida; preservar código funcional y violations cuando corresponda.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '401':
+          description: Unauthorized
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+              example: Bearer
+              description: Bearer; error="invalid_token" cuando corresponda.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTHENTICATION_REQUIRED:
+                  value:
+                    code: AUTHENTICATION_REQUIRED
+                    message: Se requiere autenticación.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                INVALID_ACCESS_TOKEN:
+                  value:
+                    code: INVALID_ACCESS_TOKEN
+                    message: El token no es válido o expiró.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '403':
+          description: Forbidden
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INSUFFICIENT_PERMISSIONS:
+                  value:
+                    code: INSUFFICIENT_PERMISSIONS
+                    message: No tenés permiso para realizar esta operación.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                ACCESS_DENIED:
+                  value:
+                    code: ACCESS_DENIED
+                    message: No tenés acceso al recurso.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '404':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '409':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '500':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '503':
+          description: Error normalizado AUTH_SERVICE_UNAVAILABLE si no puede verificarse el token por indisponibilidad de claves; SERVICE_UNAVAILABLE para 
+            dependencia funcional.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Recommendation'
+      security:
+      - bearerAuth: []
+      x-owner: Model Catalog API / EDH-59
+      x-domain-rules: Revalidar permiso, ownership y estado en Model Catalog API; locks EDH-71; errores EDH-38. No efectuar HTTP/S3 bajo locks.
+      description: 'Flujo I10: JWT Keycloak válido (I02), models.manage y propiedad, sin BFF/Session API. Solo destino PUBLICADA del mismo modelo. Seleccionar actual
+        = no-op exitoso sin auditoría. Validación final de permisos/estado en backend, efectos durables y Outbox según I10. No retry ciego por el cliente.'
+      x-required-permissions:
+      - models.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: 'Modelo propio: comparar el subject de Principal validado del issuer controlado con owner_id; 404 para recursos ajenos; revalidar
+        propiedad y estado bajo locks cuando corresponda. No aceptar identidad de campos del cliente.'
+  /api/v1/models/{modelId}/versions/{versionId}/retire:
+    post:
+      operationId: post__models_modelId_versions_versionId_retire
+      summary: Retirar versión
+      parameters:
+      - name: modelId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: versionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: false
+        description: 'Opcional, recomendada; UUID v4 estable por intención; mismo actor+operación+scope+clave y mismo request_hash devuelve respuesta original durante
+          24 h configurables. Distinto fingerprint: 409; reautorizar antes de replay.'
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+      responses:
+        '200':
+          description: Éxito
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Version'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          description: Solicitud inválida o precondición de validación incumplida; preservar código funcional y violations cuando corresponda.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '401':
+          description: Unauthorized
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+              example: Bearer
+              description: Bearer; error="invalid_token" cuando corresponda.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTHENTICATION_REQUIRED:
+                  value:
+                    code: AUTHENTICATION_REQUIRED
+                    message: Se requiere autenticación.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                INVALID_ACCESS_TOKEN:
+                  value:
+                    code: INVALID_ACCESS_TOKEN
+                    message: El token no es válido o expiró.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '403':
+          description: Forbidden
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INSUFFICIENT_PERMISSIONS:
+                  value:
+                    code: INSUFFICIENT_PERMISSIONS
+                    message: No tenés permiso para realizar esta operación.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                ACCESS_DENIED:
+                  value:
+                    code: ACCESS_DENIED
+                    message: No tenés acceso al recurso.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '404':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '409':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '500':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '503':
+          description: Error normalizado AUTH_SERVICE_UNAVAILABLE si no puede verificarse el token por indisponibilidad de claves; SERVICE_UNAVAILABLE para 
+            dependencia funcional.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Retirement'
+      security:
+      - bearerAuth: []
+      x-owner: Model Catalog API / EDH-59
+      x-domain-rules: Revalidar permiso, ownership y estado en Model Catalog API; locks EDH-71; errores EDH-38. No efectuar HTTP/S3 bajo locks.
+      description: 'Flujo I10: JWT Keycloak válido (I02), models.manage y propiedad, sin BFF/Session API. Si versión es recomendada y hay otras PUBLICADAS, retiro
+        propietario requiere replacementVersionId; retiro administrativo EDH-67 puede dejar null.
+
+        D2: 409 IDEMPOTENCY_KEY_REUSED si la misma clave designa otro payload; 409 OPERATION_IN_PROGRESS si se decide no esperar una ejecución concurrente. Commit
+        de resultado y outbox es atómico. Validación final de permisos/estado en backend, efectos durables y Outbox según I10. No retry ciego por el cliente.'
+      x-required-permissions:
+      - models.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: 'Modelo propio: comparar el subject de Principal validado del issuer controlado con owner_id; 404 para recursos ajenos; revalidar
+        propiedad y estado bajo locks cuando corresponda. No aceptar identidad de campos del cliente.'
+  /api/v1/models/{modelId}/versions/{versionId}/clone:
+    post:
+      operationId: post__models_modelId_versions_versionId_clone
+      summary: Clonar versión
+      parameters:
+      - name: modelId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: versionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        description: 'Obligatoria; UUID v4 estable por intención; mismo actor+operación+scope+clave y mismo request_hash devuelve respuesta original durante 24 h
+          configurables. Distinto fingerprint: 409; reautorizar antes de replay.'
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+      responses:
+        '201':
+          description: Éxito
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Version'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          description: Solicitud inválida o precondición de validación incumplida; preservar código funcional y violations cuando corresponda.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '401':
+          description: Unauthorized
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+              example: Bearer
+              description: Bearer; error="invalid_token" cuando corresponda.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTHENTICATION_REQUIRED:
+                  value:
+                    code: AUTHENTICATION_REQUIRED
+                    message: Se requiere autenticación.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                INVALID_ACCESS_TOKEN:
+                  value:
+                    code: INVALID_ACCESS_TOKEN
+                    message: El token no es válido o expiró.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '403':
+          description: Forbidden
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INSUFFICIENT_PERMISSIONS:
+                  value:
+                    code: INSUFFICIENT_PERMISSIONS
+                    message: No tenés permiso para realizar esta operación.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                ACCESS_DENIED:
+                  value:
+                    code: ACCESS_DENIED
+                    message: No tenés acceso al recurso.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '404':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '409':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '500':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '503':
+          description: Error normalizado AUTH_SERVICE_UNAVAILABLE si no puede verificarse el token por indisponibilidad de claves; SERVICE_UNAVAILABLE para 
+            dependencia funcional.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateVersion'
+      security:
+      - bearerAuth: []
+      x-owner: Model Catalog API / EDH-59
+      x-domain-rules: Revalidar permiso, ownership y estado en Model Catalog API; locks EDH-71; errores EDH-38. No efectuar HTTP/S3 bajo locks.
+      description: "Flujo I10: JWT Keycloak válido (I02), models.manage y propiedad, sin BFF/Session API. \nD2: 409 IDEMPOTENCY_KEY_REUSED si la misma clave designa
+        otro payload; 409 OPERATION_IN_PROGRESS si se decide no esperar una ejecución concurrente. Commit de resultado y outbox es atómico. Validación final de permisos/estado
+        en backend, efectos durables y Outbox según I10. No retry ciego por el cliente."
+      x-required-permissions:
+      - models.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: 'Modelo propio: comparar el subject de Principal validado del issuer controlado con owner_id; 404 para recursos ajenos; revalidar
+        propiedad y estado bajo locks cuando corresponda. No aceptar identidad de campos del cliente.'
+  /api/v1/models/{modelId}/versions/{versionId}/metrics:
+    get:
+      operationId: get__models_modelId_versions_versionId_metrics
+      summary: Consultar métricas
+      parameters:
+      - name: modelId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: versionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Éxito
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Metrics'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          description: Solicitud inválida o precondición de validación incumplida; preservar código funcional y violations cuando corresponda.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '401':
+          description: Unauthorized
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+              example: Bearer
+              description: Bearer; error="invalid_token" cuando corresponda.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTHENTICATION_REQUIRED:
+                  value:
+                    code: AUTHENTICATION_REQUIRED
+                    message: Se requiere autenticación.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                INVALID_ACCESS_TOKEN:
+                  value:
+                    code: INVALID_ACCESS_TOKEN
+                    message: El token no es válido o expiró.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '403':
+          description: Forbidden
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INSUFFICIENT_PERMISSIONS:
+                  value:
+                    code: INSUFFICIENT_PERMISSIONS
+                    message: No tenés permiso para realizar esta operación.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                ACCESS_DENIED:
+                  value:
+                    code: ACCESS_DENIED
+                    message: No tenés acceso al recurso.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '404':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '409':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '500':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '503':
+          description: Error normalizado AUTH_SERVICE_UNAVAILABLE si no puede verificarse el token por indisponibilidad de claves; SERVICE_UNAVAILABLE para 
+            dependencia funcional.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+      security:
+      - bearerAuth: []
+      x-owner: Model Catalog API / EDH-59
+      x-domain-rules: Revalidar permiso, ownership y estado en Model Catalog API; locks EDH-71; errores EDH-38. No efectuar HTTP/S3 bajo locks.
+      x-required-permissions:
+      - models.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: 'Modelo propio: comparar el subject de Principal validado del issuer controlado con owner_id; 404 para recursos ajenos; revalidar
+        propiedad y estado bajo locks cuando corresponda. No aceptar identidad de campos del cliente.'
+      description: 'Flujo I10: JWT Keycloak válido (I02), models.manage y propiedad, sin BFF/Session API. '
+    put:
+      operationId: put__models_modelId_versions_versionId_metrics
+      summary: Reemplazar métricas
+      parameters:
+      - name: modelId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: versionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Éxito
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Metrics'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          description: Solicitud mal formada, query/DTO inválidos o fallo de validación estructural de la petición; códigos funcionales exactos pendientes de 
+            conciliación con EDH-86 e I02.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '401':
+          description: Unauthorized
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+              example: Bearer
+              description: Bearer; error="invalid_token" cuando corresponda.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTHENTICATION_REQUIRED:
+                  value:
+                    code: AUTHENTICATION_REQUIRED
+                    message: Se requiere autenticación.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                INVALID_ACCESS_TOKEN:
+                  value:
+                    code: INVALID_ACCESS_TOKEN
+                    message: El token no es válido o expiró.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '403':
+          description: Forbidden
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INSUFFICIENT_PERMISSIONS:
+                  value:
+                    code: INSUFFICIENT_PERMISSIONS
+                    message: No tenés permiso para realizar esta operación.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                ACCESS_DENIED:
+                  value:
+                    code: ACCESS_DENIED
+                    message: No tenés acceso al recurso.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '404':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '409':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '422':
+          description: Definición semánticamente inválida de las métricas declaradas (EDH-86); no se persiste parcialmente ningún valor. La asignación 
+            exhaustiva de violaciones y códigos funcionales 400/422 requiere conciliación del propietario antes del congelamiento FINAL.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '500':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '503':
+          description: Error normalizado AUTH_SERVICE_UNAVAILABLE si no puede verificarse el token por indisponibilidad de claves; SERVICE_UNAVAILABLE para 
+            dependencia funcional.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Metrics'
+      security:
+      - bearerAuth: []
+      x-owner: Model Catalog API / EDH-59
+      x-domain-rules: Revalidar permiso, ownership y estado en Model Catalog API; locks EDH-71; errores EDH-38. No efectuar HTTP/S3 bajo locks.
+      x-required-permissions:
+      - models.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: 'Modelo propio: comparar el subject de Principal validado del issuer controlado con owner_id; 404 para recursos ajenos; revalidar
+        propiedad y estado bajo locks cuando corresponda. No aceptar identidad de campos del cliente.'
+      description: 'Flujo I10: JWT Keycloak válido (I02), models.manage y propiedad, sin BFF/Session API.  Validación final de permisos/estado en backend, efectos
+        durables y Outbox según I10. No retry ciego por el cliente.'
+  /api/v1/models/{modelId}/versions/{versionId}/artifact:
+    get:
+      operationId: get__models_modelId_versions_versionId_artifact
+      summary: Consultar artefacto
+      parameters:
+      - name: modelId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: versionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Éxito
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Artifact'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          description: Solicitud inválida o precondición de validación incumplida; preservar código funcional y violations cuando corresponda.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '401':
+          description: Unauthorized
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+              example: Bearer
+              description: Bearer; error="invalid_token" cuando corresponda.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTHENTICATION_REQUIRED:
+                  value:
+                    code: AUTHENTICATION_REQUIRED
+                    message: Se requiere autenticación.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                INVALID_ACCESS_TOKEN:
+                  value:
+                    code: INVALID_ACCESS_TOKEN
+                    message: El token no es válido o expiró.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '403':
+          description: Forbidden
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INSUFFICIENT_PERMISSIONS:
+                  value:
+                    code: INSUFFICIENT_PERMISSIONS
+                    message: No tenés permiso para realizar esta operación.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                ACCESS_DENIED:
+                  value:
+                    code: ACCESS_DENIED
+                    message: No tenés acceso al recurso.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '404':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '409':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '500':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '503':
+          description: Error normalizado AUTH_SERVICE_UNAVAILABLE si no puede verificarse el token por indisponibilidad de claves; SERVICE_UNAVAILABLE para 
+            dependencia funcional.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+      security:
+      - bearerAuth: []
+      x-owner: EDH-87
+      x-domain-rules: Revalidar permiso, ownership y estado en Model Catalog API; locks EDH-71; errores EDH-38. No efectuar HTTP/S3 bajo locks.
+      description: "Flujo I10: JWT Keycloak válido (I02), models.manage y propiedad, sin BFF/Session API. \nD3: acceso posterior para inferencias aceptadas se resuelve
+        mediante contrato servidor-servidor EDH-112; nunca exponer credenciales S3."
+      x-required-permissions:
+      - models.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: 'Modelo propio: comparar el subject de Principal validado del issuer controlado con owner_id; 404 para recursos ajenos; revalidar
+        propiedad y estado bajo locks cuando corresponda. No aceptar identidad de campos del cliente.'
+    post:
+      operationId: post__models_modelId_versions_versionId_artifact
+      summary: Cargar artefacto
+      parameters:
+      - name: modelId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: versionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Éxito
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Artifact'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          description: Solicitud inválida o precondición de validación incumplida; preservar código funcional y violations cuando corresponda.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '401':
+          description: Unauthorized
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+              example: Bearer
+              description: Bearer; error="invalid_token" cuando corresponda.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTHENTICATION_REQUIRED:
+                  value:
+                    code: AUTHENTICATION_REQUIRED
+                    message: Se requiere autenticación.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                INVALID_ACCESS_TOKEN:
+                  value:
+                    code: INVALID_ACCESS_TOKEN
+                    message: El token no es válido o expiró.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '403':
+          description: Forbidden
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INSUFFICIENT_PERMISSIONS:
+                  value:
+                    code: INSUFFICIENT_PERMISSIONS
+                    message: No tenés permiso para realizar esta operación.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                ACCESS_DENIED:
+                  value:
+                    code: ACCESS_DENIED
+                    message: No tenés acceso al recurso.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '404':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '409':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '500':
+          description: Error normalizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '503':
+          description: Error normalizado AUTH_SERVICE_UNAVAILABLE si no puede verificarse el token por indisponibilidad de claves; SERVICE_UNAVAILABLE para 
+            dependencia funcional.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ArtifactUpload'
+      security:
+      - bearerAuth: []
+      x-owner: EDH-87
+      x-domain-rules: Revalidar permiso, ownership y estado en Model Catalog API; locks EDH-71; errores EDH-38. No efectuar HTTP/S3 bajo locks.
+      description: 'Flujo I10: JWT Keycloak válido (I02), models.manage y propiedad, sin BFF/Session API. Upload único público; verificación SHA256, tamaño configurable
+        500MB, finalización solo BORRADOR; reconciliación de huérfanos sin borrar ever_published.
+
+        D3: acceso posterior para inferencias aceptadas se resuelve mediante contrato servidor-servidor EDH-112; nunca exponer credenciales S3. Validación final de
+        permisos/estado en backend, efectos durables y Outbox según I10. No retry ciego por el cliente.'
+      x-required-permissions:
+      - models.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: 'Modelo propio: comparar el subject de Principal validado del issuer controlado con owner_id; 404 para recursos ajenos; revalidar
+        propiedad y estado bajo locks cuando corresponda. No aceptar identidad de campos del cliente.'
+components:
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - message
+      - traceId
+      properties:
+        code:
+          type: string
+          minLength: 1
+          pattern: \S
+        message:
+          type: string
+          minLength: 1
+          pattern: \S
+        traceId:
+          $ref: '#/components/schemas/TraceId'
+        field:
+          type: string
+          minLength: 1
+          pattern: \S
+        operationId:
+          type: string
+          format: uuid
+        violations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Violation'
+    Version:
+      type: object
+      required:
+      - id
+      - modelId
+      - semver
+      - status
+      - isRecommended
+      - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        modelId:
+          type: string
+          format: uuid
+        semver:
+          type: string
+          pattern: ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$
+        status:
+          type: string
+          enum:
+          - BORRADOR
+          - PUBLICADA
+          - RETIRADA
+        isRecommended:
+          type: boolean
+        algorithm:
+          type:
+          - string
+          - 'null'
+        framework:
+          type:
+          - string
+          - 'null'
+        trainingDate:
+          type:
+          - string
+          - 'null'
+          format: date
+        datasetDescription:
+          type:
+          - string
+          - 'null'
+        expectedUsage:
+          type:
+          - string
+          - 'null'
+        knownLimitations:
+          type:
+          - string
+          - 'null'
+        preprocessing:
+          type:
+          - string
+          - 'null'
+        postprocessing:
+          type:
+          - string
+          - 'null'
+        createdAt:
+          type: string
+          format: date-time
+        publishedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        retiredAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    VersionPage:
+      type: object
+      required:
+      - items
+      - pagination
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Version'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+      additionalProperties: false
+    CreateVersion:
+      type: object
+      additionalProperties: false
+      required:
+      - semver
+      properties:
+        semver:
+          type: string
+          pattern: ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$
+      description: SemVer manual e inmutable; partes 0..2147483647 verificadas por API y PostgreSQL; sin ceros iniciales.
+    VersionPatch:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        algorithm:
+          type:
+          - string
+          - 'null'
+        framework:
+          type:
+          - string
+          - 'null'
+        datasetDescription:
+          type:
+          - string
+          - 'null'
+        expectedUsage:
+          type:
+          - string
+          - 'null'
+        knownLimitations:
+          type:
+          - string
+          - 'null'
+        preprocessing:
+          type:
+          - string
+          - 'null'
+        postprocessing:
+          type:
+          - string
+          - 'null'
+        trainingDate:
+          type:
+          - string
+          - 'null'
+          format: date
+      description: Sólo BORRADOR. SemVer inmutable desde creación y prohibido en PATCH. No se admiten modificaciones en PUBLICADA/RETIRADA.
+    Confirm:
+      type: object
+      additionalProperties: false
+      required:
+      - confirm
+      properties:
+        confirm:
+          const: true
+    Recommendation:
+      type: object
+      additionalProperties: false
+      required:
+      - versionId
+      properties:
+        versionId:
+          type: string
+          format: uuid
+    Retirement:
+      type: object
+      additionalProperties: false
+      required:
+      - confirm
+      properties:
+        confirm:
+          const: true
+        replacementVersionId:
+          type: string
+          format: uuid
+    Metric:
+      type: object
+      additionalProperties: false
+      required:
+      - name
+      - value
+      properties:
+        name:
+          type: string
+          maxLength: 150
+          minLength: 1
+        value:
+          type: number
+    Metrics:
+      type: array
+      items:
+        $ref: '#/components/schemas/Metric'
+    Contract:
+      type: object
+      description: 'Estructura provisional de proyección EDH-59: consultar contrato canónico EDH-94/EDH-60 antes de implementación; no duplicar validador.'
+      x-external-contract-owner: EDH-94
+      x-removal-blocked: Inventario de consumidores y generadores SDK pendiente
+      required:
+      - logicalType
+      - definition
+      properties:
+        logicalType:
+          type: string
+          enum:
+          - TABULAR
+          - TEXT
+          - IMAGE
+        definition:
+          type: object
+    Artifact:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        originalFilename:
+          type: string
+        sizeBytes:
+          type: integer
+        sha256:
+          type: string
+        status:
+          type: string
+          enum:
+          - PENDING
+          - AVAILABLE
+          - FAILED
+    ArtifactUpload:
+      type: object
+      description: Operación pública única multipart; fases internas PENDING/AVAILABLE/FAILED; máximo inicial 500 MB configurable. No implica transacción única 
+        con S3.
+      required:
+      - file
+      properties:
+        file:
+          type: string
+          format: binary
+    TraceId:
+      type: string
+      pattern: ^(?!0{32}$)[0-9a-f]{32}$
+      description: Identificador W3C obligatorio no nulo, conforme I02; no habilita null aun sin contexto de traza entrante.
+    Violation:
+      type: object
+      additionalProperties: false
+      required:
+      - field
+      - code
+      - message
+      properties:
+        field:
+          type: string
+          minLength: 1
+          pattern: \S
+        code:
+          type: string
+          minLength: 1
+          pattern: \S
+        message:
+          type: string
+          minLength: 1
+          pattern: \S
+    Pagination:
+      type: object
+      additionalProperties: false
+      required:
+      - page
+      - pageSize
+      - totalItems
+      - totalPages
+      properties:
+        page:
+          type: integer
+          minimum: 1
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 100
+        totalItems:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  headers:
+    TraceId:
+      required: true
+      description: Identificador W3C obligatorio; coincide con Error.traceId cuando hay cuerpo de error, según I02.
+      schema:
+        type: string
+        pattern: ^(?!0{32}$)[0-9a-f]{32}$
+x-review-status: CANDIDATO_P0_TRAZA_CORREGIDA_NO_PUBLICADO_NO_IMPLEMENTADO
+security:
+- bearerAuth: []
+x-security-architecture: Keycloak JWT / tpp_security / models.manage / owner; no BFF, Session API, X-Internal-Context
+x-pending-reconciliation:
+- La nulabilidad de traceId se ajustó editorialmente a I02 en P0, pendiente de aprobación de la corrección y de equivalencia total del DTO ErrorResponse y 
+  consumidores.
+- 'Contratos de input/output EDH-94 separados: no sumar al inventario de 13 operaciones.'
+- Schemas de artefacto y manifiesto no deben implicar soporte runtime universal.
+- Atributos y ejemplos de schemas históricos requieren prueba contra consumidores.
+- Contratos de inferencias EDH-112 son propiedad externa.
+x-historical-authoritative-decisions: A1-A4 P1-P4 V1-V8 C1-C8 F1-F8 R1-R8
+x-historical-dependencies:
+- EDH-25
+- EDH-35
+- EDH-36
+- EDH-38
+- EDH-60
+- EDH-62
+- EDH-67
+- EDH-71
+- EDH-79
+- EDH-93
+- EDH-94
+x-historical-edh82-review:
+  state: propuesta-no-aplicada
+  sourceContracts: EDH-94
+  sourceInference: EDH-112
+  sourceSecurity: EDH-25
+  sourceErrors: EDH-38
+  limitation: Verificar schema y paths exactos con adjuntos canónicos antes de implementación
+
+# CIERRE I10 — EVIDENCIA RECUPERADA EDH-94 (documental, no modifica las 13 operaciones):
+# edh94-bff.openapi.yaml y edh94-model-catalog-internal.openapi.yaml son fuentes
+# propietarias históricas de los contratos INPUT/OUTPUT, 3 operaciones cada uno.
+# El transporte SessionCookie / X-Internal-Context y ErrorResponse.traceId UUID
+# NO es el transporte normativo Keycloak/I02 del rediseño.
+# Los DTO canónicos EDH-94 contienen id, logicalType, schemaVersion, revision,
+# definition y expectedRevision; el Contract simplificado de A01 es provisional,
+# no se referencia en las 13 operaciones y NO reemplaza los DTO de EDH-94.
+# No eliminar Contract sin inventario de SDK/consumidores y aprobación propietaria.
+# No se consideran ejecutadas las 55 pruebas EDH-94.
