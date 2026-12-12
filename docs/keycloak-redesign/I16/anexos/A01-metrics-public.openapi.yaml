@@ -1,0 +1,1009 @@
+openapi: 3.1.0
+info:
+  title: EDH-149 — API pública de métricas privadas de uso
+  version: 2.0.0-I16-R3
+  description: US-21. Router de dominio con tpp_security, sin BFF autónomo. Cuatro GET históricos. No confundir con evaluación
+    declarada /versions/{versionId}/metrics.
+servers:
+- url: /api/v1
+security:
+- bearerAuth: []
+paths:
+  /models/{modelId}/metrics:
+    get:
+      operationId: getPrivateModelMetrics
+      description: Sólo propietario actual y models.manage; no predictions.use. Revalidar par modelo/versión, incluido
+        histórico retirado. Rango por requestedAt. Cada GET se lee en REPEATABLE READ con cobertura READY; no prometer
+        snapshot común entre GET. 503 si incompleta/no verificable; no 0 inventado. No devolver identidades ni payload
+        ML.
+      x-required-permissions:
+      - models.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: Propietario exacto issuer/sub validado en Catálogo; inexistente/no propio indistinguible
+        404.
+      parameters:
+      - $ref: '#/components/parameters/modelId'
+      - $ref: '#/components/parameters/period'
+      - $ref: '#/components/parameters/from'
+      - $ref: '#/components/parameters/to'
+      responses:
+        '200':
+          description: Agregado/serie privado certificado; sin datos privados individuales.
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelMetricsResponse'
+              examples:
+                confirmado:
+                  value:
+                    modelId: 11111111-1111-4111-8111-111111111111
+                    versionId: null
+                    period: &id001
+                      type: custom
+                      from: '2026-12-01'
+                      to: '2026-12-01'
+                    metrics:
+                      finalized: 4
+                      successful: 2
+                      failed: 1
+                      rejected: 1
+                      inProcess: 2
+                      uniqueUsers: 3
+                      lastExecutionAt: '2026-12-01T13:00:00Z'
+                    asOf: '2026-12-02T12:00:00Z'
+                    projectionUpdatedAt: '2026-12-02T12:00:00Z'
+                    projectionHealth: &id002
+                      status: READY
+                      asOf: '2026-12-02T12:00:00Z'
+                      sources:
+                      - source: INFERENCES
+                        initialized: true
+                        hasGap: false
+                        lastReconciledAt: '2026-12-02T12:00:00Z'
+                        watermark: '12'
+                      - source: CATALOG
+                        initialized: true
+                        hasGap: false
+                        lastReconciledAt: '2026-12-02T12:00:00Z'
+                        watermark: catalog-cut-example
+                sinEjecuciones:
+                  value:
+                    modelId: 11111111-1111-4111-8111-111111111111
+                    versionId: null
+                    period: *id001
+                    metrics:
+                      finalized: 0
+                      successful: 0
+                      failed: 0
+                      rejected: 0
+                      inProcess: 0
+                      uniqueUsers: 0
+                      lastExecutionAt: null
+                    asOf: '2026-12-02T12:00:00Z'
+                    projectionUpdatedAt: null
+                    projectionHealth: *id002
+        '400':
+          description: Parámetros, estructura o UUID inválidos; no aplicar filtros contradictorios.
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                INVALID_REQUEST:
+                  value:
+                    code: INVALID_REQUEST
+                    message: Parámetros, estructura o UUID inválidos; no aplicar filtros contradictorios.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '401':
+          description: Credencial ausente o inválida, WWW-Authenticate conforme I02.
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+              example: Bearer
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                AUTHENTICATION_REQUIRED:
+                  value:
+                    code: AUTHENTICATION_REQUIRED
+                    message: Credencial ausente o inválida, WWW-Authenticate conforme I02.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                INVALID_ACCESS_TOKEN:
+                  value:
+                    code: INVALID_ACCESS_TOKEN
+                    message: Credencial inválida.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '403':
+          description: Permiso funcional insuficiente o caller técnico no autorizado.
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                INSUFFICIENT_PERMISSIONS:
+                  value:
+                    code: INSUFFICIENT_PERMISSIONS
+                    message: Permiso funcional insuficiente o caller técnico no autorizado.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '404':
+          description: Inexistente/no visible según autorización propietaria; no revelar ownership.
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                MODEL_NOT_FOUND:
+                  value:
+                    code: MODEL_NOT_FOUND
+                    message: Inexistente/no visible según autorización propietaria; no revelar ownership.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '500':
+          description: Error interno seguro.
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                INTERNAL_ERROR:
+                  value:
+                    code: INTERNAL_ERROR
+                    message: Error interno seguro.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '503':
+          description: Cobertura INCOMPLETE/UNAVAILABLE, autoridad no disponible o dependencia indispensable fallida;
+            nunca cero desconocido.
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                SERVICE_UNAVAILABLE:
+                  value:
+                    code: SERVICE_UNAVAILABLE
+                    message: Cobertura INCOMPLETE/UNAVAILABLE, autoridad no disponible o dependencia indispensable fallida;
+                      nunca cero desconocido.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                AUTH_SERVICE_UNAVAILABLE:
+                  value:
+                    code: AUTH_SERVICE_UNAVAILABLE
+                    message: No se puede validar la autenticación temporalmente.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+      x-negative-examples:
+      - query:
+          period: custom
+          from: '2026-12-01'
+        expectedHttp: 400
+      - query:
+          period: 7d
+          from: '2026-12-01'
+          to: '2026-12-01'
+        expectedHttp: 400
+      - query:
+          period: custom
+          from: '2026-12-02'
+          to: '2026-12-01'
+        expectedHttp: 400
+      - condition: No propietario con permiso
+        expectedHttp: 404
+      - condition: Propietario sin models.manage
+        expectedHttp: 403
+      - condition: Gap/baseline no certificado
+        expectedHttp: 503
+  /models/{modelId}/metrics/versions:
+    get:
+      operationId: listPrivateVersionMetrics
+      description: Sólo propietario actual y models.manage; no predictions.use. Revalidar par modelo/versión, incluido
+        histórico retirado. Rango por requestedAt. Cada GET se lee en REPEATABLE READ con cobertura READY; no prometer
+        snapshot común entre GET. 503 si incompleta/no verificable; no 0 inventado. No devolver identidades ni payload
+        ML.
+      x-required-permissions:
+      - models.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: Propietario exacto issuer/sub validado en Catálogo; inexistente/no propio indistinguible
+        404.
+      parameters:
+      - $ref: '#/components/parameters/modelId'
+      - $ref: '#/components/parameters/period'
+      - $ref: '#/components/parameters/from'
+      - $ref: '#/components/parameters/to'
+      responses:
+        '200':
+          description: Agregado/serie privado certificado; sin datos privados individuales.
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VersionMetricsList'
+              examples:
+                confirmado:
+                  value:
+                  - &id003
+                    modelId: 11111111-1111-4111-8111-111111111111
+                    versionId: 22222222-2222-4222-8222-222222222222
+                    period: *id001
+                    metrics:
+                      finalized: 3
+                      successful: 1
+                      failed: 1
+                      rejected: 1
+                      inProcess: 0
+                      uniqueUsers: 2
+                      lastExecutionAt: '2026-12-01T13:00:00Z'
+                    asOf: '2026-12-02T12:00:00Z'
+                    projectionUpdatedAt: '2026-12-02T12:00:00Z'
+                    projectionHealth: *id002
+                    versionStatus: RETIRADA
+                vacioConfirmado:
+                  value: []
+        '400':
+          description: Parámetros, estructura o UUID inválidos; no aplicar filtros contradictorios.
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                INVALID_REQUEST:
+                  value:
+                    code: INVALID_REQUEST
+                    message: Parámetros, estructura o UUID inválidos; no aplicar filtros contradictorios.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '401':
+          description: Credencial ausente o inválida, WWW-Authenticate conforme I02.
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+              example: Bearer
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                AUTHENTICATION_REQUIRED:
+                  value:
+                    code: AUTHENTICATION_REQUIRED
+                    message: Credencial ausente o inválida, WWW-Authenticate conforme I02.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                INVALID_ACCESS_TOKEN:
+                  value:
+                    code: INVALID_ACCESS_TOKEN
+                    message: Credencial inválida.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '403':
+          description: Permiso funcional insuficiente o caller técnico no autorizado.
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                INSUFFICIENT_PERMISSIONS:
+                  value:
+                    code: INSUFFICIENT_PERMISSIONS
+                    message: Permiso funcional insuficiente o caller técnico no autorizado.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '404':
+          description: Inexistente/no visible según autorización propietaria; no revelar ownership.
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                MODEL_NOT_FOUND:
+                  value:
+                    code: MODEL_NOT_FOUND
+                    message: Inexistente/no visible según autorización propietaria; no revelar ownership.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '500':
+          description: Error interno seguro.
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                INTERNAL_ERROR:
+                  value:
+                    code: INTERNAL_ERROR
+                    message: Error interno seguro.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '503':
+          description: Cobertura INCOMPLETE/UNAVAILABLE, autoridad no disponible o dependencia indispensable fallida;
+            nunca cero desconocido.
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                SERVICE_UNAVAILABLE:
+                  value:
+                    code: SERVICE_UNAVAILABLE
+                    message: Cobertura INCOMPLETE/UNAVAILABLE, autoridad no disponible o dependencia indispensable fallida;
+                      nunca cero desconocido.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                AUTH_SERVICE_UNAVAILABLE:
+                  value:
+                    code: AUTH_SERVICE_UNAVAILABLE
+                    message: No se puede validar la autenticación temporalmente.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+      x-negative-examples:
+      - query:
+          period: custom
+          from: '2026-12-01'
+        expectedHttp: 400
+      - query:
+          period: 7d
+          from: '2026-12-01'
+          to: '2026-12-01'
+        expectedHttp: 400
+      - query:
+          period: custom
+          from: '2026-12-02'
+          to: '2026-12-01'
+        expectedHttp: 400
+      - condition: No propietario con permiso
+        expectedHttp: 404
+      - condition: Propietario sin models.manage
+        expectedHttp: 403
+      - condition: Gap/baseline no certificado
+        expectedHttp: 503
+  /models/{modelId}/metrics/timeline:
+    get:
+      operationId: getPrivateMetricsTimeline
+      description: Sólo propietario actual y models.manage; no predictions.use. Revalidar par modelo/versión, incluido
+        histórico retirado. Rango por requestedAt. Cada GET se lee en REPEATABLE READ con cobertura READY; no prometer
+        snapshot común entre GET. 503 si incompleta/no verificable; no 0 inventado. No devolver identidades ni payload
+        ML.
+      x-required-permissions:
+      - models.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: Propietario exacto issuer/sub validado en Catálogo; inexistente/no propio indistinguible
+        404.
+      parameters:
+      - $ref: '#/components/parameters/modelId'
+      - $ref: '#/components/parameters/period'
+      - $ref: '#/components/parameters/from'
+      - $ref: '#/components/parameters/to'
+      responses:
+        '200':
+          description: Agregado/serie privado certificado; sin datos privados individuales.
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Timeline'
+              examples:
+                confirmado:
+                  value:
+                  - date: '2026-12-01'
+                    successful: 2
+                    failed: 1
+                    rejected: 1
+                vacioConfirmado:
+                  value:
+                  - date: '2026-12-01'
+                    successful: 0
+                    failed: 0
+                    rejected: 0
+        '400':
+          description: Parámetros, estructura o UUID inválidos; no aplicar filtros contradictorios.
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                INVALID_REQUEST:
+                  value:
+                    code: INVALID_REQUEST
+                    message: Parámetros, estructura o UUID inválidos; no aplicar filtros contradictorios.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '401':
+          description: Credencial ausente o inválida, WWW-Authenticate conforme I02.
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+              example: Bearer
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                AUTHENTICATION_REQUIRED:
+                  value:
+                    code: AUTHENTICATION_REQUIRED
+                    message: Credencial ausente o inválida, WWW-Authenticate conforme I02.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                INVALID_ACCESS_TOKEN:
+                  value:
+                    code: INVALID_ACCESS_TOKEN
+                    message: Credencial inválida.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '403':
+          description: Permiso funcional insuficiente o caller técnico no autorizado.
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                INSUFFICIENT_PERMISSIONS:
+                  value:
+                    code: INSUFFICIENT_PERMISSIONS
+                    message: Permiso funcional insuficiente o caller técnico no autorizado.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '404':
+          description: Inexistente/no visible según autorización propietaria; no revelar ownership.
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                MODEL_NOT_FOUND:
+                  value:
+                    code: MODEL_NOT_FOUND
+                    message: Inexistente/no visible según autorización propietaria; no revelar ownership.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '500':
+          description: Error interno seguro.
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                INTERNAL_ERROR:
+                  value:
+                    code: INTERNAL_ERROR
+                    message: Error interno seguro.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '503':
+          description: Cobertura INCOMPLETE/UNAVAILABLE, autoridad no disponible o dependencia indispensable fallida;
+            nunca cero desconocido.
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                SERVICE_UNAVAILABLE:
+                  value:
+                    code: SERVICE_UNAVAILABLE
+                    message: Cobertura INCOMPLETE/UNAVAILABLE, autoridad no disponible o dependencia indispensable fallida;
+                      nunca cero desconocido.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                AUTH_SERVICE_UNAVAILABLE:
+                  value:
+                    code: AUTH_SERVICE_UNAVAILABLE
+                    message: No se puede validar la autenticación temporalmente.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+      x-negative-examples:
+      - query:
+          period: custom
+          from: '2026-12-01'
+        expectedHttp: 400
+      - query:
+          period: 7d
+          from: '2026-12-01'
+          to: '2026-12-01'
+        expectedHttp: 400
+      - query:
+          period: custom
+          from: '2026-12-02'
+          to: '2026-12-01'
+        expectedHttp: 400
+      - condition: No propietario con permiso
+        expectedHttp: 404
+      - condition: Propietario sin models.manage
+        expectedHttp: 403
+      - condition: Gap/baseline no certificado
+        expectedHttp: 503
+  /models/{modelId}/versions/{versionId}/usage-metrics:
+    get:
+      operationId: getPrivateVersionMetrics
+      description: Sólo propietario actual y models.manage; no predictions.use. Revalidar par modelo/versión, incluido
+        histórico retirado. Rango por requestedAt. Cada GET se lee en REPEATABLE READ con cobertura READY; no prometer
+        snapshot común entre GET. 503 si incompleta/no verificable; no 0 inventado. No devolver identidades ni payload
+        ML.
+      x-required-permissions:
+      - models.manage
+      x-permission-mode: all
+      x-allowed-client-ids:
+      - frontend-client
+      x-resource-authorization: Propietario exacto issuer/sub validado en Catálogo; inexistente/no propio indistinguible
+        404.
+      parameters:
+      - $ref: '#/components/parameters/modelId'
+      - $ref: '#/components/parameters/versionId'
+      - $ref: '#/components/parameters/period'
+      - $ref: '#/components/parameters/from'
+      - $ref: '#/components/parameters/to'
+      responses:
+        '200':
+          description: Agregado/serie privado certificado; sin datos privados individuales.
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VersionMetricsResponse'
+              examples:
+                confirmado:
+                  value: *id003
+        '400':
+          description: Parámetros, estructura o UUID inválidos; no aplicar filtros contradictorios.
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                INVALID_REQUEST:
+                  value:
+                    code: INVALID_REQUEST
+                    message: Parámetros, estructura o UUID inválidos; no aplicar filtros contradictorios.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '401':
+          description: Credencial ausente o inválida, WWW-Authenticate conforme I02.
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+              example: Bearer
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                AUTHENTICATION_REQUIRED:
+                  value:
+                    code: AUTHENTICATION_REQUIRED
+                    message: Credencial ausente o inválida, WWW-Authenticate conforme I02.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                INVALID_ACCESS_TOKEN:
+                  value:
+                    code: INVALID_ACCESS_TOKEN
+                    message: Credencial inválida.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '403':
+          description: Permiso funcional insuficiente o caller técnico no autorizado.
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                INSUFFICIENT_PERMISSIONS:
+                  value:
+                    code: INSUFFICIENT_PERMISSIONS
+                    message: Permiso funcional insuficiente o caller técnico no autorizado.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '404':
+          description: Inexistente/no visible según autorización propietaria; no revelar ownership.
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                MODEL_NOT_FOUND:
+                  value:
+                    code: MODEL_NOT_FOUND
+                    message: Inexistente/no visible según autorización propietaria; no revelar ownership.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '500':
+          description: Error interno seguro.
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                INTERNAL_ERROR:
+                  value:
+                    code: INTERNAL_ERROR
+                    message: Error interno seguro.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '503':
+          description: Cobertura INCOMPLETE/UNAVAILABLE, autoridad no disponible o dependencia indispensable fallida;
+            nunca cero desconocido.
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+              examples:
+                SERVICE_UNAVAILABLE:
+                  value:
+                    code: SERVICE_UNAVAILABLE
+                    message: Cobertura INCOMPLETE/UNAVAILABLE, autoridad no disponible o dependencia indispensable fallida;
+                      nunca cero desconocido.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                AUTH_SERVICE_UNAVAILABLE:
+                  value:
+                    code: AUTH_SERVICE_UNAVAILABLE
+                    message: No se puede validar la autenticación temporalmente.
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+      x-negative-examples:
+      - query:
+          period: custom
+          from: '2026-12-01'
+        expectedHttp: 400
+      - query:
+          period: 7d
+          from: '2026-12-01'
+          to: '2026-12-01'
+        expectedHttp: 400
+      - query:
+          period: custom
+          from: '2026-12-02'
+          to: '2026-12-01'
+        expectedHttp: 400
+      - condition: No propietario con permiso
+        expectedHttp: 404
+      - condition: Propietario sin models.manage
+        expectedHttp: 403
+      - condition: Gap/baseline no certificado
+        expectedHttp: 503
+components:
+  securitySchemes:
+    bearerAuth:
+      $ref: ../../I02/01-security-common.openapi.yaml#/components/securitySchemes/bearerAuth
+  schemas:
+    Period:
+      type: object
+      required:
+      - type
+      - from
+      - to
+      properties:
+        type:
+          type: string
+          enum:
+          - 7d
+          - 30d
+          - 90d
+          - custom
+          - all
+        from:
+          type:
+          - string
+          - 'null'
+          format: date
+        to: &id004
+          type: string
+          format: date
+      additionalProperties: false
+      allOf:
+      - if:
+          properties:
+            type:
+              const: all
+          required:
+          - type
+        then:
+          properties:
+            from:
+              type: 'null'
+        else:
+          properties:
+            from: *id004
+    MetricsResponseBase:
+      type: object
+      required:
+      - modelId
+      - versionId
+      - period
+      - metrics
+      - asOf
+      - projectionUpdatedAt
+      - projectionHealth
+      properties:
+        modelId: &id005
+          type: string
+          format: uuid
+        versionId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        period:
+          $ref: '#/components/schemas/Period'
+        metrics:
+          $ref: A02-metrics-internal.openapi.yaml#/components/schemas/Metrics
+        asOf:
+          type: string
+          format: date-time
+        projectionUpdatedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        projectionHealth:
+          $ref: A02-metrics-internal.openapi.yaml#/components/schemas/ReadyHealth
+    ModelMetricsResponse:
+      allOf:
+      - $ref: '#/components/schemas/MetricsResponseBase'
+      - properties:
+          versionId:
+            type: 'null'
+      unevaluatedProperties: false
+    VersionMetricsResponse:
+      allOf:
+      - $ref: '#/components/schemas/MetricsResponseBase'
+      - type: object
+        required:
+        - versionId
+        - versionStatus
+        properties:
+          versionId: *id005
+          versionStatus:
+            type: string
+            enum:
+            - PUBLICADA
+            - RETIRADA
+      unevaluatedProperties: false
+    VersionMetricsList:
+      type: array
+      items:
+        $ref: '#/components/schemas/VersionMetricsResponse'
+    Timeline:
+      type: array
+      items:
+        $ref: A02-metrics-internal.openapi.yaml#/components/schemas/DayMetrics
+  parameters:
+    modelId:
+      name: modelId
+      in: path
+      required: true
+      schema: *id005
+    versionId:
+      name: versionId
+      in: path
+      required: true
+      schema: *id005
+    period:
+      name: period
+      in: query
+      required: false
+      schema:
+        type: string
+        enum:
+        - 7d
+        - 30d
+        - 90d
+        - custom
+        - all
+        default: 30d
+      description: Días calendario America/Argentina/Buenos_Aires; incluye hoy. from/to sólo custom.
+    from:
+      name: from
+      in: query
+      required: false
+      schema: *id004
+      description: Obligatorio si custom, inclusivo; no enviar para otro período.
+    to:
+      name: to
+      in: query
+      required: false
+      schema: *id004
+      description: Obligatorio si custom, inclusivo; no enviar para otro período. from<=to.

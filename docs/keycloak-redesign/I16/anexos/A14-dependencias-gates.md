@@ -1,0 +1,43 @@
+# A14 — Dependencias, gates y continuidad
+**Propietario EDH-144.** US-21 EDH-66; D169–184. Candidato documental R3, R4 congela bytes sólo por aprobación expresa, no implementación. Todos los gates I16 e I01–I15 sin evidencia mantienen su estado abierto.
+
+## Propietarios y dependencias
+| Tarjeta I16 | Responsabilidad | Dependencia directa / coordinación |
+|---|---|---|
+| EDH-66 | Historia, criterios funcionales y alcance | EDH-56/59/61/62/63/64/65, sin adelantar EDH-67 |
+| EDH-144 | Diseño integral, decisiones, gates | EDH-25/38, EDH-82/103/112/121, EDH-93, I07 |
+| EDH-145 | Proyecciones/migraciones | EDH-163, I07, I15 identidad/posición, sin grant global |
+| EDH-146 | Consumidor, checkpoints | EDH-145, EDH-116, EDH-121, EDH-82/93, EDH-166 |
+| EDH-147 | Agregado privado | EDH-145, EDH-146, Catálogo I09/I10, I02 |
+| EDH-148 | Agregado público | EDH-145/146, EDH-82/103/105, EDH-110 |
+| EDH-149 | API pública/React | EDH-147/148, EDH-25/38, EDH-158, EDH-110 |
+| EDH-150 | Reconciliación, operación, aceptación | EDH-145–149, EDH-112/121, EDH-82/103/111/116, I07 |
+
+Se preserva EDH-66 como hijo EDH-56, estado Backlog, prioridad Medium, asignaciones/etiquetas y vínculos históricos. Candidatos Relates (ausencia bilateral verificada en R3): EDH-145↔163, EDH-146↔121, EDH-146↔166, EDH-148↔82, EDH-149↔158, EDH-149↔25, EDH-150↔121. Se justifican por responsabilidad directa de cada implementación, no relación genérica ya existente de historia/diseño. No crear Blocks ni modificar los históricos. No modificar descripciones externas. EDH-149 nuevo título «Implementación EDH-66 (5/6) – IMP-05 — API de métricas y frontend»; otros títulos intactos. Verificar nuevamente ausencia/preexistencia, dirección y conservación en R5-P4.
+
+## Gates de implementación
+| Gate | Dueño | Precondición / dependencia | Evidencia y cierre | Escenarios | Estado |
+|---|---|---|---|---|---|
+| I16-G01 Seguridad y ownership | EDH-149 | I01/I02/I05/I09, EDH-25/38/158; perfil local/S2S certificado | JWT real y roles, owner/no-owner, issuer/sub, autorización por recurso, /internal/v1 no expuesto, caller técnico y ausencia token humano; 401/403/404/503 seguros, trace | S01,S02,S03,S14,S43,S48 (A13) | OPEN |
+| I16-G02 Identidad histórica | EDH-145 | I01/I09/I15; inventario y crosswalk autorizado | Identidad no UUID, issuer/sub exactos, backfill reproducible, ambiguos bloqueados, DISTINCT modelo y versión sin falsos usuarios; evidencias de procedencia | S06,S18,S20 (A13) | OPEN |
+| I16-G03 Persistencia | EDH-145 | I07/EDH-163, I09/I15; inventario esquema, roles y backup | Alembic app reproducible, constraints, índices/EXPLAIN, ACL negativas, dos ejecuciones upgrade, concurrencia y restore, sin FK ajenas/triggers, 3 bases | S19,S20,S41,S48 (A13) | OPEN |
+| I16-G04 Contratos productores | EDH-146/150 | EDH-82/93, EDH-121; I10 QA-P09A-09, I15-G11/G12 | Validar schema V2, versiones V1, snapshots ambos, asociación journal/evento/elegibilidad y secuencias modelo/versión, posición y watermark exactos, autorización técnica, casos 410/503; no cambio propietario sin aprobación | S15,S16,S17,S18,S25,S34,S40,S44,S46,S48 (A13) | OPEN |
+| I16-G05 Consumo asíncrono | EDH-146 | EDH-116/166, I07/I15-A08, G03/G04 | PostgreSQL/RabbitMQ reales, ACL/rutas/QoS, redelivery, duplicados, crash pre/post commit, cuarentena confirmada, retry acotado, inferencias no bloqueadas | S21,S22,S24,S36 (A13) | OPEN |
+| I16-G06 Orden y cobertura | EDH-146/150 | G03/G04/G05, I10/I15 | Posiciones exactas, secuencias permutadas, contiguo vs observado, gaps, conflictos, health con evidencia y consultas 503, no retroceso ni falso READY | S11,S17,S21,S23,S24,S27,S28,S29,S40,S41,S46 (A13) | OPEN |
+| I16-G07 Backfill y recuperación | EDH-150 | G03/G04/G05/G06; retención y RPO/RTO a certificar | Snapshots independientes estables, expiración 410, páginas/duplicados, replay concurrente, switchover atómico, rollback/restore y pérdida de retención sin perder commits | S25,S26,S27,S28,S44,S45 (A13) | OPEN |
+| I16-G08 Agregados privados | EDH-147 | G01/G02/G03/G06, I15 | Fixtures cinco estados, exactitud conteos/uniqueUsers/last/fechas/retiradas, queries reales REPEATABLE READ, cero confirmado vs 503, sin PII | S05,S06,S07,S08,S10,S11,S15,S39 (A13) | OPEN |
+| I16-G09 Público y CAT-04 | EDH-148 | G01/G04/G06/G07, I11-G06, I14-G05, I15-G11 | Proveedor real, elegibilidad vigente y correspondencia de corte, batch exacto/negativos, 503/null, MOST_USED universo completo, retiros y rendimiento 100/1000/10000 | S03,S30,S31,S32,S33,S34,S42 (A13) | OPEN |
+| I16-G10 API y frontend | EDH-149 | G01/G08/G09, EDH-158/I05/I14 | OpenAPI formal y contrato, E2E navegación/filtros/estados, cache no-store, actor/sesión/rondas, no mocks, sin BFF ni auto refresh | S04,S08,S09,S12,S13,S14,S43 (A13) | OPEN |
+| I16-G11 Observabilidad | EDH-150 | I02/I06/I07, G05/G06/G07 | Lag, incidentes, DLQ, alertas, traceId, sanitización, métricas reales p95/p99, independencia ML y falla de telemetría; umbrales/retención/RPO/RTO acordados | S35,S36,S45 (A13) | OPEN |
+| I16-G12 Aceptación integrada | EDH-150 | G01–G11, I01–I15 gates propietarios, EDH-111 | Matriz individual, regresiones, validaciones especializadas y runtime real, CI/commit/entorno/expected/actual, benchmarks; conservar salvedades, no confundir aprobación documental | S33,S37,S38,S47,S49 (A13) | OPEN |
+
+Evidencia mínima por registro: ID y fuente, fixture/entorno y versiones, commit/migración/contratos, precondición, estímulo, resultado esperado y real (HTTP/DTO/estado/efectos durables/negativas), comando CI o prueba reproducible, traza sanitizada, fecha, responsable y decisión explícita de gate. Un 200 de mock, schema parseado, CI sin asserts, hash o Jira cerrado no certifica runtime. Matriz A13 contiene registros distintos, algunos solapan escenarios; no equivale a número de tests independientes. Conserva todos los criterios históricos, controles y selección individual de regresión en expediente R3/R4. No reducir cobertura por límites de respuesta ni homologar estados históricos APROBADO_DOCUMENTAL a ejecutados.
+
+## CAT-04 y traspasos
+Contrato de batch normativo del consumidor en A02/A09, semántica READY y cero/no disponible, correspondencia de corte y proveedor real requieren G04/G09; no cerrar I11-G06, I14-G05, I15-G11/G12. Contrato productor Catálogo: EDH-82 snapshot histórico con posición/token y `publicEligible`, no prueba aún envelope físico completo de cambio/posición/seq por agregado o medio de confrontación de corte; certificar con EDH-82/93 antes de habilitar. QA-P09A-09 BLOQUEADO_CLIENTE_AUDIENCIA. I15 evento V2 y exportación son propietarios; no duplicar. `POST /internal/v1/inferences/metrics` permanece legacy en cuarentena, no activar ni eliminar SDK sin inventario y coordinación. EDH-67/moderación y conciliación global I17 fuera de alcance; no crear flujo de moderación ni nueva transición. Si un contrato productor necesita cambio, registrar y escalar al owner, no extender unilateralmente en I16.
+
+## Salvedades preservadas
+CONTROL.md base dd3bb632431b6de954305fe32f631f930a787127, blob 4e3cb98ec0eea1bc1f47098958a42cbbd1fe3fc4, es registro íntegro de salvedades heredadas, sin modificación hasta P6. Mantener 322 candidatos históricos I10 no normalizados, limitaciones de exhaustividad matrices reconstruidas, equivalencias pendientes EDH-36/11/154 I09 y otras registradas, verificación binaria de adjuntos Jira no certificada. Recuperación de 304 blobs/39 ZIP/855 miembros con CRC/hashes no certifica bytes de Jira, implementación, OpenAPI formal/SDK, runtime, PostgreSQL/RabbitMQ, ACL, secretos, infraestructura ni pruebas de integración. Wireframe EDH-66 por metadatos solamente; no reproducir contenido no inspeccionado. Siete anexos históricos EDH-144 no normativos frente al rediseño, preservar hasta limpieza I17. No dar por resuelta salvedad heredada por compatibilidad narrativa. No realizar cambios de código, configuración, migración, despliegue, merge, eliminación de adjuntos o modificación de otra rama.
+
+## Publicación controlada
+R4 aprueba precisiones, ocho descripciones, catorce anexos, título, siete Relates y manifiesto. R5-P1 script local explícito con base/árbol/remote/rama/fast-forward, sólo ruta docs/keycloak-redesign/I16; P2 relectura independiente bytes; P3 sólo descripciones y título aprobados; P4 Relates ausentes; P5 carga manual 14 anexos por owner y verificación nombre/tamaño/hash si disponible; P6 append CONTROL.md y commit verificado. Cada fase con autorización separada, no aplicar automáticamente. Sin nuevas escrituras GitHub/Jira en R3/R4. I17 recibe conciliación global, cleanup histórico autorizado, inventario de dependencias/gates y evidencia operativa pendiente.
