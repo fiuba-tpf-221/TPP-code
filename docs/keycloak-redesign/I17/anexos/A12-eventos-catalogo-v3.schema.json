@@ -1,0 +1,2008 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "eventType": {
+      "enum": [
+        "VERSION_CREATED",
+        "VERSION_UPDATED",
+        "VERSION_METRICS_UPDATED",
+        "VERSION_ARTIFACT_UPDATED",
+        "VERSION_PUBLISHED",
+        "MODEL_RECOMMENDED_VERSION_CHANGED",
+        "VERSION_CLONED",
+        "VERSION_DELETED",
+        "VERSION_RETIRED",
+        "MODEL_VERSION_CONTRACT_UPDATED",
+        "MODEL_RETIRED"
+      ]
+    },
+    "schemaVersion": {
+      "const": 3
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "producer": {
+      "const": "model-catalog-api"
+    },
+    "operationId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "traceId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^(?!0{32}$)[0-9a-f]{32}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "actor": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "USER"
+            },
+            "display": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "displayOrigin": {
+              "enum": [
+                "HISTORICAL",
+                "UNAVAILABLE"
+              ]
+            },
+            "issuer": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sub": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "type",
+            "issuer",
+            "sub",
+            "display",
+            "displayOrigin"
+          ],
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "displayOrigin": {
+                    "const": "UNAVAILABLE"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "display": {
+                    "type": "null"
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "display": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "affectedUser": {
+          "type": "null"
+        },
+        "entity": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "enum": [
+                "MODEL_CATEGORY",
+                "MODEL",
+                "MODEL_VERSION",
+                "MODEL_VERSION_CONTRACT"
+              ]
+            },
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "display": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "displayOrigin": {
+              "enum": [
+                "HISTORICAL",
+                "UNAVAILABLE"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "display",
+            "displayOrigin"
+          ],
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "displayOrigin": {
+                    "const": "UNAVAILABLE"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "display": {
+                    "type": "null"
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "display": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "action": {
+          "enum": [
+            "ACTIVATE",
+            "CHANGE_RECOMMENDED_VERSION",
+            "CLONE",
+            "CREATE",
+            "DEACTIVATE",
+            "DELETE",
+            "PUBLISH",
+            "RETIRE",
+            "UPDATE",
+            "UPDATE_ARTIFACT",
+            "UPDATE_METRICS"
+          ]
+        },
+        "result": {
+          "const": "SUCCESS"
+        },
+        "reason": {
+          "type": "null"
+        },
+        "before": {
+          "anyOf": [
+            {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/MODEL_CATEGORY"
+                },
+                {
+                  "$ref": "#/$defs/MODEL"
+                },
+                {
+                  "$ref": "#/$defs/MODEL_VERSION"
+                },
+                {
+                  "$ref": "#/$defs/MODEL_VERSION_CONTRACT"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "after": {
+          "anyOf": [
+            {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/MODEL_CATEGORY"
+                },
+                {
+                  "$ref": "#/$defs/MODEL"
+                },
+                {
+                  "$ref": "#/$defs/MODEL_VERSION"
+                },
+                {
+                  "$ref": "#/$defs/MODEL_VERSION_CONTRACT"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "references": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "models": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "display": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "displayOrigin": {
+                    "enum": [
+                      "HISTORICAL",
+                      "UNAVAILABLE"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "display",
+                  "displayOrigin"
+                ],
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "displayOrigin": {
+                          "const": "UNAVAILABLE"
+                        }
+                      }
+                    },
+                    "then": {
+                      "properties": {
+                        "display": {
+                          "type": "null"
+                        }
+                      }
+                    },
+                    "else": {
+                      "properties": {
+                        "display": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "categories": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "display": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "displayOrigin": {
+                    "enum": [
+                      "HISTORICAL",
+                      "UNAVAILABLE"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "display",
+                  "displayOrigin"
+                ],
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "displayOrigin": {
+                          "const": "UNAVAILABLE"
+                        }
+                      }
+                    },
+                    "then": {
+                      "properties": {
+                        "display": {
+                          "type": "null"
+                        }
+                      }
+                    },
+                    "else": {
+                      "properties": {
+                        "display": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "versions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "display": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "displayOrigin": {
+                    "enum": [
+                      "HISTORICAL",
+                      "UNAVAILABLE"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "display",
+                  "displayOrigin"
+                ],
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "displayOrigin": {
+                          "const": "UNAVAILABLE"
+                        }
+                      }
+                    },
+                    "then": {
+                      "properties": {
+                        "display": {
+                          "type": "null"
+                        }
+                      }
+                    },
+                    "else": {
+                      "properties": {
+                        "display": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "contracts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "display": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "displayOrigin": {
+                    "enum": [
+                      "HISTORICAL",
+                      "UNAVAILABLE"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "display",
+                  "displayOrigin"
+                ],
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "displayOrigin": {
+                          "const": "UNAVAILABLE"
+                        }
+                      }
+                    },
+                    "then": {
+                      "properties": {
+                        "display": {
+                          "type": "null"
+                        }
+                      }
+                    },
+                    "else": {
+                      "properties": {
+                        "display": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "sourceVersions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "display": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "displayOrigin": {
+                    "enum": [
+                      "HISTORICAL",
+                      "UNAVAILABLE"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "display",
+                  "displayOrigin"
+                ],
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "displayOrigin": {
+                          "const": "UNAVAILABLE"
+                        }
+                      }
+                    },
+                    "then": {
+                      "properties": {
+                        "display": {
+                          "type": "null"
+                        }
+                      }
+                    },
+                    "else": {
+                      "properties": {
+                        "display": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "retiredVersions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "display": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "displayOrigin": {
+                    "enum": [
+                      "HISTORICAL",
+                      "UNAVAILABLE"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "display",
+                  "displayOrigin"
+                ],
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "displayOrigin": {
+                          "const": "UNAVAILABLE"
+                        }
+                      }
+                    },
+                    "then": {
+                      "properties": {
+                        "display": {
+                          "type": "null"
+                        }
+                      }
+                    },
+                    "else": {
+                      "properties": {
+                        "display": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "deletedDraftVersions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "display": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "displayOrigin": {
+                    "enum": [
+                      "HISTORICAL",
+                      "UNAVAILABLE"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "display",
+                  "displayOrigin"
+                ],
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "displayOrigin": {
+                          "const": "UNAVAILABLE"
+                        }
+                      }
+                    },
+                    "then": {
+                      "properties": {
+                        "display": {
+                          "type": "null"
+                        }
+                      }
+                    },
+                    "else": {
+                      "properties": {
+                        "display": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "recommendedVersions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "display": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "displayOrigin": {
+                    "enum": [
+                      "HISTORICAL",
+                      "UNAVAILABLE"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "display",
+                  "displayOrigin"
+                ],
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "displayOrigin": {
+                          "const": "UNAVAILABLE"
+                        }
+                      }
+                    },
+                    "then": {
+                      "properties": {
+                        "display": {
+                          "type": "null"
+                        }
+                      }
+                    },
+                    "else": {
+                      "properties": {
+                        "display": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "owners": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "display": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "displayOrigin": {
+                    "enum": [
+                      "HISTORICAL",
+                      "UNAVAILABLE"
+                    ]
+                  },
+                  "issuer": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "sub": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "display",
+                  "displayOrigin",
+                  "issuer",
+                  "sub"
+                ],
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "displayOrigin": {
+                          "const": "UNAVAILABLE"
+                        }
+                      }
+                    },
+                    "then": {
+                      "properties": {
+                        "display": {
+                          "type": "null"
+                        }
+                      }
+                    },
+                    "else": {
+                      "properties": {
+                        "display": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "required": []
+        },
+        "correlationId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "redactedFields": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "actor.display",
+              "entity.display",
+              "reason",
+              "before.description",
+              "before.name",
+              "before.shortDescription",
+              "before.detailedDescription",
+              "before.documentation",
+              "before.collaborators",
+              "before.tags",
+              "before.algorithm",
+              "before.framework",
+              "before.datasetDescription",
+              "before.expectedUsage",
+              "before.knownLimitations",
+              "before.preprocessing",
+              "before.postprocessing",
+              "before.metrics",
+              "after.description",
+              "after.name",
+              "after.shortDescription",
+              "after.detailedDescription",
+              "after.documentation",
+              "after.collaborators",
+              "after.tags",
+              "after.algorithm",
+              "after.framework",
+              "after.datasetDescription",
+              "after.expectedUsage",
+              "after.knownLimitations",
+              "after.preprocessing",
+              "after.postprocessing",
+              "after.metrics"
+            ]
+          }
+        },
+        "origin": {
+          "anyOf": [
+            {
+              "enum": [
+                "OWNER",
+                "ADMINISTRATIVE"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "administrativeReason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "actor",
+        "affectedUser",
+        "entity",
+        "action",
+        "result",
+        "reason",
+        "before",
+        "after",
+        "references",
+        "origin",
+        "correlationId",
+        "redactedFields",
+        "administrativeReason"
+      ]
+    }
+  },
+  "required": [
+    "eventId",
+    "eventType",
+    "schemaVersion",
+    "occurredAt",
+    "producer",
+    "operationId",
+    "traceId",
+    "payload"
+  ],
+  "$id": "urn:edh:93:catalog-audit-envelope:3",
+  "title": "EDH-93 — variantes Catálogo V3",
+  "description": "Candidato R3 conforme D19–D21; ocho campos I06/03, derivado del V2 histórico sin alterarlo. Activación condicionada a registro y compatibilidad. Bloqueo de canonicalización decimal documentado en A13.",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "MODEL_RETIRED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "entity": {
+                "properties": {
+                  "type": {
+                    "const": "MODEL"
+                  }
+                }
+              },
+              "action": {
+                "const": "RETIRE"
+              },
+              "before": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/MODEL"
+                  },
+                  {
+                    "properties": {
+                      "status": {
+                        "const": "PUBLICADO"
+                      }
+                    }
+                  }
+                ]
+              },
+              "after": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/MODEL"
+                  },
+                  {
+                    "properties": {
+                      "status": {
+                        "const": "RETIRADO"
+                      }
+                    }
+                  }
+                ]
+              },
+              "references": {
+                "required": [
+                  "retiredVersions",
+                  "deletedDraftVersions"
+                ]
+              },
+              "origin": {
+                "const": "ADMINISTRATIVE"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "VERSION_CREATED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "entity": {
+                "properties": {
+                  "type": {
+                    "const": "MODEL_VERSION"
+                  }
+                }
+              },
+              "action": {
+                "const": "CREATE"
+              },
+              "before": {
+                "type": "null"
+              },
+              "after": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/MODEL_VERSION"
+                  },
+                  {
+                    "properties": {
+                      "status": {
+                        "const": "BORRADOR"
+                      }
+                    }
+                  }
+                ]
+              },
+              "reason": {
+                "type": "null"
+              },
+              "origin": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "VERSION_UPDATED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "entity": {
+                "properties": {
+                  "type": {
+                    "const": "MODEL_VERSION"
+                  }
+                }
+              },
+              "action": {
+                "const": "UPDATE"
+              },
+              "before": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/MODEL_VERSION"
+                  },
+                  {
+                    "properties": {
+                      "status": {
+                        "const": "BORRADOR"
+                      }
+                    }
+                  }
+                ]
+              },
+              "after": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/MODEL_VERSION"
+                  },
+                  {
+                    "properties": {
+                      "status": {
+                        "const": "BORRADOR"
+                      }
+                    }
+                  }
+                ]
+              },
+              "reason": {
+                "type": "null"
+              },
+              "origin": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "VERSION_METRICS_UPDATED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "entity": {
+                "properties": {
+                  "type": {
+                    "const": "MODEL_VERSION"
+                  }
+                }
+              },
+              "action": {
+                "const": "UPDATE_METRICS"
+              },
+              "before": {
+                "allOf": [
+                  {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/MODEL_VERSION"
+                      },
+                      {
+                        "required": [
+                          "metrics"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "status": {
+                        "const": "BORRADOR"
+                      }
+                    }
+                  }
+                ]
+              },
+              "after": {
+                "allOf": [
+                  {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/MODEL_VERSION"
+                      },
+                      {
+                        "required": [
+                          "metrics"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "status": {
+                        "const": "BORRADOR"
+                      }
+                    }
+                  }
+                ]
+              },
+              "reason": {
+                "type": "null"
+              },
+              "origin": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "VERSION_ARTIFACT_UPDATED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "entity": {
+                "properties": {
+                  "type": {
+                    "const": "MODEL_VERSION"
+                  }
+                }
+              },
+              "action": {
+                "const": "UPDATE_ARTIFACT"
+              },
+              "before": {
+                "allOf": [
+                  {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/MODEL_VERSION"
+                      },
+                      {
+                        "required": [
+                          "artifact"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "status": {
+                        "const": "BORRADOR"
+                      }
+                    }
+                  }
+                ]
+              },
+              "after": {
+                "allOf": [
+                  {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/MODEL_VERSION"
+                      },
+                      {
+                        "required": [
+                          "artifact"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "status": {
+                        "const": "BORRADOR"
+                      }
+                    }
+                  }
+                ]
+              },
+              "reason": {
+                "type": "null"
+              },
+              "origin": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "VERSION_PUBLISHED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "entity": {
+                "properties": {
+                  "type": {
+                    "const": "MODEL_VERSION"
+                  }
+                }
+              },
+              "action": {
+                "const": "PUBLISH"
+              },
+              "before": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/MODEL_VERSION"
+                  },
+                  {
+                    "properties": {
+                      "status": {
+                        "const": "BORRADOR"
+                      }
+                    }
+                  }
+                ]
+              },
+              "after": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/MODEL_VERSION"
+                  },
+                  {
+                    "properties": {
+                      "status": {
+                        "const": "PUBLICADA"
+                      }
+                    }
+                  }
+                ]
+              },
+              "reason": {
+                "type": "null"
+              },
+              "origin": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "MODEL_RECOMMENDED_VERSION_CHANGED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "entity": {
+                "properties": {
+                  "type": {
+                    "const": "MODEL"
+                  }
+                }
+              },
+              "action": {
+                "const": "CHANGE_RECOMMENDED_VERSION"
+              },
+              "before": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/MODEL"
+                  },
+                  {
+                    "required": [
+                      "recommendedVersionId"
+                    ]
+                  }
+                ]
+              },
+              "after": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/MODEL"
+                  },
+                  {
+                    "required": [
+                      "recommendedVersionId"
+                    ]
+                  }
+                ]
+              },
+              "reason": {
+                "type": "null"
+              },
+              "origin": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "VERSION_CLONED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "entity": {
+                "properties": {
+                  "type": {
+                    "const": "MODEL_VERSION"
+                  }
+                }
+              },
+              "action": {
+                "const": "CLONE"
+              },
+              "before": {
+                "type": "null"
+              },
+              "after": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/MODEL_VERSION"
+                  },
+                  {
+                    "properties": {
+                      "status": {
+                        "const": "BORRADOR"
+                      }
+                    }
+                  }
+                ]
+              },
+              "reason": {
+                "type": "null"
+              },
+              "references": {
+                "required": [
+                  "sourceVersions"
+                ],
+                "properties": {
+                  "sourceVersions": {
+                    "minItems": 1,
+                    "maxItems": 1
+                  }
+                }
+              },
+              "origin": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "VERSION_DELETED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "entity": {
+                "properties": {
+                  "type": {
+                    "const": "MODEL_VERSION"
+                  }
+                }
+              },
+              "action": {
+                "const": "DELETE"
+              },
+              "before": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/MODEL_VERSION"
+                  },
+                  {
+                    "properties": {
+                      "status": {
+                        "const": "BORRADOR"
+                      }
+                    }
+                  }
+                ]
+              },
+              "after": {
+                "type": "null"
+              },
+              "reason": {
+                "type": "null"
+              },
+              "origin": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "VERSION_RETIRED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "entity": {
+                "properties": {
+                  "type": {
+                    "const": "MODEL_VERSION"
+                  }
+                }
+              },
+              "action": {
+                "const": "RETIRE"
+              },
+              "before": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/MODEL_VERSION"
+                  },
+                  {
+                    "properties": {
+                      "status": {
+                        "const": "PUBLICADA"
+                      }
+                    }
+                  }
+                ]
+              },
+              "after": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/MODEL_VERSION"
+                  },
+                  {
+                    "properties": {
+                      "status": {
+                        "const": "RETIRADA"
+                      }
+                    }
+                  }
+                ]
+              },
+              "origin": {
+                "enum": [
+                  "OWNER",
+                  "ADMINISTRATIVE"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "MODEL_VERSION_CONTRACT_UPDATED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "entity": {
+                "properties": {
+                  "type": {
+                    "const": "MODEL_VERSION_CONTRACT"
+                  }
+                }
+              },
+              "action": {
+                "const": "UPDATE"
+              },
+              "before": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/MODEL_VERSION_CONTRACT"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "after": {
+                "$ref": "#/$defs/MODEL_VERSION_CONTRACT"
+              },
+              "reason": {
+                "type": "null"
+              },
+              "origin": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "origin": {
+                "const": "ADMINISTRATIVE"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "administrativeReason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000,
+                "pattern": "\\S"
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "administrativeReason": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "MODEL_CATEGORY": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "description": {
+          "type": "string"
+        },
+        "isActive": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "isActive"
+      ]
+    },
+    "MODEL": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "categoryId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "status": {
+          "enum": [
+            "BORRADOR",
+            "PUBLICADO",
+            "RETIRADO"
+          ]
+        },
+        "shortDescription": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "detailedDescription": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "documentation": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 20000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "collaborators": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "maxItems": 50
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "maxItems": 50
+        },
+        "recommendedVersionId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "firstPublishedAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "retiredAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ownerIssuer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ownerSub": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "categoryId",
+        "status",
+        "ownerIssuer",
+        "ownerSub"
+      ]
+    },
+    "MODEL_VERSION": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "modelId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "semver": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+        },
+        "status": {
+          "enum": [
+            "BORRADOR",
+            "PUBLICADA",
+            "RETIRADA"
+          ]
+        },
+        "isRecommended": {
+          "type": "boolean"
+        },
+        "algorithm": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "framework": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "trainingDate": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "datasetDescription": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expectedUsage": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "knownLimitations": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "preprocessing": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "postprocessing": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "metrics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "value": {
+                "type": "string",
+                "pattern": "^(?:0|-?(?:[1-9][0-9]*(?:\\.[0-9]*[1-9])?|0\\.[0-9]*[1-9]))$"
+              }
+            },
+            "required": [
+              "name",
+              "value"
+            ]
+          },
+          "$comment": "V3: decimal exacto como string canónico; no modifica API funcional ni históricos."
+        },
+        "artifact": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "status": {
+                  "enum": [
+                    "AVAILABLE"
+                  ]
+                },
+                "sizeBytes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "id",
+                "status",
+                "sizeBytes"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "publishedAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "retiredAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "modelId",
+        "semver",
+        "status"
+      ]
+    },
+    "MODEL_VERSION_CONTRACT": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "modelId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "versionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "contractType": {
+          "enum": [
+            "INPUT",
+            "OUTPUT"
+          ]
+        },
+        "logicalType": {
+          "enum": [
+            "TABULAR",
+            "TEXT",
+            "IMAGE"
+          ]
+        },
+        "schemaVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "id",
+        "modelId",
+        "versionId",
+        "contractType",
+        "logicalType",
+        "schemaVersion",
+        "revision"
+      ]
+    }
+  },
+  "$comment": "I06/03 define envelope V1, por tanto no se aplica mediante allOf al V3. I06/21 rige canonicalización. Fuente V2 SHA-256 9e8d4e6aa28fc5c8c2f2802645ccd57ff03515ee4024b5d6861cd5b3bdca7c1e"
+}

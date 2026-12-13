@@ -1,0 +1,460 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fiuba:edh94:contracts:v1",
+  "title": "EDH-94 contratos lógicos, versión 1",
+  "description": "Forma de transporte para borrador parcial; EDH-96 verifica consistencia, completitud, precisión decimal exacta y semántica de instancia. No valida por sí solo publicación.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Contract"
+    },
+    {
+      "$ref": "#/$defs/ContractSaveRequest"
+    },
+    {
+      "$ref": "#/$defs/ContractsResponse"
+    }
+  ],
+  "$defs": {
+    "Contract": {
+      "type": "object",
+      "required": [
+        "id",
+        "logicalType",
+        "schemaVersion",
+        "revision",
+        "definition"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "logicalType": {
+          "type": "string",
+          "enum": [
+            "TABULAR",
+            "TEXT",
+            "IMAGE"
+          ]
+        },
+        "schemaVersion": {
+          "type": "integer",
+          "const": 1,
+          "description": "Versión de definición soportada por este esquema; el servidor la asigna. Un esquema histórico diferente requiere su validador registrado."
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "definition": {
+          "$ref": "#/$defs/Definition"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "logicalType": {
+                "const": "TABULAR"
+              }
+            },
+            "required": [
+              "logicalType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "definition": {
+                "$ref": "#/$defs/TabularDefinition"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "logicalType": {
+                "const": "TEXT"
+              }
+            },
+            "required": [
+              "logicalType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "definition": {
+                "$ref": "#/$defs/TextDefinition"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "logicalType": {
+                "const": "IMAGE"
+              }
+            },
+            "required": [
+              "logicalType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "definition": {
+                "$ref": "#/$defs/ImageDefinition"
+              }
+            }
+          }
+        }
+      ],
+      "description": " Validación condicional if/then vincula logicalType con la definición incluso cuando está incompleta; restricciones cruzadas en EDH-96."
+    },
+    "Definition": {
+      "description": "Union permisiva para definición parcial; la correspondencia inequívoca se determina por logicalType en ContractSaveRequest y Contract mediante if/then. Reglas de dominio en EDH-96.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TabularDefinition"
+        },
+        {
+          "$ref": "#/$defs/TextDefinition"
+        },
+        {
+          "$ref": "#/$defs/ImageDefinition"
+        }
+      ]
+    },
+    "TabularDefinition": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "configuration": {
+          "$ref": "#/$defs/TabularConfiguration"
+        }
+      }
+    },
+    "TextDefinition": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "configuration": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "minLength": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "maxLength": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            }
+          }
+        }
+      },
+      "description": "Descripción obligatoria para publicar, límites opcionales en puntos de código Unicode, min<=max."
+    },
+    "ImageDefinition": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "configuration": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "minWidth": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1
+            },
+            "maxWidth": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1
+            },
+            "minHeight": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1
+            },
+            "maxHeight": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1
+            }
+          }
+        }
+      },
+      "description": "Descripción obligatoria para publicar; dimensiones enteras positivas en píxeles, min<=max por eje."
+    },
+    "TabularConfiguration": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cardinality": {
+          "type": "string",
+          "enum": [
+            "SINGLE_RECORD",
+            "MULTI_RECORD"
+          ]
+        },
+        "orderSignificant": {
+          "type": "boolean"
+        },
+        "orderField": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "minRecords": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "maxRecords": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TabularField"
+          }
+        }
+      },
+      "description": "SINGLE_RECORD no permite orden ni límites de registros; MULTI_RECORD puede tener minRecords=0 y orden significativo con campo obligatorio/no nullable."
+    },
+    "TabularField": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "STRING",
+            "INTEGER",
+            "DECIMAL",
+            "BOOLEAN",
+            "DATE",
+            "DATETIME"
+          ]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "nullable": {
+          "type": "boolean"
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "minValue": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Sólo INTEGER/DECIMAL; reglas cruzadas por EDH-96. INTEGER integral estricto; DECIMAL(15,6) exige decimal exacto, máximo 9 dígitos enteros y 6 fraccionarios, sin redondeo. JSON number se parsea en decimal exacto; no usar IEEE-754 como única fuente de verdad."
+        },
+        "maxValue": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Sólo INTEGER/DECIMAL; reglas cruzadas por EDH-96. INTEGER integral estricto; DECIMAL(15,6) exige decimal exacto, máximo 9 dígitos enteros y 6 fraccionarios, sin redondeo. JSON number se parsea en decimal exacto; no usar IEEE-754 como única fuente de verdad."
+        },
+        "allowedValues": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          "description": "Cadena o número según tipo de campo. EDH-96 verifica homogeneidad, unicidad semántica, rangos y DECIMAL(15,6) exacto."
+        }
+      }
+    },
+    "ContractSaveRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "expectedRevision",
+        "logicalType",
+        "definition"
+      ],
+      "properties": {
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "logicalType": {
+          "type": "string",
+          "enum": [
+            "TABULAR",
+            "TEXT",
+            "IMAGE"
+          ]
+        },
+        "definition": {
+          "$ref": "#/$defs/Definition"
+        }
+      },
+      "description": "PUT reemplaza integralmente un contrato; expectedRevision 0 para crear, >=1 para editar. Revisión obsoleta 409 aun con contenido idéntico; no-op vigente no audita. Validación condicional if/then vincula logicalType con la definición incluso cuando está incompleta; restricciones cruzadas en EDH-96.",
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "logicalType": {
+                "const": "TABULAR"
+              }
+            },
+            "required": [
+              "logicalType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "definition": {
+                "$ref": "#/$defs/TabularDefinition"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "logicalType": {
+                "const": "TEXT"
+              }
+            },
+            "required": [
+              "logicalType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "definition": {
+                "$ref": "#/$defs/TextDefinition"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "logicalType": {
+                "const": "IMAGE"
+              }
+            },
+            "required": [
+              "logicalType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "definition": {
+                "$ref": "#/$defs/ImageDefinition"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ContractsResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "modelId",
+        "versionId",
+        "contracts"
+      ],
+      "properties": {
+        "modelId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "versionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "contracts": {
+          "type": "object",
+          "required": [
+            "input",
+            "output"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "input": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/Contract"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "output": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/Contract"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

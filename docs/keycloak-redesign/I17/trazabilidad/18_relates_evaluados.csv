@@ -1,0 +1,28 @@
+﻿origen,destino,tipo_propuesto,decisiones,justificacion,relacion_existente,operacion,evidencia,estado
+EDH-7,EDH-67,Relates,D11;D39,Navegación de moderación corregida en US-06/US-22,,CREAR_RELATES_SOLO_R5_P4,"Respaldo R1 760 relaciones, ambos sentidos; revalidar vivo antes de P4",PROPUESTA_NO_EJECUTADA
+EDH-7,EDH-156,Relates,D39,"Guard y menú de administración, consumidor UI",,CREAR_RELATES_SOLO_R5_P4,"Respaldo R1 760 relaciones, ambos sentidos; revalidar vivo antes de P4",PROPUESTA_NO_EJECUTADA
+EDH-158,EDH-98,Relates,D02;D37,Router público Contratos usa autenticación y transporte común,,CREAR_RELATES_SOLO_R5_P4,"Respaldo R1 760 relaciones, ambos sentidos; revalidar vivo antes de P4",PROPUESTA_NO_EJECUTADA
+EDH-158,EDH-156,Relates,D02;D39,Router/frontend Moderación usa transporte común,,CREAR_RELATES_SOLO_R5_P4,"Respaldo R1 760 relaciones, ambos sentidos; revalidar vivo antes de P4",PROPUESTA_NO_EJECUTADA
+EDH-38,EDH-94,Relates,D36,"ErrorResponse, violations y traza de Contratos",,CREAR_RELATES_SOLO_R5_P4,"Respaldo R1 760 relaciones, ambos sentidos; revalidar vivo antes de P4",PROPUESTA_NO_EJECUTADA
+EDH-38,EDH-151,Relates,D36;D39,"ErrorResponse, idempotencia y DTO Moderación",,CREAR_RELATES_SOLO_R5_P4,"Respaldo R1 760 relaciones, ambos sentidos; revalidar vivo antes de P4",PROPUESTA_NO_EJECUTADA
+EDH-94,EDH-96,Relates,D05,Autoridad de schema/validador puro,10413:Relates,PRESERVAR_EXISTENTE_NO_CREAR,"Respaldo R1 760 relaciones, ambos sentidos; revalidar vivo antes de P4",PROPUESTA_NO_EJECUTADA
+EDH-94,EDH-88,Relates,D08,Publicación exige contratos completos,10410:Blocks,PRESERVAR_EXISTENTE_NO_CREAR,"Respaldo R1 760 relaciones, ambos sentidos; revalidar vivo antes de P4",PROPUESTA_NO_EJECUTADA
+EDH-94,EDH-104,Relates,D09;D37,Catálogo usa proyección canónica de contrato,,CREAR_RELATES_SOLO_R5_P4,"Respaldo R1 760 relaciones, ambos sentidos; revalidar vivo antes de P4",PROPUESTA_NO_EJECUTADA
+EDH-94,EDH-112,Relates,D09;D16,Aceptación depende de contrato publicado exacto,,CREAR_RELATES_SOLO_R5_P4,"Respaldo R1 760 relaciones, ambos sentidos; revalidar vivo antes de P4",PROPUESTA_NO_EJECUTADA
+EDH-96,EDH-101,Relates,D09;D37,Validación de instancia mediante biblioteca propietaria,10427:Blocks,PRESERVAR_EXISTENTE_NO_CREAR,"Respaldo R1 760 relaciones, ambos sentidos; revalidar vivo antes de P4",PROPUESTA_NO_EJECUTADA
+EDH-99,EDH-90,Relates,D07;D40,Editor especializado en wizard existente,10576:Relates,PRESERVAR_EXISTENTE_NO_CREAR,"Respaldo R1 760 relaciones, ambos sentidos; revalidar vivo antes de P4",PROPUESTA_NO_EJECUTADA
+EDH-93,EDH-35,Relates,D20,"Publicador común, no worker paralelo",10570:Relates,PRESERVAR_EXISTENTE_NO_CREAR,"Respaldo R1 760 relaciones, ambos sentidos; revalidar vivo antes de P4",PROPUESTA_NO_EJECUTADA
+EDH-93,EDH-36,Relates,D19;D20;D21,Registro variantes y consumidor auditoría,10571:Relates,PRESERVAR_EXISTENTE_NO_CREAR,"Respaldo R1 760 relaciones, ambos sentidos; revalidar vivo antes de P4",PROPUESTA_NO_EJECUTADA
+EDH-93,EDH-97,Relates,D10;D20,Outbox de contratos por mutación efectiva,10435:Relates,PRESERVAR_EXISTENTE_NO_CREAR,"Respaldo R1 760 relaciones, ambos sentidos; revalidar vivo antes de P4",PROPUESTA_NO_EJECUTADA
+EDH-93,EDH-154,Relates,D18;D20;D29,Retiro comparte outbox del productor propietario,,CREAR_RELATES_SOLO_R5_P4,"Respaldo R1 760 relaciones, ambos sentidos; revalidar vivo antes de P4",PROPUESTA_NO_EJECUTADA
+EDH-79,EDH-154,Relates,D13;D29,RetireModel propietario reutilizado,10562:Blocks,PRESERVAR_EXISTENTE_NO_CREAR,"Respaldo R1 760 relaciones, ambos sentidos; revalidar vivo antes de P4",PROPUESTA_NO_EJECUTADA
+EDH-92,EDH-154,Relates,D14;D29,RetireVersion propietario reutilizado,10563:Blocks,PRESERVAR_EXISTENTE_NO_CREAR,"Respaldo R1 760 relaciones, ambos sentidos; revalidar vivo antes de P4",PROPUESTA_NO_EJECUTADA
+EDH-152,EDH-163,Relates,D43,Migración/privilegios del registro idempotente,,CREAR_RELATES_SOLO_R5_P4,"Respaldo R1 760 relaciones, ambos sentidos; revalidar vivo antes de P4",PROPUESTA_NO_EJECUTADA
+EDH-95,EDH-163,Relates,D43,Migración/privilegios de contratos,,CREAR_RELATES_SOLO_R5_P4,"Respaldo R1 760 relaciones, ambos sentidos; revalidar vivo antes de P4",PROPUESTA_NO_EJECUTADA
+EDH-155,EDH-121,Relates,D17;D39,"moderationMetadata, interfaz exacta de Execution API",,CREAR_RELATES_SOLO_R5_P4,"Respaldo R1 760 relaciones, ambos sentidos; revalidar vivo antes de P4",PROPUESTA_NO_EJECUTADA
+EDH-154,EDH-112,Relates,D16,Precedencia de aceptación CONFIRMED con retiro,,CREAR_RELATES_SOLO_R5_P4,"Respaldo R1 760 relaciones, ambos sentidos; revalidar vivo antes de P4",PROPUESTA_NO_EJECUTADA
+EDH-154,EDH-148,Relates,D41;D42,Visibilidad pública y cobertura tras retiro; preservar histórico,,CREAR_RELATES_SOLO_R5_P4,"Respaldo R1 760 relaciones, ambos sentidos; revalidar vivo antes de P4",PROPUESTA_NO_EJECUTADA
+EDH-153,EDH-103,Relates,D38,Reutilizar adaptador de identidad I11; sin duplicar catálogo público,,CREAR_RELATES_SOLO_R5_P4,"Respaldo R1 760 relaciones, ambos sentidos; revalidar vivo antes de P4",PROPUESTA_NO_EJECUTADA
+EDH-36,EDH-97,Relates,D19;D21,Registro de nueva variante de contrato con productor EDH-97,,CREAR_RELATES_SOLO_R5_P4,"Respaldo R1 760 relaciones, ambos sentidos; revalidar vivo antes de P4",PROPUESTA_NO_EJECUTADA
+EDH-36,EDH-154,Relates,D18;D21,Consumidor de variante administrativa producida por EDH-79/92; no evento duplicado,,CREAR_RELATES_SOLO_R5_P4,"Respaldo R1 760 relaciones, ambos sentidos; revalidar vivo antes de P4",PROPUESTA_NO_EJECUTADA
+EDH-157,EDH-122,Relates,D16;D44,Regresión de precedencia/privacidad de inferencias,,CREAR_RELATES_SOLO_R5_P4,"Respaldo R1 760 relaciones, ambos sentidos; revalidar vivo antes de P4",PROPUESTA_NO_EJECUTADA

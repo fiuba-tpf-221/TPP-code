@@ -1,0 +1,612 @@
+openapi: 3.1.0
+info:
+  title: EDH-94 Contratos públicos de versión
+  version: 1.0.0
+  description: Router modular EDH-98; EDH-97 servicio local. JWT Keycloak, models.manage
+    y ownership en las tres operaciones. I17-R2 D03–D10/D36/D37. No habilita HTTP
+    interno ni BFF autónomo.
+paths:
+  /api/v1/models/{modelId}/versions/{versionId}/contracts:
+    get:
+      summary: Consultar contratos INPUT y OUTPUT en un snapshot consistente
+      operationId: getVersionContracts
+      parameters: &id001
+      - name: modelId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: versionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: INPUT y OUTPUT, null si no existen
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractsResponse'
+              example:
+                modelId: 550e8400-e29b-41d4-a716-446655440001
+                versionId: 550e8400-e29b-41d4-a716-446655440002
+                contracts:
+                  input:
+                    id: 550e8400-e29b-41d4-a716-446655440000
+                    logicalType: TEXT
+                    schemaVersion: 1
+                    revision: 1
+                    definition:
+                      description: Texto
+                  output: null
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '400':
+          description: 'INVALID_REQUEST: parámetros o DTO estructuralmente inválidos.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '401':
+          description: '401'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+              example: Bearer
+        '403':
+          description: '403'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '404':
+          description: '404'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '500':
+          description: '500'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '503':
+          description: '503'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+      description: Snapshot de INPUT y OUTPUT en transacción de sólo lectura y aislamiento
+        REPEATABLE READ.
+      x-permission: models.manage
+      x-ownership: model
+      x-functional-owner: EDH-97
+      x-router-owner: EDH-98
+  /api/v1/models/{modelId}/versions/{versionId}/contracts/input:
+    put:
+      summary: Reemplazar contrato INPUT completo de versión BORRADOR
+      operationId: putInputContract
+      parameters: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContractSaveRequest'
+            examples:
+              tabular:
+                summary: TABULAR completo
+                value:
+                  expectedRevision: 0
+                  logicalType: TABULAR
+                  definition:
+                    description: Mediciones
+                    configuration:
+                      cardinality: MULTI_RECORD
+                      minRecords: 0
+                      orderSignificant: false
+                      fields:
+                      - name: depth
+                        description: Profundidad
+                        type: DECIMAL
+                        required: true
+                        nullable: false
+                        minValue: 0
+                        maxValue: 999999999.999999
+              text:
+                summary: TEXT
+                value:
+                  expectedRevision: 0
+                  logicalType: TEXT
+                  definition:
+                    description: Respuesta
+                    configuration:
+                      minLength: 0
+                      maxLength: 5000
+              image:
+                summary: IMAGE
+                value:
+                  expectedRevision: 0
+                  logicalType: IMAGE
+                  definition:
+                    description: Mapa
+                    configuration:
+                      minWidth: 1
+                      minHeight: 1
+              draft:
+                summary: Borrador incompleto consistente
+                value:
+                  expectedRevision: 0
+                  logicalType: TABULAR
+                  definition:
+                    configuration:
+                      fields: []
+      responses:
+        '200':
+          description: Guardado o no-op; revision sin incrementar si no hay cambios
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contract'
+              example:
+                id: 550e8400-e29b-41d4-a716-446655440000
+                logicalType: TEXT
+                schemaVersion: 1
+                revision: 1
+                definition:
+                  description: Texto
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '400':
+          description: 'INVALID_REQUEST: parámetros o DTO estructuralmente inválidos.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '401':
+          description: '401'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+              example: Bearer
+        '403':
+          description: '403'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '404':
+          description: '404'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '409':
+          description: CONTRACT_MODIFIED para revisión obsoleta; VERSION_NOT_EDITABLE
+            para estado no editable. No mutación ni evento de éxito.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '422':
+          description: 'Definición contradictoria: CONTRACT_DEFINITION_INVALID; violations[].field,
+            code, message (EDH-38).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: CONTRACT_DEFINITION_INVALID
+                message: La definición es inconsistente.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                violations:
+                - field: definition.configuration.fields[0].maxValue
+                  code: INVALID_RANGE
+                  message: El máximo no puede ser menor al mínimo.
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '500':
+          description: '500'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '503':
+          description: '503'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+      description: 'Reemplazo completo con expectedRevision y verificación transaccional
+        de propietario/estado. Errores: 409 revisión obsoleta o versión no editable;
+        422 definición contradictoria; 503 dependencia transitoria. No-op de contenido
+        idéntico con revisión vigente conserva revisión y auditoría. La validación
+        condicional del DTO no exige completitud de publicación. La precisión decimal
+        no puede verificarse con seguridad usando sólo un JSON number binario: EDH-96
+        valida representación exacta antes de persistir.'
+      x-permission: models.manage
+      x-ownership: model
+      x-functional-owner: EDH-97
+      x-router-owner: EDH-98
+  /api/v1/models/{modelId}/versions/{versionId}/contracts/output:
+    put:
+      summary: Reemplazar contrato OUTPUT completo de versión BORRADOR
+      operationId: putOutputContract
+      parameters: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContractSaveRequest'
+            examples:
+              tabular:
+                summary: TABULAR completo
+                value:
+                  expectedRevision: 0
+                  logicalType: TABULAR
+                  definition:
+                    description: Mediciones
+                    configuration:
+                      cardinality: MULTI_RECORD
+                      minRecords: 0
+                      orderSignificant: false
+                      fields:
+                      - name: depth
+                        description: Profundidad
+                        type: DECIMAL
+                        required: true
+                        nullable: false
+                        minValue: 0
+                        maxValue: 999999999.999999
+              text:
+                summary: TEXT
+                value:
+                  expectedRevision: 0
+                  logicalType: TEXT
+                  definition:
+                    description: Respuesta
+                    configuration:
+                      minLength: 0
+                      maxLength: 5000
+              image:
+                summary: IMAGE
+                value:
+                  expectedRevision: 0
+                  logicalType: IMAGE
+                  definition:
+                    description: Mapa
+                    configuration:
+                      minWidth: 1
+                      minHeight: 1
+              draft:
+                summary: Borrador incompleto consistente
+                value:
+                  expectedRevision: 0
+                  logicalType: TABULAR
+                  definition:
+                    configuration:
+                      fields: []
+      responses:
+        '200':
+          description: Guardado o no-op; revision sin incrementar si no hay cambios
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contract'
+              example:
+                id: 550e8400-e29b-41d4-a716-446655440000
+                logicalType: TEXT
+                schemaVersion: 1
+                revision: 1
+                definition:
+                  description: Texto
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '400':
+          description: 'INVALID_REQUEST: parámetros o DTO estructuralmente inválidos.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '401':
+          description: '401'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+              example: Bearer
+        '403':
+          description: '403'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '404':
+          description: '404'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '409':
+          description: CONTRACT_MODIFIED para revisión obsoleta; VERSION_NOT_EDITABLE
+            para estado no editable. No mutación ni evento de éxito.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '422':
+          description: 'Definición contradictoria: CONTRACT_DEFINITION_INVALID; violations[].field,
+            code, message (EDH-38).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: CONTRACT_DEFINITION_INVALID
+                message: La definición es inconsistente.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                violations:
+                - field: definition.configuration.fields[0].maxValue
+                  code: INVALID_RANGE
+                  message: El máximo no puede ser menor al mínimo.
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '500':
+          description: '500'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '503':
+          description: '503'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+      description: 'Reemplazo completo con expectedRevision y verificación transaccional
+        de propietario/estado. Errores: 409 revisión obsoleta o versión no editable;
+        422 definición contradictoria; 503 dependencia transitoria. No-op de contenido
+        idéntico con revisión vigente conserva revisión y auditoría. La validación
+        condicional del DTO no exige completitud de publicación. La precisión decimal
+        no puede verificarse con seguridad usando sólo un JSON number binario: EDH-96
+        valida representación exacta antes de persistir.'
+      x-permission: models.manage
+      x-ownership: model
+      x-functional-owner: EDH-97
+      x-router-owner: EDH-98
+components:
+  securitySchemes:
+    bearerAuth:
+      $ref: ../../I02/01-security-common.openapi.yaml#/components/securitySchemes/bearerAuth
+  schemas:
+    Contract:
+      $ref: ./A02-contratos.schema.json#/$defs/Contract
+    Definition:
+      $ref: ./A02-contratos.schema.json#/$defs/Definition
+    TabularDefinition:
+      $ref: ./A02-contratos.schema.json#/$defs/TabularDefinition
+    TextDefinition:
+      $ref: ./A02-contratos.schema.json#/$defs/TextDefinition
+    ImageDefinition:
+      $ref: ./A02-contratos.schema.json#/$defs/ImageDefinition
+    TabularConfiguration:
+      $ref: ./A02-contratos.schema.json#/$defs/TabularConfiguration
+    TabularField:
+      $ref: ./A02-contratos.schema.json#/$defs/TabularField
+    ContractSaveRequest:
+      $ref: ./A02-contratos.schema.json#/$defs/ContractSaveRequest
+    ContractsResponse:
+      $ref: ./A02-contratos.schema.json#/$defs/ContractsResponse
+    ErrorResponse:
+      $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+security:
+- bearerAuth: []

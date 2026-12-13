@@ -1,0 +1,1244 @@
+openapi: 3.1.0
+info:
+  title: Moderación administrativa — I17
+  version: 1.0.0
+  description: US-22; contrato documental R3. Activación condicionada a gates I17/I15.
+    No BFF autónomo.
+servers:
+- url: /
+components:
+  securitySchemes:
+    bearerAuth:
+      $ref: ../../I02/01-security-common.openapi.yaml#/components/securitySchemes/bearerAuth
+  schemas:
+    ErrorResponse:
+      $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/ErrorResponse
+    RetirementRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - reason
+      properties:
+        reason:
+          type: string
+          description: Trim Unicode en backend; 1..2000 puntos de código tras trim;
+            sin blancos exclusivos. Validación semántica HTTP 400.
+    ModelSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        ownerId:
+          type: string
+          minLength: 1
+          description: Subject opaco exacto, issuer acreditado por contexto propietario.
+        ownerDisplayName:
+          type: string
+        categoryId:
+          type: string
+          format: uuid
+        categoryName:
+          type: string
+        status:
+          type: string
+          enum:
+          - BORRADOR
+          - PUBLICADO
+          - RETIRADO
+        updatedAt:
+          type: string
+          format: date-time
+        publishedVersionsCount:
+          type: integer
+          minimum: 0
+        availableActions:
+          type: array
+          items:
+            type: string
+            enum:
+            - VIEW
+            - RETIRE
+      required:
+      - id
+      - name
+      - ownerId
+      - ownerDisplayName
+      - categoryId
+      - categoryName
+      - status
+      - updatedAt
+      - publishedVersionsCount
+      - availableActions
+      additionalProperties: false
+    Page:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelSummary'
+        pagination: &id004
+          allOf:
+          - $ref: ../../I02/01-security-common.openapi.yaml#/components/schemas/Pagination
+          - properties:
+              pageSize:
+                const: 20
+      required:
+      - items
+      - pagination
+    ModelDetail:
+      type: object
+      description: Proyección cerrada, documentación sanitizada según propietario.
+      properties:
+        model:
+          $ref: '#/components/schemas/ModelSummary'
+        shortDescription:
+          type: string
+        detailedDescription:
+          type: string
+        documentation:
+          type:
+          - string
+          - 'null'
+        tags:
+          type: array
+          items:
+            type: string
+        collaborators:
+          type: array
+          items:
+            type: string
+        recommendedVersionId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+      required:
+      - model
+      - shortDescription
+      - detailedDescription
+      - documentation
+      - tags
+      - collaborators
+      - recommendedVersionId
+      additionalProperties: false
+    VersionDetail:
+      type: object
+      description: Referencia opaca al artefacto, no URL firmada
+      properties:
+        id:
+          type: string
+          format: uuid
+        modelId:
+          type: string
+          format: uuid
+        semver:
+          type: string
+          pattern: ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$
+        status:
+          type: string
+          enum:
+          - BORRADOR
+          - PUBLICADA
+          - RETIRADA
+        metadata:
+          type: object
+          additionalProperties: false
+          properties:
+            algorithm:
+              type:
+              - string
+              - 'null'
+            framework:
+              type:
+              - string
+              - 'null'
+            datasetDescription:
+              type:
+              - string
+              - 'null'
+            expectedUsage:
+              type:
+              - string
+              - 'null'
+            knownLimitations:
+              type:
+              - string
+              - 'null'
+            preprocessing:
+              type:
+              - string
+              - 'null'
+            postprocessing:
+              type:
+              - string
+              - 'null'
+            trainingDate:
+              type:
+              - string
+              - 'null'
+              format: date
+            createdAt:
+              type: string
+              format: date-time
+            publishedAt:
+              type:
+              - string
+              - 'null'
+              format: date-time
+            retiredAt:
+              type:
+              - string
+              - 'null'
+              format: date-time
+            isRecommended:
+              type: boolean
+          description: Proyección de campos I10; presencia según contrato propietario.
+          required:
+          - isRecommended
+          - createdAt
+        metrics:
+          type: array
+          items:
+            $ref: ../../I10/anexos/A01-versiones-public.openapi.CANDIDATO.yaml#/components/schemas/Metric
+        inputContract:
+          anyOf:
+          - $ref: ./A02-contratos.schema.json#/$defs/Contract
+          - type: 'null'
+        outputContract:
+          anyOf:
+          - $ref: ./A02-contratos.schema.json#/$defs/Contract
+          - type: 'null'
+        artifactReference:
+          type:
+          - string
+          - 'null'
+      required:
+      - id
+      - modelId
+      - semver
+      - status
+      - metadata
+      - metrics
+      - inputContract
+      - outputContract
+      - artifactReference
+      additionalProperties: false
+      allOf:
+      - if:
+          properties:
+            status:
+              enum:
+              - PUBLICADA
+              - RETIRADA
+        then:
+          properties:
+            inputContract:
+              $ref: ./A02-contratos.schema.json#/$defs/Contract
+            outputContract:
+              $ref: ./A02-contratos.schema.json#/$defs/Contract
+    ExecutionSummary:
+      $ref: ../../I15/anexos/A02-inferences-internal.openapi.yaml#/components/schemas/ModerationItem
+    ModelRetirementResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        modelId: &id001
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - RETIRADO
+        retiredAt: &id002
+          type: string
+          format: date-time
+        affectedPublishedVersions:
+          type: integer
+          minimum: 0
+        deletedDraftVersions:
+          type: integer
+          minimum: 0
+        operationId: &id003
+          type: string
+          format: uuid
+      required:
+      - modelId
+      - status
+      - retiredAt
+      - affectedPublishedVersions
+      - deletedDraftVersions
+      - operationId
+    VersionRetirementResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        modelId: *id001
+        versionId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - RETIRADA
+        retiredAt: *id002
+        operationId: *id003
+      required:
+      - modelId
+      - versionId
+      - status
+      - retiredAt
+      - operationId
+    ExecutionPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExecutionSummary'
+        pagination: *id004
+      required:
+      - items
+      - pagination
+paths:
+  /api/v1/admin/models:
+    get:
+      security:
+      - bearerAuth: []
+      x-required-permission: models.moderate
+      summary: Listado administrativo
+      parameters:
+      - name: search
+        in: query
+        schema:
+          type: string
+          description: Trim Unicode, máximo 200 caracteres después de trim.
+      - name: categoryId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum:
+          - BORRADOR
+          - PUBLICADO
+          - RETIRADO
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - name: pageSize
+        in: query
+        schema:
+          type: integer
+          const: 20
+          default: 20
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '400':
+          description: 'INVALID_REQUEST: DTO, parámetros o motivo inválidos.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '401':
+          description: Token ausente o inválido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+              example: Bearer
+        '403':
+          description: Permiso models.moderate ausente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '500':
+          description: Falla inesperada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '503':
+          description: Dependencia no disponible o no certificable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+      description: D11–D18, D29, D36, D38–D39; autorización backend y proyección cerrada.
+        Consulta autorizada; no SQL cruzado ni datos privados.
+      x-owner: EDH-153
+  /api/v1/admin/models/{modelId}:
+    get:
+      security:
+      - bearerAuth: []
+      x-required-permission: models.moderate
+      summary: Detalle administrativo de modelo
+      parameters:
+      - name: modelId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelDetail'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '400':
+          description: 'INVALID_REQUEST: DTO, parámetros o motivo inválidos.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '401':
+          description: Token ausente o inválido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+              example: Bearer
+        '403':
+          description: Permiso models.moderate ausente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '404':
+          description: Recurso o pertenencia inexistente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '500':
+          description: Falla inesperada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '503':
+          description: Dependencia no disponible o no certificable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+      description: D11–D18, D29, D36, D38–D39; autorización backend y proyección cerrada.
+        Consulta autorizada; no SQL cruzado ni datos privados.
+      x-owner: EDH-153
+  /api/v1/admin/models/{modelId}/versions:
+    get:
+      security:
+      - bearerAuth: []
+      x-required-permission: models.moderate
+      summary: Versiones de modelo
+      parameters:
+      - name: modelId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VersionDetail'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '400':
+          description: 'INVALID_REQUEST: DTO, parámetros o motivo inválidos.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '401':
+          description: Token ausente o inválido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+              example: Bearer
+        '403':
+          description: Permiso models.moderate ausente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '404':
+          description: Recurso o pertenencia inexistente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '500':
+          description: Falla inesperada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '503':
+          description: Dependencia no disponible o no certificable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+      description: D11–D18, D29, D36, D38–D39; autorización backend y proyección cerrada.
+        Consulta autorizada; no SQL cruzado ni datos privados.
+      x-owner: EDH-153
+  /api/v1/admin/models/{modelId}/versions/{versionId}:
+    get:
+      security:
+      - bearerAuth: []
+      x-required-permission: models.moderate
+      summary: Detalle de versión
+      parameters:
+      - name: modelId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: versionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VersionDetail'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '400':
+          description: 'INVALID_REQUEST: DTO, parámetros o motivo inválidos.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '401':
+          description: Token ausente o inválido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+              example: Bearer
+        '403':
+          description: Permiso models.moderate ausente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '404':
+          description: Recurso o pertenencia inexistente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '500':
+          description: Falla inesperada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '503':
+          description: Dependencia no disponible o no certificable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+      description: D11–D18, D29, D36, D38–D39; autorización backend y proyección cerrada.
+        Consulta autorizada; no SQL cruzado ni datos privados.
+      x-owner: EDH-153
+  /api/v1/admin/models/{modelId}/executions:
+    get:
+      security:
+      - bearerAuth: []
+      x-required-permission: models.moderate
+      summary: Histórico operativo resumido
+      parameters:
+      - name: modelId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExecutionPage'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '400':
+          description: 'INVALID_REQUEST: DTO, parámetros o motivo inválidos.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '401':
+          description: Token ausente o inválido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+              example: Bearer
+        '403':
+          description: Permiso models.moderate ausente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '404':
+          description: Recurso o pertenencia inexistente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '500':
+          description: Falla inesperada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '503':
+          description: Dependencia no disponible o no certificable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+      description: D11–D18, D29, D36, D38–D39; autorización backend y proyección cerrada.
+        Consulta autorizada; no SQL cruzado ni datos privados.
+      x-owner: EDH-155/121
+  /api/v1/admin/models/{modelId}/retirement:
+    post:
+      security:
+      - bearerAuth: []
+      x-required-permission: models.moderate
+      summary: Retiro administrativo del modelo
+      parameters:
+      - name: modelId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetirementRequest'
+            example:
+              reason: Incumplimiento de política de publicación
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelRetirementResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '400':
+          description: 'INVALID_REQUEST: DTO, parámetros o motivo inválidos.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '401':
+          description: Token ausente o inválido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+              example: Bearer
+        '403':
+          description: Permiso models.moderate ausente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '404':
+          description: Recurso o pertenencia inexistente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '409':
+          description: Estado incompatible, fingerprint distinto o RESOURCE_BUSY.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '500':
+          description: Falla inesperada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '503':
+          description: Dependencia no disponible o no certificable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+      description: D11–D18, D29, D36, D38–D39; autorización backend y proyección cerrada.
+        Retiro propietario, idempotencia y outbox atómicos; sin I/O bajo locks.
+      x-owner: EDH-154/79/92
+  /api/v1/admin/models/{modelId}/versions/{versionId}/retirement:
+    post:
+      security:
+      - bearerAuth: []
+      x-required-permission: models.moderate
+      summary: Retiro administrativo de versión
+      parameters:
+      - name: modelId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: versionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetirementRequest'
+            example:
+              reason: Incumplimiento de política de publicación
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VersionRetirementResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '400':
+          description: 'INVALID_REQUEST: DTO, parámetros o motivo inválidos.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '401':
+          description: Token ausente o inválido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+              example: Bearer
+        '403':
+          description: Permiso models.moderate ausente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '404':
+          description: Recurso o pertenencia inexistente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '409':
+          description: Estado incompatible, fingerprint distinto o RESOURCE_BUSY.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '500':
+          description: Falla inesperada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+        '503':
+          description: Dependencia no disponible o no certificable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Trace-Id:
+              $ref: ../../I02/01-security-common.openapi.yaml#/components/headers/TraceId
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              required: true
+      description: D11–D18, D29, D36, D38–D39; autorización backend y proyección cerrada.
+        Retiro propietario, idempotencia y outbox atómicos; sin I/O bajo locks.
+      x-owner: EDH-154/79/92
+security:
+- bearerAuth: []
+x-normative-decisions:
+- D11–D18
+- D29
+- D36
+- D38
+- D39
