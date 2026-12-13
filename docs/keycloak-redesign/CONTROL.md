@@ -882,3 +882,77 @@ Conservar todas las salvedades I01–I15, en particular 322 candidatos históric
 EDH-67 moderación fuera del alcance de I16, no introducir permisos, flujos ni nueva máquina de estados por inferencia. I17 conciliación global de incrementos, contratos, gates, referencias, relaciones, salvedades y eventual limpieza de adjuntos históricos exclusivamente con autorización expresa, respaldo e integridad; recuperar alcance exacto desde CONTROL y fuentes antes de decidir. No reabrir incrementos cerrados salvo incompatibilidad demostrada. Mantener rama exclusiva y autorizaciones por escritura.
 
 **I16 cerrado documentalmente con salvedades.** R1–R4 y R5-P1–P5 completos; P6 registra este cierre sujeto a verificación remota del commit de CONTROL.md. Balance: 184 decisiones, 17 precisiones, 22 archivos normativos, ocho descripciones, un título, 14 anexos en siete tarjetas, siete Relates nuevos, cero Blocks nuevos, 1.720 registros pendientes, 0/12 gates certificados. P6 exclusivamente CONTROL.md, sin escritura Jira, cambio productivo, merge ni despliegue. Próximo I17 conforme planificación y conciliación de fuentes.
+
+
+## I17 — Conciliación transversal, Contratos y Moderación — CIERRE DOCUMENTAL
+
+**Fecha:** 2026-12-13. **Estado:** CERRADO DOCUMENTALMENTE CON SALVEDADES; NO CERTIFICADO OPERATIVAMENTE. I01–I16 preservados íntegramente. US-15 Contratos, US-22 Moderación, EDH-93 integración de eventos y conciliación transversal. US-09 Dominios retirado; 21 US vigentes y uno retirado, no 21 implementados.
+
+### R1–R4 — Fuentes, decisiones y congelamiento
+
+Base normativa anterior 63e92dc8c4b901534668a8edff9aedc89e50c4e4. R1: inventario de 167 tarjetas, 760 relaciones y 352 adjuntos; respaldo R1A de 352/352 originales cotejados por tamaño y SHA-256 según A25. No constituye auditoría global nueva de Jira. R2 D01–D46 y P01–P04 aprobadas; R3 materialización A01–A25 y T01–T13 y resoluciones documentales B-R3-01/02 en A12/A13, sin certificación de productores, consumidores, migraciones, grants ni backfill. R4 aprobación integral de bytes, operaciones y salvedades. ZIP congelado I17_R4_paquete_documental_candidato (1).zip, SHA-256 18d9916ed88bf3565baef47597a4f9054109db8f7b460f524aba8f965c2acf5a. Inventario control/inventario_materializado_38.csv, control/jira_operaciones_32.csv, control/jira_relates_18.csv y control/jira_adjuntos_nuevos_20.csv. Las leyendas de candidato de documentos publicados se conservan como bytes aprobados; este registro establece el cierre documental, no altera los anexos.
+
+Fuentes normativas fijas: [I17](https://github.com/fiuba-tpf-221/TPP-code/tree/7c7dadd9417129e4252efc6fee2e0407046080fc/docs/keycloak-redesign/I17), en particular A25 cierre y traspaso, A22 hallazgos y salvedades, A21 gates, A24 plan, A23 inventario y T08–T13. A01–A06 Contratos, A07–A11 Moderación, A12–A15 eventos/outbox, A16–A25 consolidación. EDH-21 referencia transversal; no nueva historia, permiso ni tarjeta. No duplicar autoridad normativa I01–I16.
+
+### R5-P1–P2 — Publicación y verificación independiente
+
+Commit documental 7c7dadd9417129e4252efc6fee2e0407046080fc, rama exclusiva redisenio-keycloak. P1 publicación local autorizada; P2 independiente PASS informado: 175/175 hashes generales, 38/38 archivos normativos por tamaño, SHA-256 y Git blob SHA-1, CRC conforme. 38 altas exclusivamente I17 (25 anexos y 13 matrices); CONTROL previo blob edaa61a84ecb60c49fe10e879d7faaa70bad0b87. No cambios productivos. Evidencias de P1/P2 en expediente de ejecución, no se presume nueva validación binaria completa en P6.
+
+### R5-P3 — Jira
+
+32/32 tarjetas actualizadas y revisadas según expediente P3: 19 descripciones integrales (18 propias US-15/US-22 y EDH-93), 13 complementos puntuales EDH-7/11/21/33/34/36/79/82/90/92/121/158/163, dos títulos EDH-98 y EDH-156; siete escrituras REST y 25 MCP. Preservar atributos protegidos, relaciones y adjuntos históricos según verificaciones disponibles. Igualdad estructural exacta ADF nativo no certificada para 25 escrituras MCP; discrepancias HTML anteriores sin certificación de resolución; render visual efectivo pendiente. EDH-60: divergencia de hash global histórico no demostrada, igualdad ADF acreditada en verificaciones REST anteriores. EDH-101: reconciliación por lectura posterior e historial, sin repetir escritura. No afirmar equivalencia semántica exhaustiva de las obligaciones narrativas históricas; 194 criterios individualizados y 458 bloques históricos no acreditan dicha equivalencia. No certificar campos no inspeccionados ni alterar estados por cierre.
+
+### R5-P4 — Relaciones
+
+18 Relates autorizados, CSV SHA-256 65722c5ed48748b9ffa7563bb7aff4e3d817fc545d721b9c086741a73bcfe511. Creación mediante MCP en cinco lotes, ausencia previa en ambos extremos, lectura posterior bilateral y preservación de IDs preexistentes por operación; cero Blocks nuevos. Pares según registro de ejecución:
+
+- EDH-7↔EDH-67; EDH-7↔EDH-156; EDH-158↔EDH-98; EDH-158↔EDH-156.
+- EDH-38↔EDH-94; EDH-38↔EDH-151; EDH-94↔EDH-104; EDH-94↔EDH-112.
+- EDH-93↔EDH-154; EDH-152↔EDH-163; EDH-95↔EDH-163; EDH-155↔EDH-121.
+- EDH-154↔EDH-112; EDH-154↔EDH-148; EDH-153↔EDH-103; EDH-36↔EDH-97.
+- EDH-36↔EDH-154; EDH-157↔EDH-122.
+
+Verificación bilateral individual, no auditoría de totalidad de 760 vínculos históricos ni certificación de igualdad estructural de todos los campos.
+
+### R5-P5 — Adjuntos
+
+Carga manual del responsable, paquete I17_R5_P5_anexos_por_tarjeta.zip SHA-256 33427a6366d90124afa00cd45d86fc9932e07481a932fd26d8dd76f9026e6e9b. Verificación de archivos preparados contra R4 informada PASS 20/20 por tamaño, SHA-256 y Git blob SHA-1. Lectura final Jira 2026-12-13: nombres, tamaños, IDs, unicidad y propietarios:
+
+| Tarjeta | Anexo | ID Jira | Bytes |
+|---|---|---:|---:|
+| EDH-94 | A01-contratos-public.openapi.yaml | 10673 | 21691 |
+| EDH-94 | A02-contratos.schema.json | 10671 | 11656 |
+| EDH-94 | A03-contratos-dominio-integraciones.md | 10672 | 26109 |
+| EDH-95 | A04-contratos-persistencia-referencia.sql | 10670 | 3668 |
+| EDH-99 | A05-editor-contratos-versiones.md | 10669 | 16252 |
+| EDH-102 | A06-contratos-aceptacion.csv | 10668 | 32705 |
+| EDH-151 | A07-moderacion-public.openapi.yaml | 10666 | 38031 |
+| EDH-151 | A08-moderacion-dominio-integraciones.md | 10667 | 32888 |
+| EDH-152 | A09-moderacion-idempotencia-referencia.sql | 10665 | 2275 |
+| EDH-156 | A10-moderacion-frontend.md | 10664 | 16224 |
+| EDH-157 | A11-moderacion-aceptacion.csv | 10663 | 69906 |
+| EDH-93 | A12-eventos-catalogo-v3.schema.json | 10662 | 50066 |
+| EDH-93 | A13-auditoria-outbox-EDH93.md | 10660 | 13067 |
+| EDH-93 | A14-EDH93-aceptacion.csv | 10661 | 20381 |
+| EDH-36 | A15-eventos-variantes.csv | 10659 | 33493 |
+| EDH-21 | A16-arquitectura-seguridad-integracion.md | 10658 | 33226 |
+| EDH-38 | A17-catalogo-http.csv | 10654 | 2010912 |
+| EDH-21 | A18-responsabilidades-interfaces.csv | 10657 | 2012576 |
+| EDH-21 | A19-casos-de-uso.csv | 10656 | 10782 |
+| EDH-21 | A24-plan-implementacion.md | 10655 | 12848 |
+
+20/20 nuevos en 12 propietarias; 42 adjuntos totales en ellas, 22 históricos preservados por ID/nombre/tamaño (EDH-21 seis, EDH-36 uno, EDH-93 dos, EDH-94 cinco, EDH-151 ocho). Cero faltantes o duplicados detectados. Igualdad binaria por descarga Jira NO certificada. Cero candidatos a eliminación y cero eliminaciones autorizadas; conservar los 352 antecedentes inventariados. No afirmar relectura global de todos. Cualquier eventual retirada futura exige autorización específica, respaldo, hash, sustituto e impacto; no queda autorizada por este cierre.
+
+### Aceptación, gates y salvedades acumuladas
+
+A20 conserva 4.425 registros, no pruebas independientes ni ejecutadas; 58 columnas P01 y 256.650 celdas cotejadas según A22. 290 adaptaciones, 322 candidatos I10 (34 precisiones, 288 aserciones históricas bajo precedencia normativa) y 60 reglas históricas preservadas; cobertura exhaustiva y propiedad individual de los 322 no demostradas. No deduplicar ni inventar ausencias. 454 declaraciones de interfaces no son 454 endpoints activos; diez operaciones públicas propias I17 (tres Contratos, siete Moderación). 83 hallazgos en T07, H01–H08 no reconstruidos, 28 observaciones visuales no certifican React. Las 16 entradas recuperadas de salvedades CONTROL permanecen en T11; todas las demás salvedades anteriores también permanecen.
+
+Validación estática R3 reportada PASS v07: OpenAPI A01/A07 openapi-spec-validator 0.7.2, SQL A04/A09 pglast 7.25 sin ejecución, A02/A12 JSON Schema Draft 2020-12 y 31 fixtures estructurales. No extrapolar a SDK, ejecución SQL, seguridad, consumidores, runtime ni aceptación real. B-R3-01/02 resueltos documentalmente solamente; purga outbox conforme I07/07 e I07/09, publicador EDH-35, EDH-93 integra productores.
+
+A21 conserva 101 condiciones/gates históricos con sus estados exactos y dos propios I17-G01 (EDH-94/102 Contratos y consumidores), I17-G02 (EDH-151/157 Moderación y precedencia durable), ambos OPEN_PROPUESTO; 0 certificados por I17. P04 conserva cinco gates I08 con dos correspondencias reconstruidas, 43 escenarios y 76 vínculos; no renumerar ni cerrar por inferencia. Mantener QA-P09A-09, CAT-04, I11-G06, I14-G05, I15-G11, doce I16 y demás gates previos; equivalencia EDH-36/11/154, ADF/HTML/render, binarios Jira, SDK/manifest/artifactRef, runtime, ACL/migraciones/restore, perfiles técnicos, audiencias, snapshots/posiciones, topología, broker y cobertura permanecen según sus salvedades originales. No certificar implementación, despliegue ni ejecución. A22/A25 y CONTROL precedente prevalecen para el detalle de pendientes.
+
+### Traspaso a desarrollo y cierre general
+
+A24 establece orden propuesto: fundamentos I01/I02/I05/I07 y auditoría I06; administración I03/I04; categorías I08/modelos I09; versiones I10 y Contratos I17 (validador/persistencia antes de publicación); Catálogo I11/I14, favoritos I12, rating I13; Inferencias I15; Métricas I16; Moderación I17 sobre transición propietaria e historial local; integración y regresión por gates. Paralelizar sólo donde contratos y dependencias lo permitan. Evidencia real por entorno, commit, fixture, estímulo, oráculo y resultado sanitizado conforme D35. No habilitar producción antes de certificar dependencias. Este orden no autoriza implementación, migraciones, merge ni despliegue.
+
+**I17 cerrado documentalmente con salvedades, sujeto a comprobación remota del commit P6.** R1–R4 aprobados, R5-P1–P5 completados. P6 autorizado exclusivamente para CONTROL.md, preservando contenido anterior. Balance: 46 decisiones, cuatro precisiones, dos resoluciones documentales R3, 38 documentos, 32 tarjetas, dos títulos, 18 Relates, cero Blocks nuevos, 20 anexos en 12 tarjetas, cero eliminaciones, 4.425 registros y 103 condiciones/gates inventariados. I01–I17 completan el rediseño documental, no la implementación. No modificar Jira ni otras ramas, no cerrar gates operativos por este acto. Cualquier desarrollo posterior requiere su propio alcance y autorización.
