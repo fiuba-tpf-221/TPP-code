@@ -1,0 +1,301 @@
+test_exp_01_full (test_coverage_gate.CoverageGateTests.test_exp_01_full) ... ERROR
+test_exp_02_threshold (test_coverage_gate.CoverageGateTests.test_exp_02_threshold) ... ERROR
+test_exp_03_below (test_coverage_gate.CoverageGateTests.test_exp_03_below) ... ERROR
+test_exp_04_fraction (test_coverage_gate.CoverageGateTests.test_exp_04_fraction) ... ERROR
+test_exp_04_large_integers (test_coverage_gate.CoverageGateTests.test_exp_04_large_integers) ... ERROR
+test_exp_05_zero (test_coverage_gate.CoverageGateTests.test_exp_05_zero) ... ERROR
+test_exp_06_empty (test_coverage_gate.CoverageGateTests.test_exp_06_empty) ... ERROR
+test_exp_07_negative_covered (test_coverage_gate.CoverageGateTests.test_exp_07_negative_covered) ... ERROR
+test_exp_07_negative_total (test_coverage_gate.CoverageGateTests.test_exp_07_negative_total) ... ERROR
+test_exp_08_excess (test_coverage_gate.CoverageGateTests.test_exp_08_excess) ... ERROR
+test_exp_09_bool_covered (test_coverage_gate.CoverageGateTests.test_exp_09_bool_covered) ... ERROR
+test_exp_09_bool_total (test_coverage_gate.CoverageGateTests.test_exp_09_bool_total) ... ERROR
+test_exp_09_float_covered (test_coverage_gate.CoverageGateTests.test_exp_09_float_covered) ... ERROR
+test_exp_09_float_total (test_coverage_gate.CoverageGateTests.test_exp_09_float_total) ... ERROR
+test_exp_09_none_covered (test_coverage_gate.CoverageGateTests.test_exp_09_none_covered) ... ERROR
+test_exp_09_none_total (test_coverage_gate.CoverageGateTests.test_exp_09_none_total) ... ERROR
+test_exp_09_str_covered (test_coverage_gate.CoverageGateTests.test_exp_09_str_covered) ... ERROR
+test_exp_09_str_total (test_coverage_gate.CoverageGateTests.test_exp_09_str_total) ... ERROR
+test_exp_10_both_fail (test_coverage_gate.CoverageGateTests.test_exp_10_both_fail) ... ERROR
+test_exp_10_both_pass (test_coverage_gate.CoverageGateTests.test_exp_10_both_pass) ... ERROR
+test_exp_10_branches_fail (test_coverage_gate.CoverageGateTests.test_exp_10_branches_fail) ... ERROR
+test_exp_10_invalid_branch_type (test_coverage_gate.CoverageGateTests.test_exp_10_invalid_branch_type) ... ERROR
+test_exp_10_invalid_branches (test_coverage_gate.CoverageGateTests.test_exp_10_invalid_branches) ... ERROR
+test_exp_10_invalid_line_type (test_coverage_gate.CoverageGateTests.test_exp_10_invalid_line_type) ... ERROR
+test_exp_10_invalid_lines (test_coverage_gate.CoverageGateTests.test_exp_10_invalid_lines) ... ERROR
+test_exp_10_lines_fail (test_coverage_gate.CoverageGateTests.test_exp_10_lines_fail) ... ERROR
+
+======================================================================
+ERROR: test_exp_01_full (test_coverage_gate.CoverageGateTests.test_exp_01_full)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_coverage_gate.py", line 8, in test_exp_01_full
+    self.assertIs(meets_threshold(100, 100), True)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "coverage_gate.py", line 2, in meets_threshold
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_exp_02_threshold (test_coverage_gate.CoverageGateTests.test_exp_02_threshold)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_coverage_gate.py", line 11, in test_exp_02_threshold
+    self.assertIs(meets_threshold(95, 100), True)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "coverage_gate.py", line 2, in meets_threshold
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_exp_03_below (test_coverage_gate.CoverageGateTests.test_exp_03_below)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_coverage_gate.py", line 14, in test_exp_03_below
+    self.assertIs(meets_threshold(94, 100), False)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "coverage_gate.py", line 2, in meets_threshold
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_exp_04_fraction (test_coverage_gate.CoverageGateTests.test_exp_04_fraction)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_coverage_gate.py", line 17, in test_exp_04_fraction
+    self.assertIs(meets_threshold(949, 1000), False)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "coverage_gate.py", line 2, in meets_threshold
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_exp_04_large_integers (test_coverage_gate.CoverageGateTests.test_exp_04_large_integers)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_coverage_gate.py", line 99, in test_exp_04_large_integers
+    self.assertIs(meets_threshold(95 * 10**18 - 1, 100 * 10**18), False)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "coverage_gate.py", line 2, in meets_threshold
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_exp_05_zero (test_coverage_gate.CoverageGateTests.test_exp_05_zero)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_coverage_gate.py", line 20, in test_exp_05_zero
+    self.assertIs(meets_threshold(0, 1), False)
+                  ^^^^^^^^^^^^^^^^^^^^^
+  File "coverage_gate.py", line 2, in meets_threshold
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_exp_06_empty (test_coverage_gate.CoverageGateTests.test_exp_06_empty)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_coverage_gate.py", line 24, in test_exp_06_empty
+    meets_threshold(0, 0)
+  File "coverage_gate.py", line 2, in meets_threshold
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_exp_07_negative_covered (test_coverage_gate.CoverageGateTests.test_exp_07_negative_covered)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_coverage_gate.py", line 28, in test_exp_07_negative_covered
+    meets_threshold(-1, 10)
+  File "coverage_gate.py", line 2, in meets_threshold
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_exp_07_negative_total (test_coverage_gate.CoverageGateTests.test_exp_07_negative_total)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_coverage_gate.py", line 32, in test_exp_07_negative_total
+    meets_threshold(0, -1)
+  File "coverage_gate.py", line 2, in meets_threshold
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_exp_08_excess (test_coverage_gate.CoverageGateTests.test_exp_08_excess)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_coverage_gate.py", line 36, in test_exp_08_excess
+    meets_threshold(11, 10)
+  File "coverage_gate.py", line 2, in meets_threshold
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_exp_09_bool_covered (test_coverage_gate.CoverageGateTests.test_exp_09_bool_covered)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_coverage_gate.py", line 40, in test_exp_09_bool_covered
+    meets_threshold(True, 1)
+  File "coverage_gate.py", line 2, in meets_threshold
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_exp_09_bool_total (test_coverage_gate.CoverageGateTests.test_exp_09_bool_total)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_coverage_gate.py", line 44, in test_exp_09_bool_total
+    meets_threshold(0, False)
+  File "coverage_gate.py", line 2, in meets_threshold
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_exp_09_float_covered (test_coverage_gate.CoverageGateTests.test_exp_09_float_covered)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_coverage_gate.py", line 48, in test_exp_09_float_covered
+    meets_threshold(0.5, 1)
+  File "coverage_gate.py", line 2, in meets_threshold
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_exp_09_float_total (test_coverage_gate.CoverageGateTests.test_exp_09_float_total)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_coverage_gate.py", line 52, in test_exp_09_float_total
+    meets_threshold(1, 1.0)
+  File "coverage_gate.py", line 2, in meets_threshold
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_exp_09_none_covered (test_coverage_gate.CoverageGateTests.test_exp_09_none_covered)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_coverage_gate.py", line 64, in test_exp_09_none_covered
+    meets_threshold(None, 1)
+  File "coverage_gate.py", line 2, in meets_threshold
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_exp_09_none_total (test_coverage_gate.CoverageGateTests.test_exp_09_none_total)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_coverage_gate.py", line 68, in test_exp_09_none_total
+    meets_threshold(0, None)
+  File "coverage_gate.py", line 2, in meets_threshold
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_exp_09_str_covered (test_coverage_gate.CoverageGateTests.test_exp_09_str_covered)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_coverage_gate.py", line 56, in test_exp_09_str_covered
+    meets_threshold("1", 1)
+  File "coverage_gate.py", line 2, in meets_threshold
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_exp_09_str_total (test_coverage_gate.CoverageGateTests.test_exp_09_str_total)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_coverage_gate.py", line 60, in test_exp_09_str_total
+    meets_threshold(0, "1")
+  File "coverage_gate.py", line 2, in meets_threshold
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_exp_10_both_fail (test_coverage_gate.CoverageGateTests.test_exp_10_both_fail)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_coverage_gate.py", line 80, in test_exp_10_both_fail
+    self.assertIs(evaluate_gate(94, 100, 18, 20), False)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "coverage_gate.py", line 8, in evaluate_gate
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_exp_10_both_pass (test_coverage_gate.CoverageGateTests.test_exp_10_both_pass)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_coverage_gate.py", line 71, in test_exp_10_both_pass
+    self.assertIs(evaluate_gate(95, 100, 19, 20), True)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "coverage_gate.py", line 8, in evaluate_gate
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_exp_10_branches_fail (test_coverage_gate.CoverageGateTests.test_exp_10_branches_fail)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_coverage_gate.py", line 74, in test_exp_10_branches_fail
+    self.assertIs(evaluate_gate(95, 100, 18, 20), False)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "coverage_gate.py", line 8, in evaluate_gate
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_exp_10_invalid_branch_type (test_coverage_gate.CoverageGateTests.test_exp_10_invalid_branch_type)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_coverage_gate.py", line 88, in test_exp_10_invalid_branch_type
+    evaluate_gate(94, 100, False, 1)
+  File "coverage_gate.py", line 8, in evaluate_gate
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_exp_10_invalid_branches (test_coverage_gate.CoverageGateTests.test_exp_10_invalid_branches)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_coverage_gate.py", line 84, in test_exp_10_invalid_branches
+    evaluate_gate(94, 100, 0, 0)
+  File "coverage_gate.py", line 8, in evaluate_gate
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_exp_10_invalid_line_type (test_coverage_gate.CoverageGateTests.test_exp_10_invalid_line_type)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_coverage_gate.py", line 96, in test_exp_10_invalid_line_type
+    evaluate_gate(1, None, 1, 1)
+  File "coverage_gate.py", line 8, in evaluate_gate
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_exp_10_invalid_lines (test_coverage_gate.CoverageGateTests.test_exp_10_invalid_lines)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_coverage_gate.py", line 92, in test_exp_10_invalid_lines
+    evaluate_gate(0, 0, 1, 1)
+  File "coverage_gate.py", line 8, in evaluate_gate
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_exp_10_lines_fail (test_coverage_gate.CoverageGateTests.test_exp_10_lines_fail)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_coverage_gate.py", line 77, in test_exp_10_lines_fail
+    self.assertIs(evaluate_gate(94, 100, 19, 20), False)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "coverage_gate.py", line 8, in evaluate_gate
+    raise NotImplementedError
+NotImplementedError
+
+----------------------------------------------------------------------
+Ran 26 tests in 0.002s
+
+FAILED (errors=26)

@@ -1,0 +1,24 @@
+import sys, unittest, json, io
+from pathlib import Path
+base=Path(sys.argv[1]); out=Path(sys.argv[2]); mode=sys.argv[3]
+sys.path.insert(0,str(base))
+if mode == "coverage":
+    import coverage
+    cov=coverage.Coverage(branch=True,timid=True,data_file=None,config_file=False,include=[str(base/"coverage_gate.py")])
+    cov.start()
+if mode == "red":
+    import types
+    module=types.ModuleType("coverage_gate")
+    exec(compile((base/"evidence/skeleton.txt").read_bytes(),"skeleton.txt","exec"),module.__dict__)
+    sys.modules["coverage_gate"]=module
+suite=unittest.defaultTestLoader.discover(str(base/"tests"))
+result=unittest.TextTestRunner(verbosity=2).run(suite)
+if mode == "coverage":
+    cov.stop(); cov.json_report(outfile=str(out/"coverage_new.json"))
+summary=dict(tests=result.testsRun, failures=len(result.failures), errors=len(result.errors), skipped=len(result.skipped), expected_failures=len(result.expectedFailures), unexpected_successes=len(result.unexpectedSuccesses))
+(out/(mode+"_summary.json")).write_text(json.dumps(summary,indent=2))
+assert result.testsRun==26 and not result.skipped and not result.expectedFailures and not result.unexpectedSuccesses
+if mode == "red":
+    assert len(result.errors)==26 and not result.failures and all("NotImplementedError" in e for _,e in result.errors)
+else:
+    assert result.wasSuccessful() and not result.errors and not result.failures

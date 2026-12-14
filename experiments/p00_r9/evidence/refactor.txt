@@ -1,0 +1,31 @@
+test_exp_01_full (test_coverage_gate.CoverageGateTests.test_exp_01_full) ... ok
+test_exp_02_threshold (test_coverage_gate.CoverageGateTests.test_exp_02_threshold) ... ok
+test_exp_03_below (test_coverage_gate.CoverageGateTests.test_exp_03_below) ... ok
+test_exp_04_fraction (test_coverage_gate.CoverageGateTests.test_exp_04_fraction) ... ok
+test_exp_04_large_integers (test_coverage_gate.CoverageGateTests.test_exp_04_large_integers) ... ok
+test_exp_05_zero (test_coverage_gate.CoverageGateTests.test_exp_05_zero) ... ok
+test_exp_06_empty (test_coverage_gate.CoverageGateTests.test_exp_06_empty) ... ok
+test_exp_07_negative_covered (test_coverage_gate.CoverageGateTests.test_exp_07_negative_covered) ... ok
+test_exp_07_negative_total (test_coverage_gate.CoverageGateTests.test_exp_07_negative_total) ... ok
+test_exp_08_excess (test_coverage_gate.CoverageGateTests.test_exp_08_excess) ... ok
+test_exp_09_bool_covered (test_coverage_gate.CoverageGateTests.test_exp_09_bool_covered) ... ok
+test_exp_09_bool_total (test_coverage_gate.CoverageGateTests.test_exp_09_bool_total) ... ok
+test_exp_09_float_covered (test_coverage_gate.CoverageGateTests.test_exp_09_float_covered) ... ok
+test_exp_09_float_total (test_coverage_gate.CoverageGateTests.test_exp_09_float_total) ... ok
+test_exp_09_none_covered (test_coverage_gate.CoverageGateTests.test_exp_09_none_covered) ... ok
+test_exp_09_none_total (test_coverage_gate.CoverageGateTests.test_exp_09_none_total) ... ok
+test_exp_09_str_covered (test_coverage_gate.CoverageGateTests.test_exp_09_str_covered) ... ok
+test_exp_09_str_total (test_coverage_gate.CoverageGateTests.test_exp_09_str_total) ... ok
+test_exp_10_both_fail (test_coverage_gate.CoverageGateTests.test_exp_10_both_fail) ... ok
+test_exp_10_both_pass (test_coverage_gate.CoverageGateTests.test_exp_10_both_pass) ... ok
+test_exp_10_branches_fail (test_coverage_gate.CoverageGateTests.test_exp_10_branches_fail) ... ok
+test_exp_10_invalid_branch_type (test_coverage_gate.CoverageGateTests.test_exp_10_invalid_branch_type) ... ok
+test_exp_10_invalid_branches (test_coverage_gate.CoverageGateTests.test_exp_10_invalid_branches) ... ok
+test_exp_10_invalid_line_type (test_coverage_gate.CoverageGateTests.test_exp_10_invalid_line_type) ... ok
+test_exp_10_invalid_lines (test_coverage_gate.CoverageGateTests.test_exp_10_invalid_lines) ... ok
+test_exp_10_lines_fail (test_coverage_gate.CoverageGateTests.test_exp_10_lines_fail) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 0.001s
+
+OK

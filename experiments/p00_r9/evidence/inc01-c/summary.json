@@ -1,0 +1,21 @@
+{
+  "status": "PASS",
+  "input_zip_sha256": "34e96104f120b4d55393b4c46ce39ba20d6562fd3e1a1128f6de658f353b1fbc",
+  "wheel": "coverage-7.16.1-cp312-cp312-macosx_11_0_arm64.whl",
+  "wheel_sha256": "070acb9da788dff743a4d36fc015feee12d68f0349959017542017c79f59c21c",
+  "coverage_version": "7.16.1",
+  "lines": [
+    12,
+    12
+  ],
+  "branches": [
+    6,
+    6
+  ],
+  "tests": 26,
+  "originals_preserved": 11,
+  "copy_preserved": 11,
+  "source_sha256": "e5c0e735ad4881a1058f1821dd4b9b27b86c3cd9fe300735b2bb1609c94f6ca7",
+  "tests_sha256": "2e1037402e1c89db6c034ae3aa947b24b385fdd006a2b14b6286e38ffacfe6c3",
+  "method": "fresh venv; official PyPI index; pinned SHA-256; independent integer gates; no Git commands"
+}

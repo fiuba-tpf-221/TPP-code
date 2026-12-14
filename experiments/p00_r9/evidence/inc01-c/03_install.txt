@@ -1,0 +1,5 @@
+exit_code=0
+Looking in links: /private/tmp/P00_R9_INC01_C_csptix8o/wheels
+Processing ./wheels/coverage-7.16.1-cp312-cp312-macosx_11_0_arm64.whl (from -r /private/tmp/P00_R9_INC01_C_csptix8o/requirements.txt (line 1))
+Installing collected packages: coverage
+Successfully installed coverage-7.16.1
