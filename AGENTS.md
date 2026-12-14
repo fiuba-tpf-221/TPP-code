@@ -1,6 +1,6 @@
 # Directivas de ingeniería — Trabajo Final
 
-Versión: 2.0 · Fecha: 13 de diciembre de 2026 · Vigencia desde la incorporación autorizada y verificada en desarrollo-integral
+Versión: 2.1 · Fecha: 14 de diciembre de 2026 · Vigencia desde la incorporación autorizada y verificada en desarrollo-integral
 
 ## 1. Propósito y alcance
 
@@ -135,6 +135,28 @@ Aplicar criterios equivalentes a JavaScript, scripts, configuración e infraestr
 - **D57.** No incorporar secretos ni datos sensibles a evidencias.
 
 Probar autorizaciones negativas, límites, aislamiento y ausencia de secretos según el riesgo. No exponer credenciales en informes ni copiar configuraciones sensibles entre ambientes.
+
+### Precisiones v2.1 — Seguridad de la sesión Codex (R10-C)
+
+- **SEC-01.** No realizar búsquedas recursivas en HOME, ni inventarios indiscriminados del equipo.
+- **SEC-02.** Limitar lecturas al Worktree autorizado y fuentes expresamente autorizadas, incluidos runtimes conocidos y metadatos Git compartidos necesarios. La disponibilidad técnica de una ruta no constituye autorización para explorarla.
+- **SEC-03.** No acceder a recursos personales, incluidos Fotos, OneDrive, iCloud, credenciales SSH, AWS u otras cuentas y datos ajenos al alcance.
+- **SEC-04.** Descubrir herramientas por PATH y rutas conocidas y autorizadas; no buscar instalaciones o cachés mediante exploración amplia.
+- **SEC-05.** No reutilizar entornos virtuales de otros proyectos.
+- **SEC-06.** Detener la parte afectada ante dependencias faltantes; informar el bloqueo y acordar una provisión controlada antes de reintentar.
+- **SEC-07.** Verificar procedencia oficial o autorizada, versión e integridad de dependencias antes de instalar o ejecutar; conservar evidencia reproducible y no reutilizar artefactos de procedencia no acreditada.
+- **SEC-08.** No ocultar errores de permisos durante verificaciones de seguridad ni interpretar una falla de invocación como denegación comprobada.
+- **SEC-09.** Detener los procesos auxiliares iniciados por la tarea cuando dejen de ser necesarios, sin interferir con procesos ajenos; comprobar su finalización.
+- **SEC-10.** Ante una solicitud inesperada de privacidad o permisos del sistema operativo, suspender la tarea afectada, no concederla ni reintentar por otra vía, registrar el hecho sin datos sensibles y solicitar revisión del responsable.
+
+- **B4-D01.** Mantener exclusivamente las cuatro herramientas Atlassian autorizadas: getAccessibleAtlassianResources, getJiraIssue, listJiraIssueComments y searchJiraIssuesUsingJql.
+- **B4-D02.** Mantener deshabilitadas las apps adicionales en Codex.
+- **B4-D03.** No utilizar las trece herramientas internas de codex_tui durante las tareas ordinarias.
+- **B4-D04.** No utilizar orquestación entre sesiones sin autorización explícita; una autorización metodológica no habilita herramientas ni recursos adicionales por sí misma.
+- **B4-D05.** Incorporar estas restricciones a AGENTS.md y verificar su adopción por Worktree.
+- **B4-D06.** Registrar que la restricción de codex_tui es normativa y no una deshabilitación técnica.
+
+Consultar `docs/engineering/security-controls.md` y `docs/engineering/worktrees-environments.md`. Usar el perfil local verificado `fiuba-development` para desarrollo, con alcance de Worktree, aprobaciones puntuales bajo on-request, red directa deshabilitada en configuración y apps adicionales deshabilitadas. La auditoría exclusivamente de lectura conserva su modalidad read-only/never y no se convierte en desarrollo por iniciar un perfil con capacidad de escritura. No utilizar el sandbox como autorización para ampliar alcance. No guardar aprobaciones sensibles persistentes; no seleccionar aprobación permanente. Si un comando permitido metodológicamente requiere salir del sandbox, solicitar una aprobación única para ese comando exacto y directorio; no eludir denegaciones ni ampliar raíces de escritura. Docker se opera fuera del sandbox por el responsable o con aprobación individual conforme D36; la consulta de versiones de npm por Node no acredita instalaciones ni ejecución productiva. No acceder a configuraciones o cachés personales para resolver fallos. Las rutas y excepciones técnicas son específicas del entorno verificado, no permisos generales para otros equipos.
 
 ## 7. Datos y procesamiento asíncrono
 
@@ -282,6 +304,21 @@ Cobertura unitaria mínima de 95 % en líneas y ramas de backend y frontend, y f
 
 Consultar `docs/engineering/worktrees-environments.md`. Los commits locales están comprendidos en la autorización de implementación dentro del Worktree asignado. La autorización metodológica de implementación no sustituye el permiso técnico: si el sandbox deniega git add o git commit por la ubicación de los metadatos compartidos, solicitar aprobación puntual independiente para cada comando exacto y su directorio, sin reglas permanentes ni ampliación de raíces de escritura. Verificar alcance, rama, HEAD y staging antes; comprobar índices y referencias ajenos después. Ante rechazo o fallo, detener escrituras y registrar el estado mediante lectura. No eludir el sandbox. Push ordinario y apertura de PR requieren autorización específica. La regla original sobre autorización no habilita a Codex a realizar push forzado ni reescribir historia compartida, incluso con aprobación puntual. Codex no realiza merge; lo realiza el responsable o un mecanismo distinto expresamente autorizado. Retirar un Worktree requiere autorización independiente y está bloqueado si hay cambios pendientes, commits no preservados o recursos de pertenencia o estado no resueltos. No cambiar el checkout principal por iniciativa propia.
 
+### Precisiones v2.1 — Alcance por rama y colaboración (R10-C)
+
+- **B5-D01.** No crear rulesets ni modificar protecciones de GitHub en este flujo; respetar la administración y el trabajo del equipo.
+- **B5-D02.** Utilizar desarrollo-integral como única rama de integración de nuestro flujo.
+- **B5-D03.** Codex trabaja exclusivamente en una rama de tarea autorizada por sesión, con su Worktree asignado.
+- **B5-D04.** Codex no realiza escrituras directas sobre desarrollo-integral; el Worktree de integración es referencia para lectura y verificación.
+- **B5-D05.** Integrar mediante PR, revisión independiente, aceptación y autorización expresa; el merge lo realiza el responsable o mecanismo distinto expresamente autorizado, nunca Codex.
+- **B5-D06.** No modificar ramas de otros integrantes.
+- **B5-D07.** Verificar rama, Worktree y commit base exacto antes de cada tarea, además de remoto, estado y upstream aplicables.
+- **B5-D08.** Prohibir force push, eliminación de ramas y reescritura de historia sin autorización específica. Se mantiene D19 y la prohibición absoluta para Codex de force push, reescritura de historia compartida y merge, incluso con aprobación puntual. Cualquier retirada de rama o Worktree por el responsable requiere autorización separada, preservación y controles previos; no forzar eliminación.
+- **B5-D09.** Preservar cambios concurrentes de otros integrantes; ante divergencia, detener escrituras afectadas, revisar conflictos semánticos y acordar reconciliación sin sobrescribir trabajo ajeno.
+- **B5-D10.** Incorporar estas obligaciones a AGENTS.md y verificar su adopción por Worktree.
+
+Estos controles son operativos y normativos, no reglas de protección de ramas impuestas a todo el repositorio. No sustituyen D13–D21 ni las aprobaciones exactas de Git. La rama de tarea se asigna antes de iniciar Codex; una nueva rama o Worktree requiere decisión explícita. Una consulta en integración no autoriza modificaciones. En un repositorio compartido no se presume inmovilidad de referencias ajenas; conciliar cambios legítimos del equipo sin atribuirlos a Codex ni restablecerlos por iniciativa propia.
+
 ## 12. Flujo esperado de una tarea
 
 1. Entender: resumir objetivo y criterios de aceptación.
@@ -358,3 +395,7 @@ Este documento es una base de trabajo, no una lista de funcionalidades a impleme
 - **D60.** Resolver explícitamente la adopción de nuevas versiones en Worktrees existentes.
 
 El plan maestro se registra en `docs/engineering/CONTROL.md`. Solo adoptar cambios aprobados; preservar la versión de referencia de cada tarea y resolver divergencias antes de continuar. Registrar versión y commit de AGENTS.md por Worktree, evaluar todos los abiertos ante cambios y documentar decisión, autorización y evidencia de adopción según `docs/engineering/worktrees-environments.md`.
+
+### Registro de revisión v2.1 (R10-C)
+
+La versión 2.1 añade los controles de seguridad y colaboración derivados de INC01, INC02 y las decisiones R10-B4/B5, sin derogar las quince secciones ni D01–D60 de R8. Se mantienen íntegros los gates de calidad y la metodología diferencial pendiente de D00. Las precisiones v2.1 complementan y, exclusivamente para el perfil de desarrollo actualmente verificado, actualizan las referencias operativas iniciales de R5/R8; no reducen ninguna obligación anterior. La aprobación y publicación de estas directivas no certifican seguridad integral, ejecución productiva ni cierre de gates históricos. Ver alcance, evidencias y salvedades en `docs/engineering/security-controls.md`. La adopción requiere decisión explícita por Worktree según D60.
