@@ -4,6 +4,7 @@ import { touch } from '../session/activity';
 // AuthContext registra acá qué hacer si el backend dice que la sesión ya no es válida.
 let onUnauthorized = null;
 export const setUnauthorizedHandler = (fn) => { onUnauthorized = fn; };
+export const notifyUnauthorized = () => onUnauthorized?.();
 
 // Quién entrega el token: por defecto el de la sesión simulada; con Keycloak, un proveedor que lo renueva si hace falta.
 const fromSession = async () => sessionStore.get()?.token;
@@ -36,7 +37,7 @@ export async function http(path, { method = 'GET', body, headers } = {}) {
     body: body ? JSON.stringify(body) : undefined,
   });
 
-  if (res.status === 401 && token) onUnauthorized?.();
+  if (res.status === 401 && token) notifyUnauthorized();
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
     throw new ApiError(res.status, data.detail || 'No se pudo completar la solicitud', data.field);

@@ -3,7 +3,7 @@ import { AuthContext } from './context';
 import { keycloak, INIT_OPTIONS } from './keycloak';
 import { userFromToken } from './keycloakUser';
 import { sessionStore } from '../../shared/utils/session';
-import { touch } from '../../shared/session/activity';
+import { clearActivity, touch } from '../../shared/session/activity';
 import { setTokenProvider, setUnauthorizedHandler } from '../../shared/api/httpClient';
 import { useSessionTimeout } from './useSessionTimeout';
 import { SESSION_TIMEOUT_NOTICE } from './messages';
@@ -49,6 +49,7 @@ export default function KeycloakAuthProvider({ children }) {
           setSession(next);
         } else {
           sessionStore.clear();
+          clearActivity();
         }
         setPhase('ready');
       })
@@ -56,8 +57,18 @@ export default function KeycloakAuthProvider({ children }) {
       .finally(() => clearTimeout(timer));
   }, []);
 
+  const syncUser = useCallback(() => {
+    if (!keycloak.tokenParsed) return;
+    const user = userFromToken(keycloak.tokenParsed);
+    if (JSON.stringify(sessionStore.get()?.user) === JSON.stringify(user)) return;
+    const next = { user };
+    sessionStore.set(next);
+    setSession(next);
+  }, []);
+
   // Cierra la sesión local y también la de Keycloak (si no, "Iniciar sesión" volvería a entrar sin pedir credenciales).
   const endSession = useCallback((expired) => {
+    clearActivity();
     sessionStore.clear();
     setSession(null);
     return keycloak.logout({ redirectUri: absolute(ROUTES.LOGIN + (expired ? `?${EXPIRED_PARAM}=1` : '')) });
@@ -69,18 +80,30 @@ export default function KeycloakAuthProvider({ children }) {
 
   useEffect(() => {
     setUnauthorizedHandler(expire); // el backend rechazó el token
+    keycloak.onAuthRefreshSuccess = syncUser;
+    keycloak.onAuthLogout = () => {
+      clearActivity();
+      sessionStore.clear();
+      setSession(null);
+    };
     // Antes de cada petición se renueva el token si está por vencer; si Keycloak ya no tiene la sesión, se cierra.
     setTokenProvider(async () => {
       try {
-        await keycloak.updateToken(30);
+        const refreshed = await keycloak.updateToken(30);
+        if (refreshed) syncUser();
       } catch {
         expire();
         return undefined;
       }
       return keycloak.token;
     });
-    return () => { setUnauthorizedHandler(null); setTokenProvider(null); };
-  }, [expire]);
+    return () => {
+      setUnauthorizedHandler(null);
+      setTokenProvider(null);
+      keycloak.onAuthRefreshSuccess = undefined;
+      keycloak.onAuthLogout = undefined;
+    };
+  }, [expire, syncUser]);
 
   // Redirigen a Keycloak y, al terminar, vuelven a la ruta indicada.
   const login = useCallback((path = ROUTES.HOME) => keycloak.login({ redirectUri: absolute(path) }), []);

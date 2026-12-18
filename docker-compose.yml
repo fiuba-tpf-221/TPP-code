@@ -171,6 +171,13 @@ services:
       - MINIO_ENDPOINT=minio:9000
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
       - OTEL_SERVICE_NAME=backend-api
+      - KEYCLOAK_URL=http://keycloak:8080
+      - KEYCLOAK_REALM=tpp-realm
+      - KEYCLOAK_CLIENT_ID=frontend-client
+      - KEYCLOAK_VERIFY_ISSUER=${KEYCLOAK_VERIFY_ISSUER:-false}
+      - KEYCLOAK_ALLOWED_ISSUERS=${KEYCLOAK_ALLOWED_ISSUERS:-http://localhost:8080/realms/tpp-realm}
+      - KEYCLOAK_ADMIN_CLIENT_ID=${KEYCLOAK_ADMIN_CLIENT_ID:-backend-admin}
+      - KEYCLOAK_ADMIN_CLIENT_SECRET=${KEYCLOAK_ADMIN_CLIENT_SECRET:-backend-admin-dev-secret}
       - TRACING_SERVICE_VERSION=${TRACING_SERVICE_VERSION:-0.1.0}
       - TRACING_ENVIRONMENT=${TRACING_ENVIRONMENT:-development}
       - TRACING_ENABLED=${TRACING_ENABLED:-true}

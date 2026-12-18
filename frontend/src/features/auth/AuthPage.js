@@ -32,7 +32,8 @@ export default function AuthPage() {
 
   const viaKeycloak = provider === 'keycloak';
 
-  const hasTabs = FEATURES.SELF_REGISTRATION;
+  // En modo Keycloak el alta self-service está deshabilitada en el realm (registrationAllowed: false).
+  const hasTabs = FEATURES.SELF_REGISTRATION && !viaKeycloak;
   const selectTab = (id) => { setMode(id); setGoogleError(''); };
 
   const handleGoogle = async (credential) => {

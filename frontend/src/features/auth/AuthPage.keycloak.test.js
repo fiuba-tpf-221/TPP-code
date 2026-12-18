@@ -25,12 +25,14 @@ const render = async (entry = '/login') => {
 const click = (el) => act(() => { el.click(); });
 const actionButton = () => container.querySelector('button.btn');
 
-test('con Keycloak la ventana mantiene las pestañas y el carrusel, sin formularios ni Google', async () => {
+test('con Keycloak no muestra pestañas ni registro self-service, formularios ni Google', async () => {
   await render();
   expect(container.querySelector('.carousel')).not.toBeNull();
-  expect([...container.querySelectorAll('[role=tab]')].map((t) => t.textContent)).toEqual(['Iniciar sesión', 'Crear cuenta']);
+  expect(container.querySelectorAll('[role=tab]')).toHaveLength(0);
+  expect(container.textContent).not.toContain('Crear cuenta');
   expect(container.querySelectorAll('input')).toHaveLength(0);
   expect(container.textContent).not.toContain('Continuar con Google');
+  expect(container.querySelector('.window__title')?.textContent).toBe('Iniciar sesión');
   expect(actionButton().textContent).toBe('Iniciar sesión');
 });
 
@@ -40,15 +42,10 @@ test('"Iniciar sesión" pasa por Keycloak y vuelve a la pantalla que el usuario 
   expect(ctx.login).toHaveBeenCalledWith('/usuarios');
 });
 
-test('sin pantalla previa vuelve al inicio, y la pestaña "Crear cuenta" usa el alta de Keycloak', async () => {
+test('sin pantalla previa vuelve al inicio al iniciar sesión', async () => {
   await render();
   click(actionButton());
   expect(ctx.login).toHaveBeenCalledWith('/');
-
-  click([...container.querySelectorAll('[role=tab]')].find((t) => t.textContent === 'Crear cuenta'));
-  expect(actionButton().textContent).toBe('Crear cuenta');
-  click(actionButton());
-  expect(ctx.register).toHaveBeenCalledWith('/');
 });
 
 test('muestra el aviso de sesión expirada', async () => {

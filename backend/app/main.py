@@ -1,12 +1,42 @@
+from contextlib import asynccontextmanager
 import io
 import socket
 
-from fastapi import FastAPI, HTTPException
+import httpx
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 from tpp_observability import tracing
 
-app = FastAPI(title="FIUBA TPP API")
+from app.api.router import api_router
+from app.config import settings
+from app.core.exceptions import ApiFieldError, api_field_error_handler
+from app.core.security import CurrentUser, get_current_user
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Administra recursos compartidos (cliente HTTP y catálogo inicial en DB)."""
+    async with httpx.AsyncClient(
+        timeout=httpx.Timeout(settings.KEYCLOAK_TIMEOUT_SECONDS, connect=2.0),
+        limits=httpx.Limits(max_connections=20),
+        follow_redirects=False,
+    ) as client:
+        app.state.http_client = client
+        try:
+            from app.core.db import Base, SessionLocal, engine
+            from app.services.rbac_seed import seed_rbac_and_domains
+
+            Base.metadata.create_all(bind=engine)
+            with SessionLocal() as db:
+                seed_rbac_and_domains(db)
+        except Exception as exc:
+            print(f"Aviso inicialización DB/RBAC: {exc}")
+        yield
+
+
+app = FastAPI(title=settings.PROJECT_NAME, lifespan=lifespan)
+app.add_exception_handler(ApiFieldError, api_field_error_handler)
 
 # Configuración de CORS
 app.add_middleware(
@@ -17,6 +47,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 tracing.instrument_fastapi(app)
+app.include_router(api_router, prefix=settings.API_PREFIX)
 
 # Configuración de MinIO
 minio_client = None
@@ -24,9 +55,9 @@ try:
     from minio import Minio
 
     minio_client = Minio(
-        "minio:9000",
-        access_key="minioadmin",
-        secret_key="minioadminpassword",
+        settings.MINIO_ENDPOINT,
+        access_key=settings.MINIO_ROOT_USER,
+        secret_key=settings.MINIO_ROOT_PASSWORD,
         secure=False,
     )
 except Exception as e:
@@ -83,7 +114,7 @@ def health_check():
 
 
 @app.get("/files")
-def list_files():
+def list_files(_user: CurrentUser = Depends(get_current_user)):
     """Lista los archivos almacenados en tpp-bucket"""
     if not minio_client:
         raise HTTPException(status_code=500, detail="Cliente MinIO no disponible")
@@ -106,7 +137,7 @@ def list_files():
 
 
 @app.post("/files/test-upload")
-def create_test_file():
+def create_test_file(_user: CurrentUser = Depends(get_current_user)):
     """Crea un archivo de prueba en MinIO desde el Backend"""
     if not minio_client:
         raise HTTPException(status_code=500, detail="Cliente MinIO no disponible")

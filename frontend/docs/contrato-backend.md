@@ -29,12 +29,11 @@ provisoria `src/config/keycloakRoles.js` (rol del realm → permisos). Los roles
 
 ### Qué cubre Keycloak y qué queda del lado de la infraestructura (US-05)
 
-Con Keycloak, estas reglas de la US-05 ya no las implementa el front sino la **configuración del realm** (consola de Keycloak → Realm settings):
-bloqueo tras 3 intentos fallidos (*Brute force detection*), política de contraseña (8–64 caracteres), contraseña temporal con cambio obligatorio
-(*Required action: Update Password*), vencimiento por inactividad (*SSO Session Idle*, 30 minutos), y mensaje genérico ante fallas.
-El realm actual (`keycloak/realm-export.json`) **no tiene ninguna** de esas reglas configurada y tiene `registrationAllowed: true`
-(cualquiera puede crear una cuenta desde la pantalla de Keycloak). La regla de "dominio activo" y la auditoría de logins no existen en Keycloak: requieren
-backend (o un evento/SPI de Keycloak).
+Con Keycloak, estas reglas de la US-05 las resuelve la **configuración del realm** (`keycloak/realm-export.json`):
+bloqueo tras 3 intentos fallidos (`bruteForceProtected: true`, `failureFactor: 3`), política de contraseña (`passwordPolicy`: mínimo 12 caracteres, mayúscula, minúscula, dígito y especial, historial de 5 y expiración a 90 días), contraseña temporal con cambio obligatorio
+(*Required action: Update Password*), vencimiento por inactividad (`ssoSessionIdleTimeout: 1800`, 30 minutos), registro de eventos (`eventsEnabled: true`) y `registrationAllowed: false` (el alta queda restringida a administración).
+La regla de "dominio activo" y la consulta de auditoría de negocio en la aplicación no vienen resueltas por defecto en Keycloak: requieren backend (o un SPI de Keycloak).
+Además, como Keycloak usa PostgreSQL (`KC_DB: postgres`), `--import-realm` solo importa `realm-export.json` si el realm `tpp-realm` aún no existe en la base; ante cambios en `realm-export.json` en desarrollo hay que reimportarlo o recrear el realm.
 
 ### Modo `mock` (US-05)
 

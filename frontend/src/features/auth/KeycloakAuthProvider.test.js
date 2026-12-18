@@ -138,3 +138,38 @@ test('si Keycloak ya no tiene la sesión al renovar el token, se cierra la sesi�
   expect(global.fetch.mock.calls[0][1].headers.Authorization).toBeUndefined();
   expect(keycloak.logout).toHaveBeenCalledWith({ redirectUri: `${window.location.origin}/login?expired=1` });
 });
+
+test('al renovar el token con cambios en Keycloak, actualiza el usuario y sus permisos', async () => {
+  signedIn();
+  global.fetch = jest.fn(async () => ({ ok: true, status: 200, json: async () => ({}) }));
+  await render();
+  expect(auth.user.name).toBe('testuser');
+  expect(auth.can('users.manage')).toBe(true);
+
+  keycloak.tokenParsed = {
+    sub: 'u1',
+    preferred_username: 'testuser',
+    name: 'Usuario Prueba',
+    email: 'testuser@tpp.com',
+    realm_access: { roles: ['operador'] },
+  };
+  await act(async () => { await http('/cosas'); });
+
+  expect(auth.user.name).toBe('Usuario Prueba');
+  expect(auth.user.email).toBe('testuser@tpp.com');
+  expect(auth.can('users.manage')).toBe(false);
+  expect(auth.can('predictions.use')).toBe(true);
+  expect(sessionStore.get().user.name).toBe('Usuario Prueba');
+});
+
+test('si Keycloak cierra la sesión externamente (onAuthLogout), limpia la sesión local', async () => {
+  signedIn();
+  await render();
+  expect(auth.isAuthenticated).toBe(true);
+
+  await act(async () => { keycloak.onAuthLogout?.(); });
+
+  expect(auth.isAuthenticated).toBe(false);
+  expect(sessionStore.get()).toBeNull();
+  expect(localStorage.getItem('tpp.last-activity')).toBeNull();
+});

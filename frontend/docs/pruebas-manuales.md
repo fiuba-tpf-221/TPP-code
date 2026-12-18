@@ -170,25 +170,18 @@ Entrar siempre por **http://localhost** (no por la IP de la máquina: el login c
 
 1. Activar el modo: en `frontend/.env` poner `REACT_APP_MODE=keycloak` y ejecutar `docker compose up -d --build frontend`.
    (Alternativa sin reconstruir: `npm run start:keycloak` dentro de `frontend/`, abriendo http://localhost:3000.)
-2. Con la infraestructura levantada (`docker compose ps -a` con todo en `Up`; Keycloak tarda 1–2 minutos más en estar listo), **crear los roles en Keycloak**
-   (el realm no trae ninguno):
-   - Abrir http://localhost:8080 → *Administration Console* → usuario `admin`, contraseña `admin`.
-   - Arriba a la izquierda, cambiar el realm `master` por **`tpp-realm`**.
-   - *Realm roles* → *Create role* → crear `administrador`, `analista`, `operador` y `consulta` (el nombre exacto, en minúsculas).
-   - *Users* → `testuser` → pestaña *Role mapping* → *Assign role* → marcar `administrador` → *Assign*.
-   - *Users* → *Add user* → usuario `operador1` → *Create* → pestaña *Credentials* → *Set password* `Test1234!` con *Temporary* en **Off** →
-     pestaña *Role mapping* → asignar `operador`.
+2. Con la infraestructura levantada (`docker compose ps -a` con todo en `Up`; Keycloak tarda 1–2 minutos más en estar listo), el realm `tpp-realm` se importa desde `keycloak/realm-export.json` con los roles (`administrador`, `analista`, `operador`, `consulta`), `registrationAllowed: false`, bloqueo tras 3 intentos y `testuser` (`Usuario Prueba`, `testuser@tpp.com`) con rol `administrador` y cambio obligatorio de contraseña en el primer ingreso.
+   *(Nota: si ya habías levantado Docker antes de actualizar `realm-export.json`, `--import-realm` no sobreescribe el realm existente en PostgreSQL; para probar el export actualizado hay que recrear el realm o los volúmenes en desarrollo).*
+   Si quieres probar otro rol (por ejemplo `operador1` con rol `operador`), puedes crearlo en http://localhost:8080 → *Administration Console* (`admin` / `admin`, realm `tpp-realm`).
 
-   Los roles quedan en la base de datos de Keycloak: se pierden con `docker compose down -v`.
-
-Credenciales: **la app** usa `testuser` / `password123` (administrador) y `operador1` / `Test1234!`. La **consola de Keycloak** usa `admin` / `admin`
+Credenciales base: **la app** trae `testuser` / `Password1234!` (en el primer ingreso Keycloak pide actualizar la contraseña cumpliendo la política: mínimo 12 caracteres, mayúscula, minúscula, dígito y especial). La **consola de Keycloak** usa `admin` / `admin`
 (es otra cuenta: no sirve para entrar a la app).
 
 ## K-A. Arranque y rutas
 
 | # | Qué hacer | Qué tiene que pasar |
 |---|---|---|
-| KA1 | Abrir http://localhost | Se ve **nuestra** pantalla (carrusel y ventana con pestañas), **sin** la pastilla "Modo simulado". Un instante antes puede verse "Conectando con el servicio de autenticación…". |
+| KA1 | Abrir http://localhost (o http://localhost:3000) | Se ve **nuestra** pantalla (carrusel y ventana de acceso con título *Iniciar sesión*, sin pestaña *Crear cuenta* ni pastilla "Modo simulado"). Un instante antes puede verse "Conectando con el servicio de autenticación…". |
 | KA2 | Sin sesión, abrir http://localhost/usuarios | Lleva al acceso; al iniciar sesión, **vuelve a /usuarios**. |
 | KA3 | Con sesión, ir a *Usuarios → Nuevo usuario* y recargar (F5) | Sigue en esa pantalla; no hay 404. |
 
@@ -198,10 +191,10 @@ Credenciales: **la app** usa `testuser` / `password123` (administrador) y `opera
 |---|---|---|
 | KB1 | *Iniciar sesión* | Te lleva a la pantalla de Keycloak (URL `localhost:8080/realms/tpp-realm/...`). |
 | KB2 | Poner una contraseña incorrecta | Keycloak lo informa y te deja ahí. |
-| KB3 | Entrar con `testuser` / `password123` | Vuelve a la app, en Inicio, con **testuser** arriba a la derecha. |
-| KB4 | Menú del usuario → *Mi perfil* | Email `—` y Nombre `testuser`, solo lectura, con el aviso "se administran en Keycloak" y el botón *Administrar mi cuenta en Keycloak* (abre su cuenta en otra pestaña). No hay formularios ni roles. |
+| KB3 | Entrar con `testuser` / `Password1234!` | Keycloak solicita definir una nueva contraseña (por `UPDATE_PASSWORD`, mínimo 12 caracteres con mayúscula, minúscula, dígito y especial) y luego vuelve a la app, en Inicio, con **Usuario Prueba** arriba a la derecha. |
+| KB4 | Menú del usuario → *Mi perfil* | Email `testuser@tpp.com` y Nombre `Usuario Prueba`, solo lectura, con el aviso "se administran en Keycloak" y el botón *Administrar mi cuenta en Keycloak* (abre su cuenta en otra pestaña). No hay formularios ni roles. |
 | KB5 | Recargar (F5) en cualquier pantalla | Sigue con la sesión iniciada, sin pedir credenciales. Otra pestaña con http://localhost también entra directo. |
-| KB6 | Cerrar sesión, pestaña *Crear cuenta* → botón *Crear cuenta* | Abre el registro de Keycloak; al completarlo vuelve a la app con la sesión iniciada y el nombre real. Sin menú lateral y con "Todavía no tenés permisos asignados". |
+| KB6 | Probar 3 contraseñas incorrectas | Keycloak bloquea temporalmente por fuerza bruta (`failureFactor: 3`). |
 
 ## K-C. Permisos y menú
 

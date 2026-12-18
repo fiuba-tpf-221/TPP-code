@@ -33,9 +33,9 @@ networks:
   # ruta no puede ser la única.
   app-net:
     external: true
-    name: ${MONITOR_APP_NETWORK:-tpp-code_default}
+    name: ${MONITOR_APP_NETWORK:-tpp_default}
 
 volumes:
   postgres_storage:
     external: true
-    name: ${MONITOR_POSTGRES_VOLUME:-tpp-code_postgres_data}
+    name: ${MONITOR_POSTGRES_VOLUME:-tpp_postgres_data}

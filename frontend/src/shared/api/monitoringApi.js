@@ -1,4 +1,5 @@
-import { currentToken } from './httpClient';
+import { currentToken, notifyUnauthorized } from './httpClient';
+import { touch } from '../session/activity';
 import { MONITORING_API_URL } from '../../config/services';
 
 // Habla con la Central de Monitoreo (otro origen, otro contenedor): manda el token de esta misma
@@ -16,7 +17,8 @@ export async function read(path, signal, timeoutMillis = 12000) {
       cache: 'no-store',
       headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     });
-    if (!response.ok)
+    if (!response.ok) {
+      if (response.status === 401 && token) notifyUnauthorized();
       throw new Error(
         response.status === 401
           ? 'Necesitás iniciar sesión para ver esta información.'
@@ -28,6 +30,8 @@ export async function read(path, signal, timeoutMillis = 12000) {
                 ? 'Este panel requiere una consulta o variable no soportada.'
                 : 'La fuente de datos no está disponible.',
       );
+    }
+    if (token) touch();
     return await response.json();
   } catch (error) {
     if (signal?.aborted) throw error;
